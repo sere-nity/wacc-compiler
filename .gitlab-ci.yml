@@ -2,7 +2,8 @@ image: gumjoe/wacc-ci-scala:slim
 
 stages:
   - build
-  - syntax-valid-tests
+  - valid-tests
+  - syntax-tests
   - semantic-tests
 
 build:
@@ -18,12 +19,19 @@ build:
     reports:
       junit: target/test-reports/**/*.xml
 
-# Template for syntax/valid stage
-.syntax-valid-template: &syntax-valid
+# Template for valid stage
+.valid-template: &valid
+  <<: *test-template
+  stage: valid-tests
+  variables:
+    TEST_STAGE: valid
+
+# Template for syntax stage
+.syntax-template: &syntax
   <<: *test-template
   stage: syntax-valid-tests
   variables:
-    TEST_STAGE: syntax valid
+    TEST_STAGE: "syntax"
 
 # Template for semantic stage
 .semantic-template: &semantic
@@ -32,84 +40,165 @@ build:
   variables:
     TEST_STAGE: semantic
 
-# Job for each test type - syntax/valid stage
+# Job for each test type - valid stage
+advanced-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: advanced
+
+array-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: array
+
+basic-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: basic
+
+exit-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: exit
+
+expressions-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: expressions
+
+function-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: function
+
+if-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: if
+
+io-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: IO
+
+multiple-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: multiple
+
+pairs-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: pairs
+
+print-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: print
+
+read-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: read
+
+scope-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: scope
+
+sequence-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: sequence
+
+variables-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: variables
+
+while-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: while
+
+# Job for each test type - syntax stage
 advanced-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: advanced
 
 array-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: array
 
 basic-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: basic
 
 exit-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: exit
 
 expressions-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: expressions
 
 function-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: function
 
 if-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: if
 
 io-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: IO
 
 multiple-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: multiple
 
 pairs-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: pairs
 
 print-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: print
 
 read-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: read
 
 scope-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: scope
 
 sequence-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: sequence
 
 variables-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: variables
 
 while-tests-syntax:
-  <<: *syntax-valid
+  <<: *syntax
   variables:
     TEST_TYPE: while
 
