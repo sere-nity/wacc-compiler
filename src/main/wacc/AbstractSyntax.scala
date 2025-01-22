@@ -8,7 +8,7 @@ package wacc
 
 // EXPRESSIONS
 sealed trait Expr
-case class IntLiter(value: BigInt) extends Expr
+case class IntLiter(value: Int) extends Expr
 case class BoolLiter(value: Boolean) extends Expr
 case class CharLiter(value: Char) extends Expr
 case class StrLiter(value: String) extends Expr

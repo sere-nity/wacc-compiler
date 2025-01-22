@@ -55,8 +55,6 @@ object lexer {
 
     private val lexer = Lexer(desc, errConfig)
 
-    // TODO: unused so can we remove? Or why do we need these?
-    val integer = lexer.lexeme.integer.decimal
     val implicits = lexer.lexeme.symbol.implicits
 
     def fully[A](p: Parsley[A]): Parsley[A] = lexer.fully(p)
@@ -64,17 +62,7 @@ object lexer {
     // --- TOKEN PARSERS --- 
 
     // LEXICAL STRUCTURE
-    val intLiter: Parsley[BigInt] = 
-        (intSign.map {
-            case '-' => BigInt(-1) 
-            case '+' => BigInt(1)  
-        } <~> some(digit)).flatMap { 
-            case (sign, digits) => 
-                val value = sign * BigInt(digits.mkString)
-                if (value >= INT32_MIN && value <= INT32_MAX) pure(value)
-                else empty.map(_ => value) // Fail parsing if out of int32 range
-        }
-    val digit: Parsley[Char] = satisfy(c => c >= '0' && c <= '9')
+    val intLiter = lexer.lexeme.integer.decimal32
     val intSign: Parsley[Char] = satisfy(c => c == '+' || c == '-')
     val boolLiter: Parsley[Boolean] = "true".map(_ => true) | "false".map(_ => false)
     val charLiter: Parsley[Char] = "'" ~> char <~ "'"
