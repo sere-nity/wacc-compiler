@@ -29,7 +29,7 @@ build:
 # Template for syntax stage
 .syntax-template: &syntax
   <<: *test-template
-  stage: syntax-valid-tests
+  stage: syntax-tests
   variables:
     TEST_STAGE: "syntax"
 
