@@ -3,7 +3,7 @@ package wacc
 import parsley.Parsley
 import parsley.token.{Lexer, Basic}
 import parsley.token.descriptions.{LexicalDesc, NameDesc, SpaceDesc, SymbolDesc, NumericDesc, TextDesc}
-import parsley.token.errors.ErrorConfig
+import parsley.token.errors.*
 import parsley.character.satisfy
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
 import parsley.Parsley.{some, many, empty, pure}
@@ -42,7 +42,20 @@ object lexer {
                 "while", "do", "done",
                 "newpair", "call", "fst", "snd",
             ),
-            // TODO: hard operators?
+            hardOperators = Set(
+                // Arithmetic operators
+                "+", "-", "*", "/", "%",    
+                // Comparison operators
+                ">", ">=", "<", "<=", "==", "!=",   
+                // Logical operators
+                "&&", "||", "!",   
+                // Assignment and structure
+                "=",
+                ";",
+                ",",
+                "[", "]",
+                "(", ")"
+            )            
         ),
         numericDesc = NumericDesc.plain,
         textDesc = TextDesc.plain
@@ -50,8 +63,37 @@ object lexer {
 
     // --- ERROR CONFIGURATION ----  
     private val errConfig = new ErrorConfig {
-        // TODO 
+        // Group binary operators by type
+        private val binaryOperatorLabels = Map(
+            Set("+", "-", "*", "/", "%") -> "arithmetic operator",
+            Set(">", ">=", "<", "<=") -> "comparison operator",
+            Set("==", "!=") -> "equality operator",
+            Set("&&", "||") -> "logical operator"
+        )
+
+        override def labelSymbol: Map[String, LabelWithExplainConfig] = {
+            // Flatten binary operators
+            val binaryMappings = binaryOperatorLabels.flatMap { case (ops, label) =>
+                ops.map(_ -> Label(label))
+            }
+            // Combine all mappings
+            binaryMappings ++ Map(
+                "=" -> Label("assignment operator"),
+                ";" -> Label("statement separator"),
+                "(" -> Label("opening parenthesis"),
+                ")" -> LabelAndReason("expected closing bracket", "closing parenthesis"),
+                "[" -> Label("opening square bracket"),
+                "]" -> Label("closing square bracket")
+            )
+        }
+
+        // override number labels TODO
+
+        def pos(line: Int, col: Int) = 
+            s"at line $line, column $col"
     }
+
+
 
     private val lexer = Lexer(desc, errConfig)
 
@@ -63,6 +105,7 @@ object lexer {
 
     // --- TOKEN PARSERS --- 
 
+    // TODO: HI BOWEN AND TANISH! (I think we need to move some of this stuff to the parser.scala file) - Serene
     // LEXICAL STRUCTURE
     val intLiter: Parsley[BigInt] = 
         (intSign.map {
