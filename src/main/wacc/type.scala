@@ -1,0 +1,33 @@
+package wacc
+
+// Syntactic Type (parsed directly from source code)
+sealed trait SynType
+case object SynInt extends SynType
+case object SynBool extends SynType
+case object SynChar extends SynType
+case object SynString extends SynType
+case class SynArray(elem: SynType) extends SynType
+case class SynPair(fst: SynType, snd: SynType) extends SynType
+
+// Semantic Type (used in type checking)
+sealed trait SemType
+case object IntType extends SemType
+case object BoolType extends SemType
+case object CharType extends SemType
+case object StringType extends SemType
+case class ArrayType(elem: SemType) extends SemType
+case class PairType(fst: SemType, snd: SemType) extends SemType
+case object UnknownType extends SemType // For inference or placeholders
+
+def convertToSem(syn: SynType): Either[WACCError, SemType] = syn match {
+    case SynInt => Right(IntType)
+    case SynBool => Right(BoolType)
+    case SynChar => Right(CharType)
+    case SynString => Right(StringType)
+    case SynArray(elem) => convertToSem(elem).map(ArrayType)
+    case SynPair(fst, snd) =>
+        for {
+            fstSem <- convertToSem(fst)
+            sndSem <- convertToSem(snd)
+        } yield PairType(fstSem, sndSem)
+}
