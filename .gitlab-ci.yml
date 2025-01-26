@@ -2,9 +2,9 @@ image: gumjoe/wacc-ci-scala:slim
 
 stages:
   - build
-  - valid-tests
   - syntax-tests
   - semantic-tests
+  - valid-tests
 
 build:
   stage: build
