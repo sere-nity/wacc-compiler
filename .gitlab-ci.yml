@@ -19,13 +19,6 @@ build:
     reports:
       junit: target/test-reports/**/*.xml
 
-# Template for valid stage
-.valid-template: &valid
-  <<: *test-template
-  stage: valid-tests
-  variables:
-    TEST_STAGE: valid
-
 # Template for syntax stage
 .syntax-template: &syntax
   <<: *test-template
@@ -39,87 +32,13 @@ build:
   stage: semantic-tests
   variables:
     TEST_STAGE: semantic
-
-# Job for each test type - valid stage
-advanced-tests-valid:
-  <<: *valid
+  
+# Template for valid stage
+.valid-template: &valid
+  <<: *test-template
+  stage: valid-tests
   variables:
-    TEST_TYPE: advanced
-
-array-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: array
-
-basic-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: basic
-
-exit-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: exit
-
-expressions-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: expressions
-
-function-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: function
-
-if-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: if
-
-io-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: IO
-
-multiple-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: multiple
-
-pairs-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: pairs
-
-print-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: print
-
-read-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: read
-
-scope-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: scope
-
-sequence-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: sequence
-
-variables-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: variables
-
-while-tests-valid:
-  <<: *valid
-  variables:
-    TEST_TYPE: while
+    TEST_STAGE: valid
 
 # Job for each test type - syntax stage
 advanced-tests-syntax:
@@ -282,3 +201,84 @@ while-tests-semantic:
   <<: *semantic
   variables:
     TEST_TYPE: while 
+
+# Job for each test type - valid stage
+advanced-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: advanced
+
+array-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: array
+
+basic-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: basic
+
+exit-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: exit
+
+expressions-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: expressions
+
+function-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: function
+
+if-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: if
+
+io-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: IO
+
+multiple-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: multiple
+
+pairs-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: pairs
+
+print-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: print
+
+read-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: read
+
+scope-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: scope
+
+sequence-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: sequence
+
+variables-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: variables
+
+while-tests-valid:
+  <<: *valid
+  variables:
+    TEST_TYPE: while
