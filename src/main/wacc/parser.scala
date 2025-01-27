@@ -22,32 +22,32 @@ object parser {
 
     // EXPRESSIONS
     lazy val expr: Parsley[Expr] = precedence(atom)(
-    Ops(Prefix)(
-        (Not from "!") <|>
-        (Neg from "-") <|>
-        (Len from "len") <|>
-        (Ord from "ord") <|>
-        (Chr from "chr")
-    ),
-    Ops(InfixL)(
-        (Mul from "*") <|> (Div from "/" ) <|> (Mod from "%")
-    ),
-    Ops(InfixL)(
-        (Add from "+") <|> (Sub from "-")
-    ),
-    Ops(InfixN)(
-        (GT from ">") <|> (GTE from ">=") <|>
-        (LT from "<") <|> (LTE from "<=")
-    ),
-    Ops(InfixN)(
-        (EQ from "==") <|> (NEQ from "!=")
-    ),
-    Ops(InfixR)(
-        (And from "&&" )
-    ),
-    Ops(InfixR)(
-        (Or from "||")
-    )
+        Ops(Prefix)(
+            (Not from "!") <|>
+            (Neg from "-") <|>
+            (Len from "len") <|>
+            (Ord from "ord") <|>
+            (Chr from "chr")
+        ),
+        Ops(InfixL)(
+            (Mul from "*") <|> (Div from "/" ) <|> (Mod from "%")
+        ),
+        Ops(InfixL)(
+            (Add from "+") <|> (Sub from "-")
+        ),
+        Ops(InfixN)(
+            (GT from ">") <|> (GTE from ">=") <|>
+            (LT from "<") <|> (LTE from "<=")
+        ),
+        Ops(InfixN)(
+            (EQ from "==") <|> (NEQ from "!=")
+        ),
+        Ops(InfixR)(
+            (And from "&&" )
+        ),
+        Ops(InfixR)(
+            (Or from "||")
+        )
     )
     lazy val atom: Parsley[Expr] = 
         intLiter.map(IntLiter.apply) | 
@@ -74,9 +74,17 @@ object parser {
        "char".as(SynChar) | 
        "string".as(SynString) 
     
-    lazy val arrayType: Parsley[SynType] = ??? 
-    lazy val pairType: Parsley[SynType] = ???
+    lazy val arrayType: Parsley[SynType] = SynArray(typeExpr <~ "[]")
+    lazy val pairElemType: Parsley[SynType] = 
+        baseType | 
+        arrayType | 
+        "pair".as(SynPair(SynPairToken, SynPairToken))  
 
+    lazy val pairType: Parsley[SynType] = SynPair(
+        ("pair" ~> "(" ~> pairElemType), // First type parser
+        (pairElemType <~ ")")            // Second type parser
+    )
+    
     // STATEMENTS
     lazy val program: Parsley[Stmt] = 
         ("begin" ~> many(func) <~> stmt <~ "end").map { case (fs, s) => fs.foldRight(s)(Sequence.apply) }

@@ -1,13 +1,21 @@
 package wacc
 
+import parsley.generic
+
 // Syntactic Type (parsed directly from source code)
 sealed trait SynType
 case object SynInt extends SynType
 case object SynBool extends SynType
 case object SynChar extends SynType
 case object SynString extends SynType
+case object SynPairToken extends SynType // represents the "pair" keyword in pair elements
 case class SynArray(elem: SynType) extends SynType
 case class SynPair(fst: SynType, snd: SynType) extends SynType
+
+
+// PARSER BRIDGES
+object SynArray extends generic.ParserBridge1[SynType, SynArray]
+object SynPair extends generic.ParserBridge2[SynType, SynType, SynPair]
 
 // Semantic Type (used in type checking)
 sealed trait SemType
