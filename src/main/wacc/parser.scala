@@ -14,19 +14,40 @@ import parsley.Parsley.{some, many, empty, pure}
 import parsley.syntax.character.{charLift, stringLift}
 import parsley.combinator.sepBy
 import parsley.Parsley.eof
+import parsley.errors.ErrorBuilder
 
 object parser {
-    def parse(input: String): Result[String, Stmt] = parser.parse(input)
+    implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
+    def parse(input: String): Result[WACCError, Stmt] = parser.parse[WACCError](input)
 
     // EXPRESSIONS
     lazy val expr: Parsley[Expr] = precedence(atom)(
-        Ops(Prefix)(unaryOp.map(op => (x: Expr) => UnaryOp(op, x))),
-        Ops(InfixL)(("*" | "%" | "/").map(op => (l: Expr, r: Expr) => BinaryOp(l, op, r))),
-        Ops(InfixL)(("+" | "-").map(op => (l: Expr, r: Expr) => BinaryOp(l, op, r))),
-        Ops(InfixN)((">" | ">=" | "<" | "<=").map(op => (l: Expr, r: Expr) => BinaryOp(l, op, r))),
-        Ops(InfixN)(("==" | "!=").map(op => (l: Expr, r: Expr) => BinaryOp(l, op, r))),
-        Ops(InfixR)("&&".map(op => (l: Expr, r: Expr) => BinaryOp(l, op, r))),
-        Ops(InfixR)("||".map(op => (l: Expr, r: Expr) => BinaryOp(l, op, r)))
+    Ops(Prefix)(
+        (Not from "!") <|>
+        (Neg from "-") <|>
+        (Len from "len") <|>
+        (Ord from "ord") <|>
+        (Chr from "chr")
+    ),
+    Ops(InfixL)(
+        (Mul from "*") <|> (Div from "/" ) <|> (Mod from "%")
+    ),
+    Ops(InfixL)(
+        (Add from "+") <|> (Sub from "-")
+    ),
+    Ops(InfixN)(
+        (GT from ">") <|> (GTE from ">=") <|>
+        (LT from "<") <|> (LTE from "<=")
+    ),
+    Ops(InfixN)(
+        (EQ from "==") <|> (NEQ from "!=")
+    ),
+    Ops(InfixR)(
+        (And from "&&" )
+    ),
+    Ops(InfixR)(
+        (Or from "||")
+    )
     )
     lazy val atom: Parsley[Expr] = 
         intLiter.map(IntLiter.apply) | 
@@ -36,22 +57,25 @@ object parser {
         pairLiter.map(PairLiter.apply) | 
         ident.map(Ident.apply) | 
         arrayElem | 
-        ("(" ~> expr <~ ")")
-    lazy val unaryOp: Parsley[String] = "!" | "-" | "len" | "ord" | "chr"
-    lazy val binaryOp: Parsley[String] = "*" | "/" | "%" | "+" | "-" | ">" | ">=" | "<" | "<=" | "==" | "!=" | "&&" | "||"
+        ("(" ~> expr <~ ")") 
+
+
     lazy val arrayElem: Parsley[ArrayElem] = 
         (ident <~> some("[" ~> expr <~ "]")).map(ArrayElem.apply)
 
     // TYPES
-    lazy val typeExpr: Parsley[Type] = 
+     lazy val typeExpr: Parsley[SynType] = 
         baseType |
         arrayType |
         pairType
-    lazy val baseType: Parsley[Type] = 
-        ("int" | "bool" | "char" | "string").map(BaseType.apply)
-    lazy val arrayType: Parsley[Type] = typeExpr <~ "[" <~ "]"
-    lazy val pairType: Parsley[Type] = "pair" ~> "(" ~> pairElemType <~ "," ~> pairElemType <~ ")"
-    lazy val pairElemType: Parsley[Type] = baseType | arrayType | "pair".map(BaseType.apply)
+    lazy val baseType: Parsley[SynType] 
+     = "int".as(SynInt) | 
+       "bool".as(SynBool) | 
+       "char".as(SynChar) | 
+       "string".as(SynString) 
+    
+    lazy val arrayType: Parsley[SynType] = ??? 
+    lazy val pairType: Parsley[SynType] = ???
 
     // STATEMENTS
     lazy val program: Parsley[Stmt] = 
@@ -66,8 +90,8 @@ object parser {
                 }
             }
         }
-    lazy val paramList: Parsley[List[(Type, String)]] = sepBy(param, ",")
-    lazy val param: Parsley[(Type, String)] = typeExpr <~> ident
+    lazy val paramList: Parsley[List[(SynType, String)]] = sepBy(param, ",")
+    lazy val param: Parsley[(SynType, String)] = typeExpr <~> ident
     val stmt: Parsley[Stmt] = 
         "skip".map(_ => Skip()) | 
         (typeExpr <~> ident <~ "=" <~> rvalue).map { case ((t, n), r) => Create(t, n, r) } |
