@@ -23,24 +23,24 @@ object parser {
     // EXPRESSIONS
     lazy val expr: Parsley[Expr] = precedence(atom)(
         Ops(Prefix)(
-            (Not from "!") <|>
-            (Neg from "-") <|>
-            (Len from "len") <|>
-            (Ord from "ord") <|>
+            (Not from "!") |
+            (Neg from "-") |
+            (Len from "len") |
+            (Ord from "ord") |
             (Chr from "chr")
         ),
         Ops(InfixL)(
-            (Mul from "*") <|> (Div from "/" ) <|> (Mod from "%")
+            (Mul from "*") | (Div from "/" ) | (Mod from "%")
         ),
         Ops(InfixL)(
-            (Add from "+") <|> (Sub from "-")
+            (Add from "+") | (Sub from "-")
         ),
         Ops(InfixN)(
-            (GT from ">") <|> (GTE from ">=") <|>
-            (LT from "<") <|> (LTE from "<=")
+            (GT from ">") | (GTE from ">=") |
+            (LT from "<") | (LTE from "<=")
         ),
         Ops(InfixN)(
-            (EQ from "==") <|> (NEQ from "!=")
+            (EQ from "==") | (NEQ from "!=")
         ),
         Ops(InfixR)(
             (And from "&&" )
@@ -123,12 +123,12 @@ object parser {
         arrayLiter.map(ArrayLiterR.apply) |
         ("newpair" ~> "(" ~> expr <~> "," ~> expr <~ ")").map { case (f, s) => NewPairR(f, s) } |
         pairElem.map { case (fst, snd) => PairElem(fst, snd) } |
-        ("call" ~> ident <~> "(" ~> (argList <|> pure(Nil)) <~ ")").map { case (f, args) => CallR(f, args) }
+        ("call" ~> ident <~> "(" ~> (argList | pure(Nil)) <~ ")").map { case (f, args) => CallR(f, args) }
     lazy val argList: Parsley[List[Expr]] = sepBy(expr, ",")
     lazy val pairElem: Parsley[(String, LValue)] = 
         ("fst" ~> lvalue).map("fst" -> _) | 
         ("snd" ~> lvalue).map("snd" -> _)
-    lazy val arrayLiter: Parsley[List[Expr]] = "[" ~> (sepBy(expr, ",") <|> pure(Nil)) <~ "]" // Nil used as fallback
+    lazy val arrayLiter: Parsley[List[Expr]] = "[" ~> (sepBy(expr, ",") | pure(Nil)) <~ "]" // Nil used as fallback
 
     private lazy val parser = fully(program)
 }
