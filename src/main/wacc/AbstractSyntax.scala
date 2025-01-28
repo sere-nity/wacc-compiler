@@ -94,14 +94,3 @@ case class ArrayLiterR(elems: List[Expr]) extends RValue
 case class NewPairR(fst: Expr, snd: Expr) extends RValue
 case class CallR(func: String, args: List[Expr]) extends RValue
 
-
-// EXPRESSION PARSER BRIDGES
-// object UnaryOperator extends generic.ParserBridge1[String, UnaryOperator] {
-//     def apply(op: String): UnaryOperator = op match {
-//         case "!"   => Not
-//         case "-"   => Negate
-//         case "len" => Len
-//         case "ord" => Ord
-//         case "chr" => Chr
-//     }
-// }
