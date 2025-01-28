@@ -6,10 +6,20 @@ def main(args: Array[String]): Unit = {
     // println("hello WACC!")
 
     args.headOption match {
-        // TODO - pattern match on WACC ERROR to return exit code
+        // Note the return value of Parser.parse is an Either[WACCError, Stmt]
         case Some(expr) => parser.parse(expr) match {
-            case Success(x) => println(s"$expr = $x")
-            case Failure(msg) => println(msg)
+            case Success(ast) => 
+                println(s"Successfully parsed; $ast")
+                System.exit(0)
+            case Failure(err: WACCError) =>
+                err match {
+                    case SyntaxError(msg, _, _, _) =>
+                        println(msg) 
+                        System.exit(100)
+                    case SemanticError(msg, _) =>
+                        println(msg)
+                        System.exit(200)
+                }
         }
         case None => println("please enter an expression")
     }
