@@ -102,7 +102,6 @@ object lexer {
 
     // --- TOKEN PARSERS --- 
 
-    // TODO: HI BOWEN AND TANISH! (I think we need to move some of this stuff to the parser.scala file) - Serene
     // LEXICAL STRUCTURE
     val intLiter = lexer.lexeme.integer.decimal32
     val boolLiter: Parsley[Boolean] = "true".map(_ => true) | "false".map(_ => false)
