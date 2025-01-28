@@ -32,7 +32,7 @@ def convertToSem(syn: SynType): Either[WACCError, SemType] = syn match {
     case SynBool => Right(BoolType)
     case SynChar => Right(CharType)
     case SynString => Right(StringType)
-    case SynArray(elem) => convertToSem(elem).map(ArrayType)
+    case SynArray(elem) => convertToSem(elem).map(ArrayType.apply)
     case SynPair(fst, snd) =>
         for {
             fstSem <- convertToSem(fst)

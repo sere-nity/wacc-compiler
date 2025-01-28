@@ -105,8 +105,9 @@ object lexer {
     // LEXICAL STRUCTURE
     val intLiter = lexer.lexeme.integer.decimal32
     val boolLiter: Parsley[Boolean] = "true".map(_ => true) | "false".map(_ => false)
-    val charLiter: Parsley[Char] = "'" ~> char <~ "'"
-    val strLiter: Parsley[String] = ('"' ~> many(char) <~ '"').map(_.mkString)
+    val charLiter = lexer.lexeme.character.ascii
+    val strLiter = lexer.lexeme.string.ascii
+    // There must be a better way to define this (see charLiter above) - Tanish
     val char: Parsley[Char] = 
         satisfy(
             c => c >= ' ' && c <= '~' // Graphic ASCII char

@@ -4,4 +4,4 @@
 .vscode/
 target/
 project/
-.bloop/
+.idea/

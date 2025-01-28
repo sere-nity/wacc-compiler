@@ -3,7 +3,7 @@ package wacc
 import parsley.{Success, Failure}
 
 def main(args: Array[String]): Unit = {
-    // println("hello WACC!")
+    println("hello WACC!")
 
     args.headOption match {
         // Note the return value of Parser.parse is an Either[WACCError, Stmt]
