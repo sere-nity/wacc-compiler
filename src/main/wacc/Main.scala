@@ -13,6 +13,7 @@ def main(args: Array[String]): Unit = {
                 System.exit(0)
             case Failure(err: WACCError) =>
                 err match {
+                    println("Error")
                     case SyntaxError(msg, _, _, _) =>
                         println(msg) 
                         System.exit(100)
