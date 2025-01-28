@@ -12,8 +12,8 @@ def main(args: Array[String]): Unit = {
                 println(s"Successfully parsed; $ast")
                 System.exit(0)
             case Failure(err: WACCError) =>
+                println("Error")
                 err match {
-                    println("Error")
                     case SyntaxError(msg, _, _, _) =>
                         println(msg) 
                         System.exit(100)
