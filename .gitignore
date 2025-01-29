@@ -5,3 +5,4 @@
 target/
 project/
 .bloop/
+.DS_Store
