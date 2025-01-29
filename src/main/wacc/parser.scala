@@ -5,15 +5,21 @@ import parsley.{Parsley, Result}
 // XXX make this import more specific!
 import lexer._
 
-import parsley.token.{Lexer, Basic}
-import parsley.token.descriptions.{LexicalDesc, NameDesc, SpaceDesc, SymbolDesc, NumericDesc, TextDesc}
-import parsley.token.errors.ErrorConfig
-import parsley.character.satisfy
-import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
-import parsley.Parsley.{some, many, empty, pure}
-import parsley.syntax.character.{charLift, stringLift}
+
+// Make all the lazy vals private?? - Tanish
+
+// import parsley.token.{Lexer, Basic}
+// import parsley.token.descriptions.{LexicalDesc, NameDesc, SpaceDesc, SymbolDesc, NumericDesc, TextDesc}
+// import parsley.token.errors.ErrorConfig
+// import parsley.character.satisfy
+import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR }
+//, chain}
+import parsley.Parsley.{some, many, pure}
+// empty, 
+import parsley.syntax.character.{stringLift}
+// charLift,
 import parsley.combinator.sepBy
-import parsley.Parsley.eof
+// import parsley.Parsley.eof
 import parsley.errors.ErrorBuilder
 
 object parser {
@@ -108,8 +114,8 @@ object parser {
     lazy val param: Parsley[(SynType, String)] = 
         typeExpr <~> ident
     
-    val stmt: Parsley[Stmt] = 
-        "skip".map(_ => Skip()) 
+    lazy val stmt: Parsley[Stmt] = 
+    "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
         | (typeExpr <~> ident <~ "=" <~> rvalue).map { case ((t, n), r) => Create(t, n, r) } 
         | (lvalue <~ "=" <~> rvalue).map { case (l, r) => Assign(l, r) } 
         | Read("read" ~> lvalue)
@@ -118,10 +124,11 @@ object parser {
         | Exit("exit" ~> expr) 
         | Print("print" ~> expr)
         | Println("println" ~> expr)
-        | ("if" ~> expr <~> "then" ~> stmt <~> "else" ~> stmt <~ "fi").map { case ((c, t), e) => If(c, t, e) } 
-        | ("while" ~> expr <~> "do" ~> stmt <~ "done").map { case (c, b) => While(c, b) } 
-        | Block("begin" ~> stmt <~ "end")
-        | (stmt <~ ";" <~> stmt).map { case (s1, s2) => Sequence(s1, s2) }
+        // Theres an infinite loop somewhere below this I think??? its weird -- Tanish
+        // | ("if" ~> expr <~> "then" ~> stmt <~> "else" ~> stmt <~ "fi").map { case ((c, t), e) => If(c, t, e) } 
+        // | ("while" ~> expr <~> "do" ~> stmt <~ "done").map { case (c, b) => While(c, b) } 
+        // | Block("begin" ~> stmt <~ "end")
+        // | (stmt <~ ";" <~> stmt).map { case (s1, s2) => Sequence(s1, s2) }
     
     lazy val lvalue: Parsley[LValue] = 
         IdentL(ident) 

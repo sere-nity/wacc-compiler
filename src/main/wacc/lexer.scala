@@ -7,7 +7,7 @@ import parsley.token.errors.*
 import parsley.character.satisfy
 import parsley.Parsley.many
 import parsley.syntax.character.{charLift, stringLift}
-import parsley.combinator.sepBy
+// import parsley.combinator.sepBy
 import parsley.Parsley.eof
 
 final val INT32_MIN = -2 ^ 31
