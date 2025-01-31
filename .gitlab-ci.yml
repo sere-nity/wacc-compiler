@@ -2,14 +2,22 @@ image: gumjoe/wacc-ci-scala:slim
 
 stages:
   - build
-  - syntax-tests
-  - semantic-tests
-  - valid-tests
+  - test
+  # - syntax-tests
+  # - semantic-tests
+  # - valid-tests
 
 build:
   stage: build
   script:
     - sbt clean compile
+
+test:
+  script:
+    - sbt test
+  artifacts:
+    reports:
+      junit: target/test-reports/**/*.xml
 
 # Template for test jobs
 .test-template: &test-template
