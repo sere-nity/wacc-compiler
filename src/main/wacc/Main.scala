@@ -11,7 +11,7 @@ def main(args: Array[String]): Unit = {
             println("parsing...")
             parser.parse(expr) match {
                 case Success(ast) => 
-                    println(s"Successfully parsed; $ast")
+                    println(s"Successfully parsed: $ast")
                     System.exit(0)
                 case Failure(err: WACCError) =>
                     println("Parsing error:")

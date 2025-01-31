@@ -81,7 +81,7 @@ object parser {
     )
     
     // STATEMENTS
-    lazy val program: Parsley[Stmt] = 
+    lazy val program: Parsley[Stmt] =
         ("begin" ~> many(func) <~> stmt <~ "end").map { case (fs, s) => fs.foldRight(s)(Sequence.apply) }
     lazy val func: Parsley[Stmt] = 
         typeExpr.flatMap { retType =>
@@ -95,7 +95,7 @@ object parser {
         }
     lazy val paramList: Parsley[List[(SynType, String)]] = sepBy(param, ",")
     lazy val param: Parsley[(SynType, String)] = typeExpr <~> ident
-    val stmt: Parsley[Stmt] = 
+    lazy val basicStmt: Parsley[Stmt] = 
         "skip".map(_ => Skip()) | 
         (typeExpr <~> ident <~ "=" <~> rvalue).map { case ((t, n), r) => Create(t, n, r) } |
         (lvalue <~ "=" <~> rvalue).map { case (l, r) => Assign(l, r) } |
@@ -104,11 +104,21 @@ object parser {
         ("return" ~> expr).map(Return.apply) |
         ("exit" ~> expr).map(Exit.apply) |
         ("print" ~> expr).map(Print.apply) |
-        ("println" ~> expr).map(Println.apply) |
-        ("if" ~> expr <~> "then" ~> stmt <~> "else" ~> stmt <~ "fi").map { case ((c, t), e) => If(c, t, e) } |
-        ("while" ~> expr <~> "do" ~> stmt <~ "done").map { case (c, b) => While(c, b) } |
-        ("begin" ~> stmt <~ "end").map(Block.apply) |
-        (stmt <~ ";" <~> stmt).map { case (s1, s2) => Sequence(s1, s2) }
+        ("println" ~> expr).map(Println.apply)
+    lazy val ifStmt: Parsley[Stmt] = ("if" ~> expr <~> "then" ~> stmt <~> "else" ~> stmt <~ "fi").map { case ((c, t), e) => If(c, t, e) }
+    lazy val whileStmt: Parsley[Stmt] = ("while" ~> expr <~> "do" ~> stmt <~ "done").map { case (c, b) => While(c, b) }
+    lazy val blockStmt: Parsley[Stmt] = ("begin" ~> stmt <~ "end").map(Block.apply)
+    // A single statement without sequences
+    lazy val singleStmt: Parsley[Stmt] =
+        basicStmt |
+        ifStmt |
+        whileStmt |
+        blockStmt
+    // Handle sequences by parsing multiple statements separated by semicolons
+    lazy val stmt: Parsley[Stmt] = 
+        (singleStmt <~> many(";" ~> singleStmt)).map { case (first, rest) =>
+            rest.foldLeft(first)(Sequence.apply)
+        }
     lazy val lvalue: Parsley[LValue] = 
         ident.map(IdentL.apply) | 
         arrayElem.map(a => ArrayElemL(a.ident, a.indices)) | 
@@ -125,5 +135,5 @@ object parser {
         ("snd" ~> lvalue).map("snd" -> _)
     lazy val arrayLiter: Parsley[List[Expr]] = "[" ~> (sepBy(expr, ",") | pure(Nil)) <~ "]" // Nil used as fallback
 
-    private lazy val parser = fully(program)
+    lazy val parser = fully(program)
 }

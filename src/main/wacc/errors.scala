@@ -33,69 +33,68 @@ class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
     sealed trait WACCErrorLines
 
     case class VanillaErr(
-    unexpected: UnexpectedLine,
-    expected: ExpectedLine,
-    reasons: Messages,
-    line: LineInfo
+        unexpected: UnexpectedLine,
+        expected: ExpectedLine,
+        reasons: Messages,
+        line: LineInfo
     ) extends WACCErrorLines
 
     case class SpecializedErr(
-    msgs: Messages,
-    line: LineInfo
+        msgs: Messages,
+        line: LineInfo
     ) extends WACCErrorLines
 
     case class WACCLineInfo(
-    inputLine: String, 
-    lineNum: Int, 
-    colStart: Int,
-    errorWidth: Int
+        inputLine: String, 
+        lineNum: Int, 
+        colStart: Int,
+        errorWidth: Int
     )
 
     // -------- Positions and Source --------------- 
     override def pos(line: Int, col: Int): wacc.Position = wacc.Position(line, col)
     override def source(sourceName: Option[String]): String =
-    sourceName.getOrElse("<unknown source>")
+        sourceName.getOrElse("<unknown source>")
 
     // ---------- Error Constructors -----------------
     override def vanillaError(
-    unexpected: UnexpectedLine, 
-    expected: ExpectedLine, 
-    reasons: Messages, 
-    line: LineInfo): WACCErrorLines 
-    = VanillaErr(unexpected, expected, reasons, line) 
+        unexpected: UnexpectedLine, 
+        expected: ExpectedLine, 
+        reasons: Messages, 
+        line: LineInfo
+    ): WACCErrorLines = VanillaErr(unexpected, expected, reasons, line) 
 
     override def specializedError(
-    msgs: Messages, 
-    line: LineInfo): ErrorInfoLines 
-    = SpecializedErr(msgs, line)
+        msgs: Messages, 
+        line: LineInfo
+    ): ErrorInfoLines = SpecializedErr(msgs, line)
 
 
     // --- ERROR BUILDER ----------------------------
     override def build(pos: Position, source: Source, lines: ErrorInfoLines): WACCError = lines match {
-    // Pattern match on the ErrorInfoLines (the intermediate rep of the error)
-    // Note before build is called, we would have called vanillaError or specialisedError
-    case VanillaErr(unexpected, expected, reasons, line) => 
-        val baseMsg = "Syntax Error at line ${pos.line}, column ${pos.col} in ${source}"
-        val unexpectedPart = unexpected.map(u => s"unexpected: ${u}").getOrElse("")
-        val expectedPart = s"expected: ${expected.mkString(", ")}"
-        val reasonsPart = if (reasons.nonEmpty) reasons.mkString("\n") else ""
-        val finalMsg = List(baseMsg, unexpectedPart, expectedPart, reasonsPart).filter(_.nonEmpty).mkString("\n")
-        
-        SyntaxError(
-            message = finalMsg,
-            position = pos,
-            unexpected = unexpected,
-            expected = expected,
-        )
-    case SpecializedErr(msgs, lineInfo) => 
-        val baseMsg = "Semantic Error at line ${pos.line}, column ${pos.col} in ${source}"
-        val reasonsPart = if (msgs.nonEmpty) msgs.mkString("\n") else ""
-        val finalMsg = List(baseMsg, reasonsPart).filter(_.nonEmpty).mkString("\n")
-        SemanticError(
-            message = finalMsg,
-            position = pos
-        )
-
+        // Pattern match on the ErrorInfoLines (the intermediate rep of the error)
+        // Note before build is called, we would have called vanillaError or specialisedError
+        case VanillaErr(unexpected, expected, reasons, line) =>
+            val baseMsg = s"Syntax Error at line ${pos.line}, column ${pos.col} in ${source}"
+            val unexpectedPart = unexpected.map(u => s"unexpected: ${u}").getOrElse("")
+            val expectedPart = s"expected: ${expected.mkString(", ")}"
+            val reasonsPart = if (reasons.nonEmpty) reasons.mkString("\n") else ""
+            val finalMsg = List(baseMsg, unexpectedPart, expectedPart, reasonsPart).filter(_.nonEmpty).mkString("\n")
+            
+            SyntaxError(
+                message = finalMsg,
+                position = pos,
+                unexpected = unexpected,
+                expected = expected,
+            )
+        case SpecializedErr(msgs, lineInfo) =>
+            val baseMsg = s"Semantic Error at line ${pos.line}, column ${pos.col} in ${source}"
+            val reasonsPart = if (msgs.nonEmpty) msgs.mkString("\n") else ""
+            val finalMsg = List(baseMsg, reasonsPart).filter(_.nonEmpty).mkString("\n")
+            SemanticError(
+                message = finalMsg,
+                position = pos
+            )
     }
 
     // ---------- functions for processing error components  -----------------

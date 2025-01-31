@@ -7,7 +7,6 @@ import parsley.token.errors.*
 import parsley.character.satisfy
 import parsley.Parsley.many
 import parsley.syntax.character.{charLift, stringLift}
-import parsley.Parsley.eof
 
 final val INT32_MIN = -2 ^ 31
 final val INT32_MAX = 2 ^ 31 - 1
@@ -27,6 +26,8 @@ object lexer {
             // multi-line comments start with "/*" and end with "*/"
             multiLineCommentStart = "/*",
             multiLineCommentEnd = "*/",
+            // ignore whitespace
+            space = Basic(_.isWhitespace)
         ),
         symbolDesc = SymbolDesc.plain.copy(
             hardKeywords = Set(
@@ -89,22 +90,19 @@ object lexer {
             s"at line $line, column $col"
     }
 
-
-
     private val lexer = Lexer(desc, errConfig)
 
     val implicits = lexer.lexeme.symbol.implicits
-
     def fully[A](p: Parsley[A]): Parsley[A] = lexer.fully(p)
 
     // --- TOKEN PARSERS --- 
 
     // LEXICAL STRUCTURE
     val intLiter = lexer.lexeme.integer.decimal32
-    val boolLiter: Parsley[Boolean] = "true".map(_ => true) | "false".map(_ => false)
-    val charLiter: Parsley[Char] = "'" ~> char <~ "'"
-    val strLiter: Parsley[String] = ('"' ~> many(char) <~ '"').map(_.mkString)
-    val char: Parsley[Char] = 
+    val boolLiter: Parsley[Boolean] = lexer.lexeme("true".as(true) | "false".as(false))
+    val charLiter: Parsley[Char] = lexer.lexeme("'" ~> char <~ "'")
+    val strLiter: Parsley[String] = lexer.lexeme('"' ~> many(char) <~ '"').map(_.mkString)
+    val char: Parsley[Char] =
         satisfy(
             c => c >= ' ' && c <= '~' // Graphic ASCII char
             && c != '\\' && c != '\'' && c != '"' // Exceptions
@@ -112,10 +110,7 @@ object lexer {
         ('\\' ~> escapedChar) // Escaped character
     val escapedChar: Parsley[Char] =
         satisfy(c => c == '0' || c == 'b' || c == 't' || c == 'n' || c == 'f' || c == 'r' || c == '"' || c == '\'' || c == '\\')
-    val pairLiter: Parsley[String] = "null"
+    val pairLiter: Parsley[String] = lexer.lexeme("null")
     val ident: Parsley[String] = lexer.lexeme.names.identifier
-
-    // Is this necessary? We already define single-line comments
-    val comment: Parsley[Unit] = ('#' ~> many(satisfy(c => c != '\n')) ~> ('\n' | eof)).void // No return val as can ignore comments
 }
 
