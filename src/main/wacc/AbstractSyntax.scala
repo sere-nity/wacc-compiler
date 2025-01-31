@@ -3,9 +3,18 @@ package wacc
 import parsley.generic
 
 // PROGRAM STRUCTURE
+// TO DO - Need to actually use these in the parser - Tanish
 // Program
+case class Program(funcs: List[Function], stmt: Stmt)
+object Program extends generic.ParserBridge2[List[Function], Stmt, Program]
 // Function
+case class Function(typex: SynType, name: String, params: ParamList, body: Stmt) extends Stmt
+object Function extends generic.ParserBridge4[SynType, String, ParamList, Stmt, Function]
 // Param , param list??
+case class Param(typex: SynType, name: String)
+object Param extends generic.ParserBridge2[SynType, String, Param]
+case class ParamList(params: List[Param])
+object ParamList extends generic.ParserBridge1[List[Param], ParamList]
 
 // Use case classes for operators - we should not be representing them as strings
 sealed trait UnaryOperator extends Expr
@@ -64,6 +73,13 @@ case class PairLiter(value: String) extends Expr
 case class Ident(name: String) extends Expr
 case class ArrayElem(ident: String, indices: List[Expr]) extends Expr
 
+object IntLiter extends generic.ParserBridge1[Int, IntLiter]
+object BoolLiter extends generic.ParserBridge1[Boolean, BoolLiter]
+object CharLiter extends generic.ParserBridge1[Char, CharLiter]
+object StrLiter extends generic.ParserBridge1[String, StrLiter]
+object PairLiter extends generic.ParserBridge1[String, PairLiter]
+object Ident extends generic.ParserBridge1[String, Ident]
+object ArrayElem extends generic.ParserBridge2[String, List[Expr], ArrayElem]
 
 // STATEMENTS
 sealed trait Stmt
@@ -80,11 +96,24 @@ case class If(cond: Expr, thenStmt: Stmt, elseStmt: Stmt) extends Stmt
 case class While(cond: Expr, body: Stmt) extends Stmt
 case class Block(stmt: Stmt) extends Stmt
 case class Sequence(first: Stmt, second: Stmt) extends Stmt
-case class Function(typex: SynType, name: String, params: List[String], body: Stmt) extends Stmt
+// TO DO - duplicate - Tanish
+// case class Function(typex: SynType, name: String, params: List[String], body: Stmt) extends Stmt
+
+// Missing Skip, Create, Assign, If, While, Sequence
+object Read extends generic.ParserBridge1[LValue, Read]
+object Free extends generic.ParserBridge1[Expr, Free]
+object Return extends generic.ParserBridge1[Expr, Return]
+object Exit extends generic.ParserBridge1[Expr, Exit]
+object Print extends generic.ParserBridge1[Expr, Print]
+object Println extends generic.ParserBridge1[Expr, Println]
+object Block extends generic.ParserBridge1[Stmt, Block]
 
 sealed trait LValue
 case class IdentL(name: String) extends LValue
 case class ArrayElemL(array: String, indices: List[Expr]) extends LValue
+
+// Missign ArrayElemL
+object IdentL extends generic.ParserBridge1[String, IdentL]
 
 sealed trait RValue
 case class PairElem(fst: String, snd: LValue) extends RValue, LValue
@@ -94,3 +123,6 @@ case class ArrayLiterR(elems: List[Expr]) extends RValue
 case class NewPairR(fst: Expr, snd: Expr) extends RValue
 case class CallR(func: String, args: List[Expr]) extends RValue
 
+// Missing PairElem, NewPairR, CallR
+object ExprR extends generic.ParserBridge1[Expr, ExprR]
+object ArrayLiterR extends generic.ParserBridge1[List[Expr], ArrayLiterR]

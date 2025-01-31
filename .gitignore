@@ -4,6 +4,6 @@
 .vscode/
 target/
 project/
-.bloop/
+.idea/
 .DS_Store
 wacc-compiler-test
