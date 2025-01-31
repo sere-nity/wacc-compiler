@@ -8,8 +8,8 @@ import parsley.generic
 case class Program(funcs: List[Function], stmt: Stmt)
 object Program extends generic.ParserBridge2[List[Function], Stmt, Program]
 // Function
-case class Function(typex: SynType, name: String, params: ParamList, body: Stmt) extends Stmt
-object Function extends generic.ParserBridge4[SynType, String, ParamList, Stmt, Function]
+// case class Function(typex: SynType, name: String, params: ParamList, body: Stmt) extends Stmt
+// object Function extends generic.ParserBridge4[SynType, String, ParamList, Stmt, Function]
 // Param , param list??
 case class Param(typex: SynType, name: String)
 object Param extends generic.ParserBridge2[SynType, String, Param]
@@ -97,7 +97,7 @@ case class While(cond: Expr, body: Stmt) extends Stmt
 case class Block(stmt: Stmt) extends Stmt
 case class Sequence(first: Stmt, second: Stmt) extends Stmt
 // TO DO - duplicate - Tanish
-// case class Function(typex: SynType, name: String, params: List[String], body: Stmt) extends Stmt
+case class Function(typex: SynType, name: String, params: List[String], body: Stmt) extends Stmt
 
 // Missing Skip, Create, Assign, If, While, Sequence
 object Read extends generic.ParserBridge1[LValue, Read]
