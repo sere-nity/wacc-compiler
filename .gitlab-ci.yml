@@ -9,7 +9,7 @@ stages:
 build:
   stage: build
   script:
-    - sbt compile
+    - sbt clean compile
 
 # Template for test jobs
 .test-template: &test-template

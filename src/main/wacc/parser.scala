@@ -56,21 +56,24 @@ object parser {
         (ident <~> some("[" ~> expr <~ "]")).map(ArrayElem.apply)
 
     // TYPES
-     lazy val typeExpr: Parsley[SynType] = 
+    lazy val typeExpr: Parsley[SynType] = 
         baseType |
         arrayType |
         pairType
-    lazy val baseType: Parsley[SynType] 
-     = "int".as(SynInt) | 
-       "bool".as(SynBool) | 
-       "char".as(SynChar) | 
-       "string".as(SynString) 
-    
-    lazy val arrayType: Parsley[SynType] = SynArray(typeExpr <~ "[]")
+    lazy val baseType: Parsley[SynType] = 
+        "int".as(SynInt) | 
+        "bool".as(SynBool) | 
+        "char".as(SynChar) | 
+        "string".as(SynString)
+    lazy val arrayType: Parsley[SynType] = {
+        lazy val arrayDims: SynType => Parsley[SynType] = t =>
+            ("[]" ~> arrayDims(SynArray(t))) | pure(t)
+        baseType.flatMap(arrayDims)
+    }
     lazy val pairElemType: Parsley[SynType] = 
-        baseType | 
-        arrayType | 
-        "pair".as(SynPair(SynPairToken, SynPairToken))  
+        baseType |
+        arrayType |
+        "pair".as(SynPair(SynPairToken, SynPairToken))
 
     lazy val pairType: Parsley[SynType] = SynPair(
         ("pair" ~> "(" ~> pairElemType), // First type parser
