@@ -6,3 +6,4 @@ target/
 project/
 .bloop/
 .DS_Store
+wacc-compiler-test

@@ -6,7 +6,8 @@ import scala.sys.process._
 
 trait WACCTestHelper extends AnyFlatSpec with Matchers {
   protected def runWACC(file: os.Path): (Int, String, String) = {
-    val command = s"./compile ${file.toString}"
+    // XXX we are passing the file name to our parser, not the string contained within the file!
+    val command = s"./wacc-compiler-test ${file}"
     val process = Process(command)
     val output = new StringBuilder
     val error = new StringBuilder
