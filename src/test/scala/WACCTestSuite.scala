@@ -3,10 +3,17 @@ package wacc
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import scala.sys.process._
+import org.scalatest.concurrent.TimeLimits._
+import org.scalatest.time.{Span, Seconds}
+import org.scalatest.concurrent.{Signaler, ThreadSignaler}
+
+// doesn't actually do anything as of now; see
+// https://www.scalatest.org/scaladoc/3.0.6/org/scalatest/concurrent/TimeLimits.html
+// for why I tried putting this here
+val signaler: Signaler = ThreadSignaler
 
 trait WACCTestHelper extends AnyFlatSpec with Matchers {
   protected def runWACC(file: os.Path): (Int, String, String) = {
-    // XXX we are passing the file name to our parser, not the string contained within the file!
     val command = s"./wacc-compiler-test ${file}"
     val process = Process(command)
     val output = new StringBuilder
@@ -56,8 +63,12 @@ trait WACCTestHelper extends AnyFlatSpec with Matchers {
           val index = file.toString.indexOf(splitPath)
           val relativePath = if (index >= 0) file.toString.substring(index + splitPath.length) else file.toString
           it should s"$testDescription: $relativePath" in {
-            val (exitCode, _, _) = runWACC(file)
-            exitCode should be (expectedExitCode)
+            failAfter(Span(2, Seconds)) { // FIXME this doesn't actually work because the
+                                          // infinite loops that are caused sometimes
+                                          // make it very difficult to kill the program
+              val (exitCode, _, _) = runWACC(file)
+              exitCode should be (expectedExitCode)
+            }
           }
         }
       }
