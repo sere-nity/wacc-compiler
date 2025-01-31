@@ -109,6 +109,7 @@ object parser {
         | arrayElem 
         | "(" ~> expr <~ ")"
 
+    // Need to make this atomic to prevent backtracking
     lazy val arrayElem: Parsley[ArrayElem] = 
         ArrayElem(ident, some("[" ~> expr <~ "]"))
 
