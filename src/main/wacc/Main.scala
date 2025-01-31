@@ -18,13 +18,15 @@ def main(args: Array[String]): Unit = {
                     err match {
                         case SyntaxError(msg, _, _, _) =>
                             println(msg) 
-                            System.exit(100)
+                            sys.exit(100)
                         case SemanticError(msg, _) =>
                             println(msg)
-                            System.exit(200)
+                            sys.exit(200)
                     }
             }
         }
-        case None => println("please enter an expression")
+        case None =>
+            println("please enter an expression")
+            sys.exit(1)
     }
 }
