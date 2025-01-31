@@ -7,7 +7,6 @@ import parsley.token.errors.*
 import parsley.character.satisfy
 import parsley.Parsley.many
 import parsley.syntax.character.{charLift, stringLift}
-import parsley.combinator.sepBy
 import parsley.Parsley.eof
 
 final val INT32_MIN = -2 ^ 31
@@ -23,7 +22,6 @@ object lexer {
             identifierLetter = Basic(c => c.isLetterOrDigit || c == '_'),
         ),
         spaceDesc = SpaceDesc.plain.copy(
-            // TODO: whitespace between tokens
             // single-line comments start with "#"
             lineCommentStart = "#",
             // multi-line comments start with "/*" and end with "*/"
@@ -87,7 +85,6 @@ object lexer {
         }
 
         // override number labels TODO
-
         def pos(line: Int, col: Int) = 
             s"at line $line, column $col"
     }

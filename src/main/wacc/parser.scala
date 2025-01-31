@@ -1,19 +1,11 @@
 package wacc
 
 import parsley.{Parsley, Result}
-
-// XXX make this import more specific!
-import lexer._
-
-import parsley.token.{Lexer, Basic}
-import parsley.token.descriptions.{LexicalDesc, NameDesc, SpaceDesc, SymbolDesc, NumericDesc, TextDesc}
-import parsley.token.errors.ErrorConfig
-import parsley.character.satisfy
-import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
-import parsley.Parsley.{some, many, empty, pure}
-import parsley.syntax.character.{charLift, stringLift}
+import lexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
+import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
+import parsley.Parsley.{some, many, pure}
+import parsley.syntax.character.stringLift
 import parsley.combinator.sepBy
-import parsley.Parsley.eof
 import parsley.errors.ErrorBuilder
 
 object parser {
