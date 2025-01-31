@@ -8,6 +8,7 @@ def main(args: Array[String]): Unit = {
         case Some(path) => {
             val source = io.Source.fromFile(path)
             val expr = source.getLines mkString "\n"
+            println("parsing...")
             parser.parse(expr) match {
                 case Success(ast) => 
                     println(s"Successfully parsed; $ast")
