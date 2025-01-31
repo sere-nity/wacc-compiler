@@ -10,9 +10,8 @@ import parsley.syntax.character.{charLift, stringLift}
 // import parsley.combinator.sepBy
 import parsley.Parsley.eof
 
-final val INT32_MIN = -2 ^ 31
-final val INT32_MAX = 2 ^ 31 - 1
-
+final val INT32_MIN = -2147483648 // -2^31
+final val INT32_MAX = 2147483647  // 2^31 - 1
 object lexer {
     // -- DESCRIPTION CONFIGURATION --
     private val desc = LexicalDesc.plain.copy(
@@ -26,9 +25,11 @@ object lexer {
             // TODO: whitespace between tokens
             // single-line comments start with "#"
             lineCommentStart = "#",
+            
+            // I dont think we need multi-line comments?? - Tanish
             // multi-line comments start with "/*" and end with "*/"
-            multiLineCommentStart = "/*",
-            multiLineCommentEnd = "*/",
+            // multiLineCommentStart = "/*",
+            // multiLineCommentEnd = "*/",
         ),
         symbolDesc = SymbolDesc.plain.copy(
             hardKeywords = Set(
@@ -116,6 +117,7 @@ object lexer {
         ('\\' ~> escapedChar) // Escaped character
     val escapedChar: Parsley[Char] =
         satisfy(c => c == '0' || c == 'b' || c == 't' || c == 'n' || c == 'f' || c == 'r' || c == '"' || c == '\'' || c == '\\')
+    // Doesnt this need to be made lexeme, ie lexer.lexeme(atomic("null"))
     val pairLiter: Parsley[String] = "null"
     val ident: Parsley[String] = lexer.lexeme.names.identifier
 

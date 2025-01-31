@@ -5,16 +5,16 @@ import parsley.generic
 // PROGRAM STRUCTURE
 // TO DO - Need to actually use these in the parser - Tanish
 // Program
-// case class Program(funcs: List[Function], stmt: Stmt)
-// object Program extends generic.ParserBridge2[List[Function], Stmt, Program]
+case class Program(funcs: List[Function], stmt: Stmt)
+object Program extends generic.ParserBridge2[List[Function], Stmt, Program]
 // Function
-case class Function(typex: SynType, name: String, params: List[String], body: Stmt) extends Stmt
-object Function extends generic.ParserBridge4[SynType, String, List[String], Stmt, Function]
+case class Function(typex: SynType, name: String, params: ParamList, body: Stmt) extends Stmt
+object Function extends generic.ParserBridge4[SynType, String, ParamList, Stmt, Function]
 // Param , param list??
-// case class Param(typex: SynType, name: String)
-// object Param extends generic.ParserBridge2[SynType, String, Param]
-// case class ParamList(params: List[Param])
-// object ParamList extends generic.ParserBridge1[List[Param], ParamList]
+case class Param(typex: SynType, name: String)
+object Param extends generic.ParserBridge2[SynType, String, Param]
+case class ParamList(params: List[Param])
+object ParamList extends generic.ParserBridge1[List[Param], ParamList]
 
 // Use case classes for operators - we should not be representing them as strings
 sealed trait UnaryOperator extends Expr

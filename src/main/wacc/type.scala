@@ -38,5 +38,6 @@ def convertToSem(syn: SynType): Either[WACCError, SemType] = syn match {
             fstSem <- convertToSem(fst)
             sndSem <- convertToSem(snd)
         } yield PairType(fstSem, sndSem)
+    case SynPairToken => ???
     // Missing pair token?? - Tanish
 }

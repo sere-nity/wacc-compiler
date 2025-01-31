@@ -14,26 +14,78 @@ import lexer._
 // import parsley.character.satisfy
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR }
 //, chain}
-import parsley.Parsley.{some, many, pure}
+import parsley.Parsley.{some, many, pure, atomic}
 // empty, 
 import parsley.syntax.character.{stringLift}
 // charLift,
-import parsley.combinator.sepBy
+import parsley.combinator.{sepBy1, sepBy}
 // import parsley.Parsley.eof
 import parsley.errors.ErrorBuilder
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
-    def parse(input: String): Result[WACCError, Stmt] = parser.parse[WACCError](input)
+    def parse(input: String): Result[WACCError, Program] = parser.parse[WACCError](input)
 
+    private lazy val parser = fully(program)
+
+    lazy val program = {
+        println("Parsing program")
+        Program("begin" ~> many(func), stmt <~ "end")
+        // ("begin" ~> many(func) ~> stmt <~ "end")
+        // .map { case (fs, s) => fs.foldRight(s)(Sequence.apply) }
+    }
+    
+    // <func> = <type> <ident> "(" <paramList>? ")" "is" <stmt> "end"
+    lazy val func = {
+        println("Parsing function")
+        // many is wrong, idk what 0/1 is in parsley - Tanish
+        // (typeExpr <~> ident <~ "(" <~> many(paramList) <~ ")" <~ "is" <~> stmt <~ "end")
+        //      .map { case (t, n, p, b) => Function(t, n, p, b) }
+        typeExpr.flatMap { retType =>
+            ident.flatMap { name =>
+                ("(" ~> paramList <~ ")").flatMap { params =>
+                    ("is" ~> stmt <~ "end").map { body =>
+                        Function(retType, name, params, body)
+                    }
+                }
+            }
+        }
+    }
+    
+    lazy val paramList = 
+        ParamList(sepBy(param, ","))          // SepBy1 i think??? - Tanish
+    
+    lazy val param = 
+        Param(typeExpr, ident)
+    
+    lazy val stmt: Parsley[Stmt] = {
+        println("Parsing statement")
+        "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
+        | (typeExpr <~> ident <~ "=" <~> rvalue).map { case ((t, n), r) => Create(t, n, r) } 
+        | (lvalue <~ "=" <~> rvalue).map { case (l, r) => Assign(l, r) } 
+        | Read("read" ~> lvalue)
+        | Free("free" ~> expr) 
+        | Return("return" ~> expr)
+        | Exit("exit" ~> expr) 
+        | Print("print" ~> expr)
+        | Println("println" ~> expr)
+        // Theres an infinite loop somewhere below this I think??? its weird -- Tanish
+        // | ("if" ~> expr <~> "then" ~> stmt <~> "else" ~> stmt <~ "fi").map { case ((c, t), e) => If(c, t, e) } 
+        // | ("while" ~> expr <~> "do" ~> stmt <~ "done").map { case (c, b) => While(c, b) } 
+        | Block("begin" ~> stmt <~ "end")
+        // | (stmt <~ ";" <~> stmt).map { case (s1, s2) => Sequence(s1, s2) }
+    }
+    
     // EXPRESSIONS
+    // MISTAKE HERE!! We're not matching for unary operator expr, expr binary operator expr anywhere
     lazy val expr: Parsley[Expr] = precedence(atom) (
+        // unaryOperator ~> expr | expr <~ binaryOperator ~> expr | 
         Ops(Prefix)(
-            (Not from "!") |
-            (Neg from "-") |
-            (Len from "len") |
-            (Ord from "ord") |
-            (Chr from "chr")
+            (Not from "!") 
+            | (Neg from "-") 
+            | (Len from "len") 
+            | (Ord from "ord") 
+            | (Chr from "chr")
         ),
         Ops(InfixL)(
             (Mul from "*") | (Div from "/" ) | (Mod from "%")
@@ -86,49 +138,12 @@ object parser {
     lazy val pairElemType: Parsley[SynType] = 
         baseType 
         | arrayType 
-        | "pair".as(SynPair(SynPairToken, SynPairToken))  
+        // | "pair".as(SynPair(SynPairToken, SynPairToken))  
 
     lazy val pairType: Parsley[SynType] = SynPair(
         ("pair" ~> "(" ~> pairElemType), // First type parser
         (pairElemType <~ ")")            // Second type parser
     )
-    
-    // STATEMENTS
-    lazy val program: Parsley[Stmt] = 
-        ("begin" ~> many(func) <~> stmt <~ "end").map { case (fs, s) => fs.foldRight(s)(Sequence.apply) }
-    
-    lazy val func: Parsley[Stmt] = 
-        typeExpr.flatMap { retType =>
-            ident.flatMap { name =>
-                ("(" ~> paramList <~ ")").flatMap { params =>
-                    ("is" ~> stmt <~ "end").map { body =>
-                        Function(retType, name, params.map(_._2), body)
-                    }
-                }
-            }
-        }
-    
-    lazy val paramList: Parsley[List[(SynType, String)]] = 
-        sepBy(param, ",")
-    
-    lazy val param: Parsley[(SynType, String)] = 
-        typeExpr <~> ident
-    
-    lazy val stmt: Parsley[Stmt] = 
-    "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
-        | (typeExpr <~> ident <~ "=" <~> rvalue).map { case ((t, n), r) => Create(t, n, r) } 
-        | (lvalue <~ "=" <~> rvalue).map { case (l, r) => Assign(l, r) } 
-        | Read("read" ~> lvalue)
-        | Free("free" ~> expr) 
-        | Return("return" ~> expr)
-        | Exit("exit" ~> expr) 
-        | Print("print" ~> expr)
-        | Println("println" ~> expr)
-        // Theres an infinite loop somewhere below this I think??? its weird -- Tanish
-        // | ("if" ~> expr <~> "then" ~> stmt <~> "else" ~> stmt <~ "fi").map { case ((c, t), e) => If(c, t, e) } 
-        // | ("while" ~> expr <~> "do" ~> stmt <~ "done").map { case (c, b) => While(c, b) } 
-        // | Block("begin" ~> stmt <~ "end")
-        // | (stmt <~ ";" <~> stmt).map { case (s1, s2) => Sequence(s1, s2) }
     
     lazy val lvalue: Parsley[LValue] = 
         IdentL(ident) 
@@ -151,6 +166,4 @@ object parser {
 
     lazy val arrayLiter: Parsley[List[Expr]] = 
         "[" ~> (sepBy(expr, ",") | pure(Nil)) <~ "]" // Nil used as fallback
-
-    private lazy val parser = fully(program)
 }
