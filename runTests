@@ -1,0 +1,15 @@
+if [ "$#" -eq 0 ]; then
+  scala --power package . -f -o wacc-compiler-test --assembly && echo "> Built WACC compiler. <"
+  scala test . -- -C wacc.CustomTestReporter
+elif [ "$#" -eq 1 ]; then
+  scala --power package . -f -o wacc-compiler-test --assembly && echo "> Built WACC compiler. <"
+  scala test . -- -C wacc.CustomTestReporter -z "$1"
+elif [ "$#" -eq 2 ]; then
+  scala --power package . -f -o wacc-compiler-test --assembly && echo "> Built WACC compiler. <"
+  scala test . -- -C wacc.CustomTestReporter -z "$1.$2"
+else
+  echo "Too many arguments!"
+  exit 1
+fi
+
+exit 0

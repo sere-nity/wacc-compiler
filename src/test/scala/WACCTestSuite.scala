@@ -6,6 +6,7 @@ import scala.sys.process._
 import org.scalatest.concurrent.TimeLimits._
 import org.scalatest.time.{Span, Seconds}
 import org.scalatest.concurrent.{Signaler, ThreadSignaler}
+import org.scalatest.Payloads.withPayload
 
 // doesn't actually do anything as of now; see
 // https://www.scalatest.org/scaladoc/3.0.6/org/scalatest/concurrent/TimeLimits.html
@@ -70,8 +71,10 @@ trait WACCTestHelper extends AnyFlatSpec with Matchers {
             failAfter(Span(2, Seconds)) { // FIXME this doesn't actually work because the
                                           // infinite loops that are caused sometimes
                                           // make it very difficult to kill the program
-              val (exitCode, _, _) = runWACC(file)
-              exitCode should be (expectedExitCode)
+              val (exitCode, output, error) = runWACC(file)
+              withPayload((output, error)) {
+                exitCode should be (expectedExitCode)
+              }
             }
           }
         }
