@@ -1,14 +1,14 @@
 package wacc
-// ----- AST Definitions (case classes)
 import parsley.generic
+// ----- AST Definitions (case classes)
 
 // PROGRAM STRUCTURE
 // Program
 case class Program(funcs: List[Function], stmt: Stmt)
 object Program extends generic.ParserBridge2[List[Function], Stmt, Program]
 // Function
-case class Function(typex: SynType, name: String, params: ParamList, body: Stmt) extends Stmt
-object Function extends generic.ParserBridge4[SynType, String, ParamList, Stmt, Function]
+case class Function(typex: SynType, name: String, params: Option[ParamList], body: Stmt, returnS: Stmt) extends Stmt
+object Function extends generic.ParserBridge5[SynType, String, Option[ParamList], Stmt, Stmt, Function]
 // Param, Param list
 case class Param(typex: SynType, name: String)
 object Param extends generic.ParserBridge2[SynType, String, Param]
@@ -114,8 +114,8 @@ sealed trait LValue
 case class IdentL(name: String) extends LValue
 case class ArrayElemL(array: String, indices: List[Expr]) extends LValue
 
-// Missign ArrayElemL
 object IdentL extends generic.ParserBridge1[String, IdentL]
+object ArrayElemL extends generic.ParserBridge2[String, List[Expr], ArrayElemL]
 
 sealed trait RValue
 case class PairElem(fst: String, snd: LValue) extends RValue, LValue

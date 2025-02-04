@@ -5,7 +5,7 @@ import lexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
 import parsley.Parsley.{some, many, pure}
 // import parsley.syntax.character
-import parsley.combinator.sepBy
+import parsley.combinator.{sepBy, option}
 import parsley.errors.ErrorBuilder
 import lexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
@@ -29,24 +29,33 @@ object parser {
     // many is wrong, idk what 0/1 is in parsley - Tanish
     // (typeExpr <~> ident <~ "(" <~> many(paramList) <~ ")" <~ "is" <~> stmt <~ "end")
     //      .map { case (t, n, p, b) => Function(t, n, p, b) }
-        atomic(typeExpr.flatMap { retType =>
-            ident.flatMap { name =>
-                ("(" ~> paramList <~ ")").flatMap { params =>
-                    ("is" ~> stmt <~ "end").map { body =>
-                        Function(retType, name, params, body)
-                    }
-                }
-            }
-        })
+        // atomic(
+        //     typeExpr.flatMap { retType =>
+        //     ident.flatMap { name =>
+        //         ("(" ~> paramList <~ ")").flatMap { params =>
+        //             ("is" ~> stmt <~> returnStmt <~ "end").map {case (body, ending) =>
+        //                 Function(retType, name, params, body, ending)
+        //             }
+        //         }
+        //     }
+        // }
+        // )
+        atomic(Function(
+            typeExpr, 
+            ident, 
+            ("(" ~> option(paramList) <~ ")"), 
+            ("is" ~> stmt), 
+            returnStmt <~ "end"
+        ))
 
     lazy val paramList = 
         ParamList(sepBy(param, ","))          // SepBy1 i think??? - Tanish
     lazy val param = 
         Param(typeExpr, ident)
-    
+        
     lazy val basicStmt: Parsley[Stmt] = 
         "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
-        Create(typeExpr, ident <~ "=", rvalue)
+        | atomic(Create(typeExpr, ident <~ "=", rvalue))
         | Assign(lvalue <~ "=", rvalue)
         | Read("read" ~> lvalue)
         | Free("free" ~> expr) 
@@ -72,12 +81,14 @@ object parser {
             rest.foldLeft(first)(Sequence.apply)
         }
     
+    lazy val returnStmt: Parsley[Stmt] =
+        Return("return" ~> expr)
+        | Exit("exit" ~> expr)
+        | If("if" ~> expr, "then" ~> returnStmt, "else" ~> returnStmt <~ "fi")
+    
     // EXPRESSIONS
-    // MISTAKE HERE!! We're not matching for unary operator expr, expr binary operator expr anywhere
     lazy val expr: Parsley[Expr] = precedence(
             atom
-            // atomic(unaryOperator ~> expr), 
-            // atomic(expr <~ binaryOperator ~> expr)
         ) (
         Ops(Prefix)(
             (Not from "!") 
@@ -112,35 +123,26 @@ object parser {
         | CharLiter(charLiter) 
         | StrLiter(strLiter) 
         | PairLiter(pairLiter) 
+        | arrayElem
         | Ident(ident) 
-        | arrayElem 
         | "(" ~> expr <~ ")"
 
-    // lazy val unaryOperator: Parsley[Unit] =
-    //     "!" | "-" | "len" | "ord" | "chr"
-
-    // lazy val binaryOperator: Parsley[Unit] =
-    //     "*" | "/" | "%" | "+" | "-" | ">" | ">=" | "<" | "<=" | "==" | "!=" | "&&" | "||"
-    
-    // Need to make this atomic to prevent backtracking
     lazy val arrayElem: Parsley[ArrayElem] = 
         atomic(ArrayElem(ident, some("[" ~> expr <~ "]")))
 
     // TYPES
     lazy val typeExpr: Parsley[SynType] = 
-        baseType 
-        | arrayType 
+        arrayType 
+        | baseType 
         | pairType
     lazy val baseType: Parsley[SynType] = 
         "int".as(SynInt) 
         | "bool".as(SynBool) 
         | "char".as(SynChar) 
         | "string".as(SynString)
-    lazy val arrayType: Parsley[SynType] = {
-        lazy val arrayDims: SynType => Parsley[SynType] = t =>
-            ("[]" ~> arrayDims(SynArray(t))) | pure(t)
-        baseType.flatMap(arrayDims)
-    }
+
+    lazy val arrayType: Parsley[SynType] =
+        SynArray(atomic(baseType <~ "[") <~ "]")
     lazy val pairElemType: Parsley[SynType] = 
         baseType 
         | arrayType 
@@ -153,8 +155,8 @@ object parser {
     
     // STATEMENTS
     lazy val lvalue: Parsley[LValue] = 
-        IdentL(ident) 
-        | arrayElem.map(a => ArrayElemL(a.ident, a.indices)) 
+        atomic(ArrayElemL(ident, some("[" ~> expr <~ "]")))
+        | IdentL(ident) 
         | pairElem.map { case (fst, snd) => PairElem(fst, snd) }
     
     lazy val rvalue: Parsley[RValue] = 
