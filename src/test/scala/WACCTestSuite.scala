@@ -15,7 +15,7 @@ val signaler: Signaler = ThreadSignaler
 
 trait WACCTestHelper extends AnyFlatSpec with Matchers {
   protected def runWACC(file: os.Path): (Int, String, String) = {
-    val command = s"./compile ${file}"
+    val command = s"./wacc-compiler-test ${file}"
     val process = Process(command)
     val output = new StringBuilder
     val error = new StringBuilder
@@ -23,10 +23,6 @@ trait WACCTestHelper extends AnyFlatSpec with Matchers {
       (o: String) => output.append(o + "\n"),
       (e: String) => error.append(e + "\n")
     )
-    println(s"Running command: $command")
-    println(s"Exit code: $exitCode")
-    println(s"Output: ${output.toString}")
-    println(s"Error: ${error.toString}")
     (exitCode, output.toString, error.toString)
   }
 
