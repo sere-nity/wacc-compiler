@@ -8,6 +8,7 @@ import parsley.Parsley.{some, many, pure}
 import parsley.combinator.sepBy
 import parsley.errors.ErrorBuilder
 import lexer.implicits.implicitSymbol
+import parsley.Parsley.atomic
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
@@ -28,7 +29,7 @@ object parser {
     // many is wrong, idk what 0/1 is in parsley - Tanish
     // (typeExpr <~> ident <~ "(" <~> many(paramList) <~ ")" <~ "is" <~> stmt <~ "end")
     //      .map { case (t, n, p, b) => Function(t, n, p, b) }
-        typeExpr.flatMap { retType =>
+        atomic(typeExpr.flatMap { retType =>
             ident.flatMap { name =>
                 ("(" ~> paramList <~ ")").flatMap { params =>
                     ("is" ~> stmt <~ "end").map { body =>
@@ -36,7 +37,7 @@ object parser {
                     }
                 }
             }
-        }
+        })
 
     lazy val paramList = 
         ParamList(sepBy(param, ","))          // SepBy1 i think??? - Tanish
@@ -45,17 +46,20 @@ object parser {
     
     lazy val basicStmt: Parsley[Stmt] = 
         "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
-        | (typeExpr <~> ident <~ "=" <~> rvalue).map { case ((t, n), r) => Create(t, n, r) } 
-        | (lvalue <~ "=" <~> rvalue).map { case (l, r) => Assign(l, r) }
+        Create(typeExpr, ident <~ "=", rvalue)
+        | Assign(lvalue <~ "=", rvalue)
         | Read("read" ~> lvalue)
         | Free("free" ~> expr) 
         | Return("return" ~> expr)
         | Exit("exit" ~> expr) 
         | Print("print" ~> expr)
         | Println("println" ~> expr)
-    lazy val ifStmt: Parsley[Stmt] = ("if" ~> expr <~> "then" ~> stmt <~> "else" ~> stmt <~ "fi").map { case ((c, t), e) => If(c, t, e) }
-    lazy val whileStmt: Parsley[Stmt] = ("while" ~> expr <~> "do" ~> stmt <~ "done").map { case (c, b) => While(c, b) }
-    lazy val blockStmt: Parsley[Stmt] = ("begin" ~> stmt <~ "end").map(Block.apply)
+    lazy val ifStmt: Parsley[Stmt] = 
+        If("if" ~> expr, "then" ~> stmt, "else" ~> stmt <~ "fi")
+    lazy val whileStmt: Parsley[Stmt] = 
+        While("while" ~> expr, "do" ~> stmt <~ "done")
+    lazy val blockStmt: Parsley[Stmt] = 
+        Block("begin" ~> stmt <~ "end")
     // A single statement without sequences
     lazy val singleStmt: Parsley[Stmt] =
         basicStmt |
@@ -70,8 +74,11 @@ object parser {
     
     // EXPRESSIONS
     // MISTAKE HERE!! We're not matching for unary operator expr, expr binary operator expr anywhere
-    lazy val expr: Parsley[Expr] = precedence(atom) (
-        // unaryOperator ~> expr | expr <~ binaryOperator ~> expr | 
+    lazy val expr: Parsley[Expr] = precedence(
+            atom
+            // atomic(unaryOperator ~> expr), 
+            // atomic(expr <~ binaryOperator ~> expr)
+        ) (
         Ops(Prefix)(
             (Not from "!") 
             | (Neg from "-") 
@@ -109,9 +116,15 @@ object parser {
         | arrayElem 
         | "(" ~> expr <~ ")"
 
+    // lazy val unaryOperator: Parsley[Unit] =
+    //     "!" | "-" | "len" | "ord" | "chr"
+
+    // lazy val binaryOperator: Parsley[Unit] =
+    //     "*" | "/" | "%" | "+" | "-" | ">" | ">=" | "<" | "<=" | "==" | "!=" | "&&" | "||"
+    
     // Need to make this atomic to prevent backtracking
     lazy val arrayElem: Parsley[ArrayElem] = 
-        ArrayElem(ident, some("[" ~> expr <~ "]"))
+        atomic(ArrayElem(ident, some("[" ~> expr <~ "]")))
 
     // TYPES
     lazy val typeExpr: Parsley[SynType] = 

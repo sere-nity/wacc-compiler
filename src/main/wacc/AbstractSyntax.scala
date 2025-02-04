@@ -96,14 +96,19 @@ case class While(cond: Expr, body: Stmt) extends Stmt
 case class Block(stmt: Stmt) extends Stmt
 case class Sequence(first: Stmt, second: Stmt) extends Stmt
 
-// Missing Skip, Create, Assign, If, While, Sequence
+// Missing Skip
+object Create extends generic.ParserBridge3[SynType, String, RValue, Create]
+object Assign extends generic.ParserBridge2[LValue, RValue, Assign]
 object Read extends generic.ParserBridge1[LValue, Read]
 object Free extends generic.ParserBridge1[Expr, Free]
 object Return extends generic.ParserBridge1[Expr, Return]
 object Exit extends generic.ParserBridge1[Expr, Exit]
 object Print extends generic.ParserBridge1[Expr, Print]
 object Println extends generic.ParserBridge1[Expr, Println]
+object If extends generic.ParserBridge3[Expr, Stmt, Stmt, If]
+object While extends generic.ParserBridge2[Expr, Stmt, While]
 object Block extends generic.ParserBridge1[Stmt, Block]
+object Sequence extends generic.ParserBridge2[Stmt, Stmt, Sequence]
 
 sealed trait LValue
 case class IdentL(name: String) extends LValue

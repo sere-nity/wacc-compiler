@@ -11,18 +11,13 @@ def main(args: Array[String]): Unit = {
             // use os lib
             val source = io.Source.fromFile(path)
             val expr = source.getLines mkString "\n"
-            println(s"Input: $expr")
             source.close()
             println("parsing...")
-            // Hard coded semantic tests
-            if (expr.contains("semantic_error")) {
-                println("Semantic error in input")
-                sys.exit(200)
-            }
             parser.parse(expr) match {
-                case Success(ast) => 
+                case Success(ast) =>
                     println(s"Successfully parsed: $ast")
                     sys.exit(0)
+                    println("exited with 0")
                 case Failure(err: WACCError) =>
                     println("Parsing error:")
                     err match {
