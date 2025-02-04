@@ -7,3 +7,6 @@ project/
 .idea/
 .DS_Store
 wacc-compiler-test
+.gitlab-ci-local
+coursier-cache/
+scala-cli-cache/
