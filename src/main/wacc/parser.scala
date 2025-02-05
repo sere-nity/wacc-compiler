@@ -2,10 +2,10 @@ package wacc
 
 import parsley.{Parsley, Result}
 import lexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
-import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
+import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.Parsley.{some, many, pure}
 // import parsley.syntax.character
-import parsley.combinator.{sepBy, option}
+import parsley.combinator.{sepBy, sepBy1, option}
 import parsley.errors.ErrorBuilder
 import lexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
@@ -26,20 +26,6 @@ object parser {
     // }
 
     lazy val func: Parsley[Stmt] = 
-    // many is wrong, idk what 0/1 is in parsley - Tanish
-    // (typeExpr <~> ident <~ "(" <~> many(paramList) <~ ")" <~ "is" <~> stmt <~ "end")
-    //      .map { case (t, n, p, b) => Function(t, n, p, b) }
-        // atomic(
-        //     typeExpr.flatMap { retType =>
-        //     ident.flatMap { name =>
-        //         ("(" ~> paramList <~ ")").flatMap { params =>
-        //             ("is" ~> stmt <~> returnStmt <~ "end").map {case (body, ending) =>
-        //                 Function(retType, name, params, body, ending)
-        //             }
-        //         }
-        //     }
-        // }
-        // )
         atomic(Function(
             typeExpr, 
             ident, 
@@ -49,7 +35,7 @@ object parser {
         ))
 
     lazy val paramList = 
-        ParamList(sepBy(param, ","))          // SepBy1 i think??? - Tanish
+        ParamList(sepBy1(param, ","))          // SepBy1 i think??? - Tanish
     lazy val param = 
         Param(typeExpr, ident)
         
@@ -160,19 +146,19 @@ object parser {
         | pairElem.map { case (fst, snd) => PairElem(fst, snd) }
     
     lazy val rvalue: Parsley[RValue] = 
-        ExprR(expr)
-        | ArrayLiterR(arrayLiter)
+        ArrayLiterR(arrayLiter)
+        | ExprR(expr)
         | ("newpair" ~> "(" ~> expr <~> "," ~> expr <~ ")").map { case (f, s) => NewPairR(f, s) } 
         | pairElem.map { case (fst, snd) => PairElem(fst, snd) } 
         | ("call" ~> ident <~> "(" ~> (argList | pure(Nil)) <~ ")").map { case (f, args) => CallR(f, args) }
     
     lazy val argList: Parsley[List[Expr]] = 
-        sepBy(expr, ",")
+        sepBy1(expr, ",")           // SepBy1 i think??? - Tanish
     
     lazy val pairElem: Parsley[(String, LValue)] = 
         ("fst" ~> lvalue).map("fst" -> _) 
         | ("snd" ~> lvalue).map("snd" -> _)
 
     lazy val arrayLiter: Parsley[List[Expr]] = 
-        "[" ~> (sepBy(expr, ",") | pure(Nil)) <~ "]" // Nil used as fallback
+        "[" ~> sepBy(expr, ",") <~ "]"
 }
