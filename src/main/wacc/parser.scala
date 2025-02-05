@@ -128,15 +128,17 @@ object parser {
         | "string".as(SynString)
 
     lazy val arrayType: Parsley[SynType] =
+        // This is wrong need to change to exprType and fix infinite loop
         SynArray(atomic(baseType <~ "[") <~ "]")
     lazy val pairElemType: Parsley[SynType] = 
         baseType 
         | arrayType 
         | "pair".as(SynPair(SynPairToken, SynPairToken))
 
-    lazy val pairType: Parsley[SynType] = SynPair(
-        ("pair" ~> "(" ~> pairElemType), // First type parser
-        (pairElemType <~ ")")            // Second type parser
+    lazy val pairType: Parsley[SynType] = 
+        SynPair(
+            ("pair" ~> "(" ~> pairElemType), // First type parser
+            ("," ~> pairElemType <~ ")")            // Second type parser
     )
     
     // STATEMENTS
