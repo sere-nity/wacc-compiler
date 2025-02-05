@@ -96,7 +96,7 @@ object lexer {
     val intLiter = lexer.lexeme.integer.decimal32
     val boolLiter: Parsley[Boolean] = lexer.lexeme("true".as(true) | "false".as(false))
     val charLiter: Parsley[Char] = lexer.lexeme(atomic("'" ~> character <~ "'"))
-    val strLiter: Parsley[String] = lexer.lexeme(atomic('"' ~> many(charLiter) <~ '"')).map(_.mkString)
+    val strLiter: Parsley[String] = lexer.lexeme(atomic('"' ~> many(character) <~ '"')).map(_.mkString)
     val character: Parsley[Char] =
         satisfy(
             c => c >= ' ' && c <= '~' // Graphic ASCII char
