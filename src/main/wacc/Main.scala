@@ -38,12 +38,16 @@ def main(args: Array[String]): Unit = {
                         case SyntaxError(msg, _, _, _) =>
                             println(msg) 
                             sys.exit(100)
-                        case SemanticError(msg, _) =>
+                        case SpecialSyntaxError(msg, _) =>
                             println(msg)
-                            sys.exit(200)
-                        case RuntimeError(msg, _) =>
-                            println(msg)
-                            sys.exit(0)
+                            sys.exit(100)
+                        // We should not be throwing Semantic errors from the error builder
+                        case _ =>
+                            println("Unknown error")
+                            sys.exit(1)
+                        // case RuntimeError(msg, _) =>
+                        //     println(msg)
+                        //     sys.exit(0)
                     }
             }
         }

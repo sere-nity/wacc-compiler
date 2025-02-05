@@ -171,9 +171,9 @@ case class SemanticError(
     def exitCode = 200
 }
 
-case class RuntimeError(
-    message: String,
-    position: Position
-) extends WACCError {
-    def exitCode = 0
-}
+// case class RuntimeError(
+//     message: String,
+//     position: Position
+// ) extends WACCError {
+//     def exitCode = 0
+// }
