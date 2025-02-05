@@ -8,6 +8,9 @@ import parsley.combinator.{sepBy, sepBy1}
 import parsley.errors.ErrorBuilder
 import lexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
+import parsley.errors.combinator.{fail, ErrorMethods}
+import parsley.token.errors.Reason
+
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
@@ -16,7 +19,9 @@ object parser {
     lazy val parser = fully(program)
 
     lazy val program: Parsley[Stmt] =
-        ("begin" ~> many(func) <~> stmt <~ "end").map { case (fs, s) => fs.foldRight(s)(Sequence.apply) }
+        ("begin" ~> many(func) <~> stmt <~ "end").map { 
+            case (fs, s) => fs.foldRight(s)(Sequence.apply) 
+        }.explain("Program must be enclosed in 'begin' and 'end'")
 
     lazy val func: Parsley[Stmt] = {
         val emptyParams = pure(None)
@@ -27,8 +32,8 @@ object parser {
             typeExpr, 
             ident,
             paramList,
-            "is" ~> stmt, 
-            returnStmt <~ "end"
+            ("is" ~> stmt).explain("Function body must be preceded by 'is'"),
+            (returnStmt <~ "end").explain("Function must end with 'end'")
         ))
     }
 
@@ -110,7 +115,7 @@ object parser {
         | "(" ~> expr <~ ")"
 
     lazy val arrayElem: Parsley[ArrayElem] = 
-        atomic(ArrayElem(ident, some("[" ~> expr <~ "]")))
+        atomic(ArrayElem(ident | fail("Nested arrays are not allowed!"), some("[" ~> expr <~ "]")))
 
     // TYPES
     lazy val typeExpr: Parsley[SynType] = 
