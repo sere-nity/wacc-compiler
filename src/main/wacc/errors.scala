@@ -79,7 +79,13 @@ class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
             val unexpectedPart = unexpected.map(u => s"unexpected: ${u}").getOrElse("")
             val expectedPart = s"expected: ${expected.mkString(", ")}"
             val reasonsPart = if (reasons.nonEmpty) reasons.mkString("\n") else ""
-            val finalMsg = List(baseMsg, unexpectedPart, expectedPart, reasonsPart).filter(_.nonEmpty).mkString("\n")
+            val sourceLine = s"  |    ${line.inputLine}"
+            val caretLine = s"  |    ${" " * (line.colStart - 1)}${"^" * line.errorWidth}"
+            
+            // Combine all parts together.
+            val finalMsg = List(baseMsg, unexpectedPart, expectedPart, reasonsPart, sourceLine, caretLine)
+                            .filter(_.nonEmpty)
+                            .mkString("\n")
             
             SyntaxError(
                 message = finalMsg,
@@ -88,10 +94,10 @@ class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
                 expected = expected,
             )
         case SpecializedErr(msgs, lineInfo) =>
-            val baseMsg = s"Runtime Error at line ${pos.line}, column ${pos.col} in ${source}"
+            val baseMsg = s"Error at line ${pos.line}, column ${pos.col} in ${source}"
             val reasonsPart = if (msgs.nonEmpty) msgs.mkString("\n") else ""
             val finalMsg = List(baseMsg, reasonsPart).filter(_.nonEmpty).mkString("\n")
-            RuntimeError(
+            SemanticError(
                 message = finalMsg,
                 position = pos
             )
