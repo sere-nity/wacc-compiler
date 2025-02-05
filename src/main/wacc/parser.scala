@@ -2,10 +2,9 @@ package wacc
 
 import parsley.{Parsley, Result}
 import lexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
-import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
+import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
 import parsley.Parsley.{some, many, pure}
-// import parsley.syntax.character
-import parsley.combinator.{sepBy, sepBy1, option}
+import parsley.combinator.{sepBy, sepBy1}
 import parsley.errors.ErrorBuilder
 import lexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
@@ -18,24 +17,21 @@ object parser {
 
     lazy val program: Parsley[Stmt] =
         ("begin" ~> many(func) <~> stmt <~ "end").map { case (fs, s) => fs.foldRight(s)(Sequence.apply) }
-    // lazy val program = {
-    //     println("Parsing program")
-    //     Program("begin" ~> many(func), stmt <~ "end")
-    //     // ("begin" ~> many(func) ~> stmt <~ "end")
-    //     // .map { case (fs, s) => fs.foldRight(s)(Sequence.apply) }
-    // }
 
-    lazy val func: Parsley[Stmt] = 
+    lazy val func: Parsley[Stmt] = {
+        val emptyParams = pure(None)
+        val nonEmptyParams = sepBy1(param, ",").map(ps => Some(ParamList(ps)))
+        val paramList = "(" ~> (nonEmptyParams | emptyParams) <~ ")"
+        
         atomic(Function(
             typeExpr, 
-            ident, 
-            ("(" ~> option(paramList) <~ ")"), 
-            ("is" ~> stmt), 
+            ident,
+            paramList,
+            "is" ~> stmt, 
             returnStmt <~ "end"
         ))
+    }
 
-    lazy val paramList = 
-        ParamList(sepBy1(param, ","))          // SepBy1 i think??? - Tanish
     lazy val param = 
         Param(typeExpr, ident)
         

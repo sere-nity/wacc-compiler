@@ -1,10 +1,9 @@
 package wacc
 
 import parsley.{Success, Failure}
+import scala.collection.mutable
 
 def main(args: Array[String]): Unit = {
-    // println("hello WACC!")
-
     args.headOption match {
         // Note the return value of Parser.parse is an Either[WACCError, Stmt]
         case Some(path) => {
@@ -14,10 +13,25 @@ def main(args: Array[String]): Unit = {
             source.close()
             println("parsing...")
             parser.parse(expr) match {
-                case Success(ast) =>
-                    println(s"Successfully parsed: $ast")
-                    sys.exit(0)
-                    println("exited with 0")
+                case Success(stmt: Stmt) =>
+                    println("Successfully parsed, running semantic analysis...")
+                    val ast = Program(List.empty, stmt)
+                    Renamer.rename(ast).flatMap(renamedAst => {
+                        val ctx = TypeCheckerCtx(
+                            typeInfo = TypeInfo(),
+                            errs = mutable.ListBuffer.empty[SemanticError]
+                        )
+                        checkStmt(renamedAst.stmt)(using ctx)
+                        if (ctx.errs.isEmpty) Right(())
+                        else Left(ctx.errs.head)
+                    }) match {
+                        case Right(_) =>
+                            println("Successfully compiled!")
+                            sys.exit(0)
+                        case Left(err: WACCError) =>
+                            println(s"Semantic error: ${err.message}")
+                            sys.exit(200)
+                    }
                 case Failure(err: WACCError) =>
                     println("Parsing error:")
                     err match {
@@ -27,6 +41,9 @@ def main(args: Array[String]): Unit = {
                         case SemanticError(msg, _) =>
                             println(msg)
                             sys.exit(200)
+                        case RuntimeError(msg, _) =>
+                            println(msg)
+                            sys.exit(0)
                     }
             }
         }

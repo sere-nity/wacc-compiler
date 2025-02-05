@@ -88,10 +88,10 @@ class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
                 expected = expected,
             )
         case SpecializedErr(msgs, lineInfo) =>
-            val baseMsg = s"Semantic Error at line ${pos.line}, column ${pos.col} in ${source}"
+            val baseMsg = s"Runtime Error at line ${pos.line}, column ${pos.col} in ${source}"
             val reasonsPart = if (msgs.nonEmpty) msgs.mkString("\n") else ""
             val finalMsg = List(baseMsg, reasonsPart).filter(_.nonEmpty).mkString("\n")
-            SemanticError(
+            RuntimeError(
                 message = finalMsg,
                 position = pos
             )
@@ -154,4 +154,11 @@ case class SemanticError(
     position: Position
 ) extends WACCError {
     def exitCode = 200
+}
+
+case class RuntimeError(
+    message: String,
+    position: Position
+) extends WACCError {
+    def exitCode = 0
 }

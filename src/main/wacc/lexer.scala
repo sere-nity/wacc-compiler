@@ -94,7 +94,12 @@ object lexer {
 
     // LEXICAL STRUCTURE
     val intLiter = lexer.lexeme.integer.decimal32
-    val boolLiter: Parsley[Boolean] = lexer.lexeme("true".as(true) | "false".as(false))
+    val boolLiter: Parsley[Boolean] = lexer.lexeme(
+        atomic("true" | "false").map {
+            case "true" => true
+            case "false" => false
+        }
+    )
     val charLiter: Parsley[Char] = lexer.lexeme(atomic("'" ~> character <~ "'"))
     val strLiter: Parsley[String] = lexer.lexeme(atomic('"' ~> many(character) <~ '"')).map(_.mkString)
     val character: Parsley[Char] =
