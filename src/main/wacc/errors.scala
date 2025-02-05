@@ -97,7 +97,7 @@ class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
             val baseMsg = s"Error at line ${pos.line}, column ${pos.col} in ${source}"
             val reasonsPart = if (msgs.nonEmpty) msgs.mkString("\n") else ""
             val finalMsg = List(baseMsg, reasonsPart).filter(_.nonEmpty).mkString("\n")
-            SemanticError(
+            RuntimeError(
                 message = finalMsg,
                 position = pos
             )
