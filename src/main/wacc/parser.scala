@@ -10,10 +10,13 @@ import lexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
 import parsley.errors.combinator.{fail, ErrorMethods}
 import parsley.token.errors.Reason
+import parsley.errors.DefaultErrorBuilder
 
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
+    // was testing with the DefaultErrorBuilder but decided to use the WACCErrorBuilder
+    // def parse[Err: ErrorBuilder](input: String): Result[Err, Stmt] = parser.parse(input)
     def parse(input: String): Result[WACCError, Stmt] = parser.parse[WACCError](input)
 
     lazy val parser = fully(program)
@@ -30,7 +33,7 @@ object parser {
         
         atomic(Function(
             typeExpr, 
-            ident,
+            ident | fail("Function declaration requires a return type followed by a function name"),
             paramList,
             ("is" ~> stmt).explain("Function body must be preceded by 'is'"),
             (returnStmt <~ "end").explain("Function must end with 'end'")
@@ -115,7 +118,7 @@ object parser {
         | "(" ~> expr <~ ")"
 
     lazy val arrayElem: Parsley[ArrayElem] = 
-        atomic(ArrayElem(ident | fail("Nested arrays are not allowed!"), some("[" ~> expr <~ "]")))
+        atomic(ArrayElem(ident, some("[" ~> expr <~ "]")))
 
     // TYPES
     lazy val typeExpr: Parsley[SynType] = 
