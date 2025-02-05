@@ -96,8 +96,10 @@ class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
         case SpecializedErr(msgs, lineInfo) =>
             val baseMsg = s"Error at line ${pos.line}, column ${pos.col} in ${source}"
             val reasonsPart = if (msgs.nonEmpty) msgs.mkString("\n") else ""
-            val finalMsg = List(baseMsg, reasonsPart).filter(_.nonEmpty).mkString("\n")
-            RuntimeError(
+            val finalMsg = List(baseMsg, reasonsPart)
+                            .filter(_.nonEmpty)
+                            .mkString("\n")
+            SpecialSyntaxError(
                 message = finalMsg,
                 position = pos
             )
@@ -151,6 +153,13 @@ case class SyntaxError(
     position: Position,
     unexpected: Option[String],
     expected: Set[String]
+) extends WACCError {
+    def exitCode = 100
+}
+
+case class SpecialSyntaxError(  
+    message: String,
+    position: Position
 ) extends WACCError {
     def exitCode = 100
 }
