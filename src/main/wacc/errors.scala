@@ -75,7 +75,7 @@ class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
         // Pattern match on the ErrorInfoLines (the intermediate rep of the error)
         // Note before build is called, we would have called vanillaError or specialisedError
         case VanillaErr(unexpected, expected, reasons, line) =>
-            val baseMsg = s"Syntax Error at line ${pos.line}, column ${pos.col} in ${source}"
+            val baseMsg = s"Syntax Error at line ${pos.line}, column ${pos.col}"
             val unexpectedPart = unexpected.map(u => s"unexpected: ${u}").getOrElse("")
             val expectedPart = s"expected: ${expected.mkString(", ")}"
             val reasonsPart = if (reasons.nonEmpty) reasons.mkString("\n") else ""
@@ -94,7 +94,7 @@ class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
                 expected = expected,
             )
         case SpecializedErr(msgs, lineInfo) =>
-            val baseMsg = s"Error at line ${pos.line}, column ${pos.col} in ${source}"
+            val baseMsg = s"Error at line ${pos.line}, column ${pos.col}"
             val reasonsPart = if (msgs.nonEmpty) msgs.mkString("\n") else ""
             val finalMsg = List(baseMsg, reasonsPart)
                             .filter(_.nonEmpty)
