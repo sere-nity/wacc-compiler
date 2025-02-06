@@ -20,29 +20,31 @@ object parser {
         ("begin" ~> many(func) <~> stmt <~ "end").map { 
             case (fs, s) => fs.foldRight(s)(Sequence.apply) 
         }
-        
+
     lazy val func: Parsley[Stmt] = 
-    //     {
-    //     val emptyParams = pure(None)
-    //     val nonEmptyParams = sepBy1(param, ",").map(ps => Some(ParamList(ps)))
-    //     val paramList = atomic("(" ~> (nonEmptyParams | emptyParams) <~ ")")
+        {
+        val emptyParams = pure(None)
+        val nonEmptyParams = sepBy1(param, ",").map(ps => Some(ParamList(ps)))
+        val paramList = atomic("(" ~> (nonEmptyParams | emptyParams) <~ ")")
         
-    //     atomic(Function(
-    //         typeExpr, 
-    //         ident,
-    //         paramList,
-    //         ("is" ~> stmt).explain("Function body must be preceded by 'is'"),
-    //         (returnStmt <~ "end").explain("Function must end with 'end'")
-    //     ))
-    // } 
-        println("Entered Function")
         atomic(Function(
             typeExpr, 
-            ident, 
-            "(" ~> option(paramList) <~ ")", 
-            ("is" ~> stmt), 
-            returnStmt <~ "end"
+            ident,
+            paramList,
+            ("is" ~> stmt),
+            // .explain("Function body must be preceded by 'is'")
+            (returnStmt <~ "end")
+            // .explain("Function must end with 'end'")
         ))
+    } 
+        // println("Entered Function")
+        // atomic(Function(
+        //     typeExpr, 
+        //     ident, 
+        //     "(" ~> option(paramList) <~ ")", 
+        //     ("is" ~> stmt), 
+        //     returnStmt <~ "end"
+        // ))
 
     lazy val paramList = 
         println("-- Param List")
