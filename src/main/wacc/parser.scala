@@ -15,6 +15,7 @@ import parsley.Parsley.lookAhead
 import parsley.debug.DebugCombinators
 import parsley.character.{satisfy, string}
 import parsley.Parsley.notFollowedBy
+import parsley.position.{line, col, pos}
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
@@ -59,18 +60,20 @@ object parser {
 
     lazy val basicStmt: Parsley[Stmt] =
         "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
-        | atomic(Create(typeExpr, ident <~ "=", rvalue))
-        | Assign(lvalue <~ "=", rvalue)
-        | Read("read" ~> lvalue)
-        | Free("free" ~> expr) 
-        | Return("return" ~> expr)
-        | Exit("exit" ~> expr) 
+        | atomic(Create(typeExpr, ident <~ "=", rvalue.explain("FAIL"), pos.map {case (line, col) => Position(line, col)}))
+        | Assign(lvalue <~ "=", rvalue, pos.map {case (line, col) => Position(line, col)})
+        | Read("read" ~> lvalue, pos.map {case (line, col) => Position(line, col)})
+        | Free("free" ~> expr, pos.map {case (line, col) => Position(line, col)}) 
+        | Return("return" ~> expr, pos.map {case (line, col) => Position(line, col)})
+        | Exit("exit" ~> expr, pos.map {case (line, col) => Position(line, col)}) 
         | Print("print" ~> expr)
         | Println("println" ~> expr)
     lazy val ifStmt: Parsley[Stmt] = 
-        If("if" ~> expr, "then" ~> stmt, "else" ~> stmt <~ "fi")
+        If("if" ~> expr, "then" ~> stmt, "else" ~> stmt <~ "fi",
+        pos.map {case (line, col) => Position(line, col)})
     lazy val whileStmt: Parsley[Stmt] = 
-        While("while" ~> expr, "do" ~> stmt <~ "done")
+        While("while" ~> expr, "do" ~> stmt <~ "done",
+        pos.map {case (line, col) => Position(line, col)})
     lazy val blockStmt: Parsley[Stmt] = 
         Block("begin" ~> stmt <~ "end")
     // A single statement without sequences
@@ -86,39 +89,44 @@ object parser {
         }
     
     lazy val returnStmt: Parsley[Stmt] =
-        Return("return" ~> expr)
-        | Exit("exit" ~> expr)
-        | If("if" ~> expr, "then" ~> returnStmt, "else" ~> returnStmt <~ "fi")
+        Return("return" ~> expr, pos.map {case (line, col) => Position(line, col)})
+        | Exit("exit" ~> expr, pos.map {case (line, col) => Position(line, col)})
+        | If("if" ~> expr, "then" ~> returnStmt, "else" ~> returnStmt <~ "fi",
+        pos.map {case (line, col) => Position(line, col)})
     
+
     // EXPRESSIONS
     lazy val expr: Parsley[Expr] = precedence(atom) (
         Ops(Prefix)(
-            (Not from "!") 
-            | (Neg from "-") 
-            | (Len from "len") 
-            | (Ord from "ord") 
-            | (Chr from "chr")
+            (Not.fromWithPosition("!")) |
+            (Neg.fromWithPosition("-")) |
+            (Len.fromWithPosition("len")) |
+            (Ord.fromWithPosition("ord")) |
+            (Chr.fromWithPosition("chr"))
         ),
         Ops(InfixL)(
-            (Mul from "*") | (Div from "/" ) | (Mod from "%")
+            ((Mul.fromWithPosition("*")) | (Div.fromWithPosition("/")) | (Mod.fromWithPosition("%"))
+            <~ atom.explain("missing right operand"))
         ),
         Ops(InfixL)(
-            (Add from "+") | (Sub from "-")
+            ((Add.fromWithPosition("+")) | (Sub.fromWithPosition("-"))
+            <~ atom.explain("missing right operand"))
         ),
         Ops(InfixN)(
-            (GT from ">") | (GTE from ">=") |
-            (LT from "<") | (LTE from "<=")
+            (GT.fromWithPosition(">")) | (GTE.fromWithPosition(">=")) |
+            (LT.fromWithPosition("<")) | (LTE.fromWithPosition("<="))
         ),
         Ops(InfixN)(
-            (EQ from "==") | (NEQ from "!=")
+            (EQ.fromWithPosition("==")) | (NEQ.fromWithPosition("!="))
         ),
         Ops(InfixR)(
-            (And from "&&" )
+            (And.fromWithPosition("&&"))
         ),
         Ops(InfixR)(
-            (Or from "||")
+            (Or.fromWithPosition("||"))
         )
     )
+
     lazy val atom: Parsley[Expr] = 
         IntLiter(intLiter) 
         | BoolLiter(boolLiter) 
@@ -126,12 +134,13 @@ object parser {
         | StrLiter(strLiter) 
         | PairLiter(pairLiter) 
         | arrayElem
-        | Ident(ident.filterNot(_.endsWith("()"))) | 
-            fail("Function calls are not allowed in expressions") 
+        | Ident(ident <~ notFollowedBy("(").explain("Function calls are not allowed in expressions"), 
+           pos.map {case (line, col) => Position(line, col)})
+        | ("*" <|> "/" <|> "%" <|> "+" <|> "-") ~> fail("Binary operator missing left operand")
         | "(" ~> expr <~ ")"
 
     lazy val arrayElem: Parsley[ArrayElem] = 
-        atomic(ArrayElem(ident, some("[" ~> expr <~ "]")))
+        atomic(ArrayElem(ident, some("[" ~> expr <~ "]"), pos.map {case (line, col) => Position(line, col)}))
 
     // TYPES
     lazy val typeExpr: Parsley[SynType] = 
@@ -161,22 +170,28 @@ object parser {
     
     // STATEMENTS
     lazy val lvalue: Parsley[LValue] = 
-        atomic(ArrayElemL(ident, some("[" ~> expr <~ "]")))| 
+        atomic(ArrayElemL(ident, some("[" ~> expr <~ "]"), pos.map {case (line, col) => Position(line, col)}))| 
         IdentL(
             ident.flatMap(id => 
             notFollowedBy("(").map(_ => id) <|> 
                 fail(s"Invalid function call '$id': function declarations require separate return type and function name")
              )
-        )
-        | pairElem.map { case (fst, snd) => PairElem(fst, snd) }
+        ) | 
+        (pairElem <~> pos).map { case ((fst, snd), (line, col)) => 
+            PairElem(fst, snd, Position(line, col))
+    }
     
     lazy val rvalue: Parsley[RValue] = 
-        (ArrayLiterR(arrayLiter) <~ notFollowedBy("++").explain("Array concatenation operator '++' not supported in WACC")) 
+        ("call" ~> ident <~> "(" ~> (argList | pure(Nil)) <~ ")" <~> pos).map { 
+                case ((f, args), (line, col)) => CallR(f, args, Position(line, col))
+            }|
+        (ArrayLiterR(arrayLiter <~ notFollowedBy("++").explain("Array concatenation operator '++' not supported in WACC"), 
+          pos.map {case (line, col) => Position(line, col)})) 
         | ExprR(expr)
         | ("newpair" ~> "(" ~> expr <~> "," ~> expr <~ ")").map { case (f, s) => NewPairR(f, s) } 
-        | pairElem.map { case (fst, snd) => PairElem(fst, snd) } 
-        | ("call" ~> ident <~> "(" ~> (argList | pure(Nil)) <~ ")").map { case (f, args) => CallR(f, args) }
-    
+        | (pairElem <~> pos).map { case ((fst, snd), (line, col)) => 
+            PairElem(fst, snd, Position(line, col))}
+        
     lazy val argList: Parsley[List[Expr]] = 
         sepBy1(expr, ",")           // SepBy1 i think??? - Tanish
     

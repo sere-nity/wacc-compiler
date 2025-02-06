@@ -1,6 +1,9 @@
 package wacc
 import parsley.generic
 // ----- AST Definitions (case classes)
+import parsley.Parsley
+import parsley.position.pos
+import parsley.character.string
 
 // PROGRAM STRUCTURE
 // Program
@@ -15,50 +18,138 @@ object Param extends generic.ParserBridge2[SynType, String, Param]
 case class ParamList(params: List[Param])
 object ParamList extends generic.ParserBridge1[List[Param], ParamList]
 
+trait PositionedParserBridge1[A, B] extends generic.ParserBridge1[A, B] {
+  def fromWithPosition(keyword: String): Parsley[A => B] = {
+    (pos <~ string(keyword)).map { case (line, col) =>
+      (a: A) => applyWithPosition(a, Position(line, col))
+    }
+  }
+  def applyWithPosition(a: A, pos: Position): B
+}
+
 // Use case classes for operators - we should not be representing them as strings
 sealed trait UnaryOperator extends Expr
-case class Not(expr: Expr) extends UnaryOperator
-case class Neg(expr: Expr) extends UnaryOperator
-case class Len(expr: Expr) extends UnaryOperator
-case class Ord(expr: Expr) extends UnaryOperator
-case class Chr(expr: Expr) extends UnaryOperator
+case class Not(expr: Expr, pos: Position) extends UnaryOperator
+case class Neg(expr: Expr, pos: Position) extends UnaryOperator
+case class Len(expr: Expr, pos: Position) extends UnaryOperator
+case class Ord(expr: Expr, pos: Position) extends UnaryOperator
+case class Chr(expr: Expr, pos: Position) extends UnaryOperator
 
-object Not extends generic.ParserBridge1[Expr, Not]
-object Neg extends generic.ParserBridge1[Expr, Neg]
-object Len extends generic.ParserBridge1[Expr, Len]
-object Ord extends generic.ParserBridge1[Expr, Ord]
-object Chr extends generic.ParserBridge1[Expr, Chr]
+object Not extends PositionedParserBridge1[Expr, Not] {
+  override def apply(expr: Expr): Not = Not(expr, Position(0, 0))
+  override def applyWithPosition(expr: Expr, pos: Position): Not = Not(expr, pos)
+}
+
+object Neg extends PositionedParserBridge1[Expr, Neg] {
+  override def apply(expr: Expr): Neg = Neg(expr, Position(0, 0))
+  override def applyWithPosition(expr: Expr, pos: Position): Neg = Neg(expr, pos)
+}
+
+object Len extends PositionedParserBridge1[Expr, Len] {
+  override def apply(expr: Expr): Len = Len(expr, Position(0, 0))
+  override def applyWithPosition(expr: Expr, pos: Position): Len = Len(expr, pos)
+}
+
+object Ord extends PositionedParserBridge1[Expr, Ord] {
+  override def apply(expr: Expr): Ord = Ord(expr, Position(0, 0))
+  override def applyWithPosition(expr: Expr, pos: Position): Ord = Ord(expr, pos)
+}
+
+object Chr extends PositionedParserBridge1[Expr, Chr] {
+  override def apply(expr: Expr): Chr = Chr(expr, Position(0, 0))
+  override def applyWithPosition(expr: Expr, pos: Position): Chr = Chr(expr, pos)
+}
 
 
+trait PositionedParserBridge2[A, B, C] extends generic.ParserBridge2[A, B, C] {
+  def fromWithPosition(keyword: String): Parsley[(A, B) => C] = {
+    (pos <~ string(keyword)).map { case (line, col) =>
+      (a: A, b: B) => applyWithPosition(a, b, Position(line, col))
+    }
+  }
+  def applyWithPosition(a: A, b: B, pos: Position): C
+}
 
 sealed trait BinaryOperator extends Expr
-case class Add(left: Expr, right: Expr) extends BinaryOperator
-case class Sub(left: Expr, right: Expr) extends BinaryOperator
-case class Mul(left: Expr, right: Expr) extends BinaryOperator
-case class Div(left: Expr, right: Expr) extends BinaryOperator
-case class Mod(left: Expr, right: Expr) extends BinaryOperator
-case class GT(left: Expr, right: Expr) extends BinaryOperator
-case class GTE(left: Expr, right: Expr) extends BinaryOperator
-case class LT(left: Expr, right: Expr) extends BinaryOperator
-case class LTE(left: Expr, right: Expr) extends BinaryOperator
-case class EQ(left: Expr, right: Expr) extends BinaryOperator
-case class NEQ(left: Expr, right: Expr) extends BinaryOperator
-case class And(left: Expr, right: Expr) extends BinaryOperator
-case class Or(left: Expr, right: Expr) extends BinaryOperator
+case class Add(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class Sub(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class Mul(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class Div(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class Mod(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class GT(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class GTE(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class LT(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class LTE(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class EQ(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class NEQ(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class And(left: Expr, right: Expr, pos: Position) extends BinaryOperator
+case class Or(left: Expr, right: Expr, pos: Position) extends BinaryOperator
 
-object Add extends generic.ParserBridge2[Expr, Expr, Add]
-object Sub extends generic.ParserBridge2[Expr, Expr, Sub]
-object Mul extends generic.ParserBridge2[Expr, Expr, Mul]
-object Div extends generic.ParserBridge2[Expr, Expr, Div]
-object Mod extends generic.ParserBridge2[Expr, Expr, Mod]
-object GT extends generic.ParserBridge2[Expr, Expr, GT]
-object GTE extends generic.ParserBridge2[Expr, Expr, GTE]
-object LT extends generic.ParserBridge2[Expr, Expr, LT]
-object LTE extends generic.ParserBridge2[Expr, Expr, LTE]
-object EQ extends generic.ParserBridge2[Expr, Expr, EQ]
-object NEQ extends generic.ParserBridge2[Expr, Expr, NEQ]
-object And extends generic.ParserBridge2[Expr, Expr, And]
-object Or extends generic.ParserBridge2[Expr, Expr, Or]
+object Add extends PositionedParserBridge2[Expr, Expr, Add] {
+  override def apply(left: Expr, right: Expr): Add = Add(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): Add = Add(left, right, pos)
+}
+
+object Sub extends PositionedParserBridge2[Expr, Expr, Sub] {
+  override def apply(left: Expr, right: Expr): Sub = Sub(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): Sub = Sub(left, right, pos)
+}
+
+object Mul extends PositionedParserBridge2[Expr, Expr, Mul] {
+  override def apply(left: Expr, right: Expr): Mul = Mul(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): Mul = Mul(left, right, pos)
+}
+
+object Div extends PositionedParserBridge2[Expr, Expr, Div] {
+  override def apply(left: Expr, right: Expr): Div = Div(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): Div = Div(left, right, pos)
+}
+
+object Mod extends PositionedParserBridge2[Expr, Expr, Mod] {
+  override def apply(left: Expr, right: Expr): Mod = Mod(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): Mod = Mod(left, right, pos)
+}
+
+object GT extends PositionedParserBridge2[Expr, Expr, GT] {
+  override def apply(left: Expr, right: Expr): GT = GT(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): GT = GT(left, right, pos)
+}
+
+object GTE extends PositionedParserBridge2[Expr, Expr, GTE] {
+  override def apply(left: Expr, right: Expr): GTE = GTE(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): GTE = GTE(left, right, pos)
+}
+
+object LT extends PositionedParserBridge2[Expr, Expr, LT] {
+  override def apply(left: Expr, right: Expr): LT = LT(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): LT = LT(left, right, pos)
+}
+
+object LTE extends PositionedParserBridge2[Expr, Expr, LTE] {
+  override def apply(left: Expr, right: Expr): LTE = LTE(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): LTE = LTE(left, right, pos)
+}
+
+object EQ extends PositionedParserBridge2[Expr, Expr, EQ] {
+  override def apply(left: Expr, right: Expr): EQ = EQ(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): EQ = EQ(left, right, pos)
+}
+
+object NEQ extends PositionedParserBridge2[Expr, Expr, NEQ] {
+  override def apply(left: Expr, right: Expr): NEQ = NEQ(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): NEQ = NEQ(left, right, pos)
+}
+
+object And extends PositionedParserBridge2[Expr, Expr, And] {
+  override def apply(left: Expr, right: Expr): And = And(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): And = And(left, right, pos)
+}
+
+object Or extends PositionedParserBridge2[Expr, Expr, Or] {
+  override def apply(left: Expr, right: Expr): Or = Or(left, right, Position(0, 0))
+  override def applyWithPosition(left: Expr, right: Expr, pos: Position): Or = Or(left, right, pos)
+}
+
 
 
 
@@ -69,62 +160,64 @@ case class BoolLiter(value: Boolean) extends Expr
 case class CharLiter(value: Char) extends Expr
 case class StrLiter(value: String) extends Expr
 case class PairLiter(value: String) extends Expr
-case class Ident(name: String) extends Expr
-case class ArrayElem(ident: String, indices: List[Expr]) extends Expr
+case class Ident(name: String, pos: Position) extends Expr
+case class ArrayElem(ident: String, indices: List[Expr], pos: Position) extends Expr
 
 object IntLiter extends generic.ParserBridge1[Int, IntLiter]
 object BoolLiter extends generic.ParserBridge1[Boolean, BoolLiter]
 object CharLiter extends generic.ParserBridge1[Char, CharLiter]
 object StrLiter extends generic.ParserBridge1[String, StrLiter]
 object PairLiter extends generic.ParserBridge1[String, PairLiter]
-object Ident extends generic.ParserBridge1[String, Ident]
-object ArrayElem extends generic.ParserBridge2[String, List[Expr], ArrayElem]
+object Ident extends generic.ParserBridge2[String, Position, Ident]
+object ArrayElem extends generic.ParserBridge3[String, List[Expr], Position, ArrayElem]
 
 // STATEMENTS
 sealed trait Stmt
 case class Skip() extends Stmt
-case class Create(typex: SynType, name: String, rhs: RValue) extends Stmt
-case class Assign(lhs: LValue, rhs: RValue) extends Stmt
-case class Read(lhs: LValue) extends Stmt
-case class Free(expr: Expr) extends Stmt
-case class Return(expr: Expr) extends Stmt
-case class Exit(expr: Expr) extends Stmt
+case class Create(typex: SynType, name: String, rhs: RValue, pos: Position) extends Stmt
+case class Assign(lhs: LValue, rhs: RValue, pos: Position) extends Stmt
+case class Read(lhs: LValue, pos: Position) extends Stmt
+case class Free(expr: Expr, pos: Position) extends Stmt
+case class Return(expr: Expr, pos: Position) extends Stmt
+case class Exit(expr: Expr, pos: Position) extends Stmt
 case class Print(expr: Expr) extends Stmt
 case class Println(expr: Expr) extends Stmt
-case class If(cond: Expr, thenStmt: Stmt, elseStmt: Stmt) extends Stmt
-case class While(cond: Expr, body: Stmt) extends Stmt
+case class If(cond: Expr, thenStmt: Stmt, elseStmt: Stmt, pos: Position) extends Stmt
+case class While(cond: Expr, body: Stmt, pos: Position) extends Stmt
 case class Block(stmt: Stmt) extends Stmt
 case class Sequence(first: Stmt, second: Stmt) extends Stmt
 
 // Missing Skip
-object Create extends generic.ParserBridge3[SynType, String, RValue, Create]
-object Assign extends generic.ParserBridge2[LValue, RValue, Assign]
-object Read extends generic.ParserBridge1[LValue, Read]
-object Free extends generic.ParserBridge1[Expr, Free]
-object Return extends generic.ParserBridge1[Expr, Return]
-object Exit extends generic.ParserBridge1[Expr, Exit]
+object Create extends generic.ParserBridge4[SynType, String, RValue, Position, Create]
+object Assign extends generic.ParserBridge3[LValue, RValue, Position, Assign]
+object Read extends generic.ParserBridge2[LValue, Position, Read]
+object Free extends generic.ParserBridge2[Expr, Position, Free]
+object Return extends generic.ParserBridge2[Expr, Position, Return]
+object Exit extends generic.ParserBridge2[Expr, Position, Exit]
 object Print extends generic.ParserBridge1[Expr, Print]
 object Println extends generic.ParserBridge1[Expr, Println]
-object If extends generic.ParserBridge3[Expr, Stmt, Stmt, If]
-object While extends generic.ParserBridge2[Expr, Stmt, While]
+object If extends generic.ParserBridge4[Expr, Stmt, Stmt, Position, If]
+object While extends generic.ParserBridge3[Expr, Stmt, Position, While]
 object Block extends generic.ParserBridge1[Stmt, Block]
 object Sequence extends generic.ParserBridge2[Stmt, Stmt, Sequence]
 
 sealed trait LValue
 case class IdentL(name: String) extends LValue
-case class ArrayElemL(array: String, indices: List[Expr]) extends LValue
+case class ArrayElemL(array: String, indices: List[Expr], pos: Position) extends LValue
 
 object IdentL extends generic.ParserBridge1[String, IdentL]
-object ArrayElemL extends generic.ParserBridge2[String, List[Expr], ArrayElemL]
+object ArrayElemL extends generic.ParserBridge3[String, List[Expr], Position, ArrayElemL]
 
 sealed trait RValue
-case class PairElem(fst: String, snd: LValue) extends RValue, LValue
+case class PairElem(fst: String, snd: LValue, pos: Position) extends RValue, LValue
 
 case class ExprR(expr: Expr) extends RValue
-case class ArrayLiterR(elems: List[Expr]) extends RValue
+case class ArrayLiterR(elems: List[Expr], pos: Position) extends RValue
 case class NewPairR(fst: Expr, snd: Expr) extends RValue
-case class CallR(func: String, args: List[Expr]) extends RValue
+case class CallR(func: String, args: List[Expr], pos: Position) extends RValue
 
 // Missing PairElem, NewPairR, CallR
+object PairElem extends generic.ParserBridge3[String, LValue, Position, PairElem]
 object ExprR extends generic.ParserBridge1[Expr, ExprR]
-object ArrayLiterR extends generic.ParserBridge1[List[Expr], ArrayLiterR]
+object ArrayLiterR extends generic.ParserBridge2[List[Expr], Position, ArrayLiterR]
+object CallR extends generic.ParserBridge3[String, List[Expr], Position, CallR]

@@ -27,16 +27,12 @@ case class ArrayType(elem: SemType) extends SemType
 case class PairType(fst: SemType, snd: SemType) extends SemType
 case object UnknownType extends SemType // For inference or placeholders
 
-def convertToSem(syn: SynType): Either[WACCError, SemType] = syn match {
-    case SynInt => Right(IntType)
-    case SynBool => Right(BoolType)
-    case SynChar => Right(CharType)
-    case SynString => Right(StringType)
-    case SynArray(elem) => convertToSem(elem).map(wacc.ArrayType.apply)
-    case SynPair(fst, snd) =>
-        for {
-            fstSem <- convertToSem(fst)
-            sndSem <- convertToSem(snd)
-        } yield PairType(fstSem, sndSem)
-    case _ => Right(UnknownType) // Anything else is unkown (catches SynPairToken)
+def convertToSem(syn: SynType): SemType = syn match {
+    case SynInt => IntType
+    case SynBool => BoolType
+    case SynChar => CharType
+    case SynString => StringType
+    case SynArray(elem) => ArrayType(convertToSem(elem))
+    case SynPair(fst, snd) => PairType(convertToSem(fst), convertToSem(snd))
+    case _ => UnknownType // Anything else is unkown (catches SynPairToken)
 }

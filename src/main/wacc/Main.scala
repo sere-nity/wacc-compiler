@@ -17,12 +17,15 @@ def main(args: Array[String]): Unit = {
                     println("Successfully parsed, running semantic analysis...")
                     val ast = Program(List.empty, stmt)
                     Renamer.rename(ast).flatMap(renamedAst => {
+                        // create type checker context 
                         val ctx = TypeCheckerCtx(
                             typeInfo = TypeInfo(),
-                            errs = mutable.ListBuffer.empty[SemanticError]
+                            errs = mutable.ListBuffer.empty[DetailedSemanticError]
                         )
+                        // invoke type checking 
                         checkStmt(renamedAst.stmt)(using ctx)
                         if (ctx.errs.isEmpty) Right(())
+                        // we are only retrieving the first semantic error in a list of errors
                         else Left(ctx.errs.head)
                     }) match {
                         case Right(_) =>
@@ -30,17 +33,17 @@ def main(args: Array[String]): Unit = {
                             sys.exit(0)
                         case Left(err: WACCError) =>
                             println(s"Semantic error: ${err.message}")
-                            sys.exit(200)
+                            sys.exit(201)
                     }
                 case Failure(err: WACCError) =>
                     println("Parsing error:")
                     err match {
                         case SyntaxError(msg, _, _, _) =>
                             println(msg) 
-                            sys.exit(100)
+                            sys.exit(101)
                         case SpecialSyntaxError(msg, _) =>
                             println(msg)
-                            sys.exit(100)
+                            sys.exit(101)
                         // We should not be throwing Semantic errors from the error builder
                         case _ =>
                             println("Unknown error")

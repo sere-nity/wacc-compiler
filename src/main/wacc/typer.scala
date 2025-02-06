@@ -53,12 +53,12 @@ final case class TypeInfo(
 
 final case class TypeCheckerCtx(
     typeInfo: TypeInfo,
-    errs: mutable.ListBuffer[SemanticError],
+    errs: mutable.ListBuffer[DetailedSemanticError],
     inFunction: Boolean = false, // Track whether we're in a function or main program
     functions: mutable.Map[String, (List[KnownType], KnownType)] = mutable.Map.empty // Map function names to (param types, return type)
 ) {
-    def error(msg: String, pos: Position): Option[KnownType] = {
-        errs += SemanticError(msg, pos)
+    def error(kind: SemanticErrorKind, pos: Position): Option[KnownType] = {
+        errs += DetailedSemanticError(kind, pos)
         None
     }
 
@@ -75,9 +75,9 @@ final case class TypeCheckerCtx(
 
 def check(expr: Expr)(using ctx: TypeCheckerCtx): Option[KnownType] =
     expr match {
-        case Ident(name) =>
+        case Ident(name, pos) =>
             ctx.typeOfVar(name).orElse {
-                ctx.error(s"Unknown variable $name", Position(0, 0)) // TODO: add position
+                ctx.error(UndefinedVariable(name), pos) // TODO: add position
             }
 
         case IntLiter(_) => Some(IntType)
@@ -85,100 +85,173 @@ def check(expr: Expr)(using ctx: TypeCheckerCtx): Option[KnownType] =
         case CharLiter(_) => Some(CharType)
         case StrLiter(_) => Some(StringType)
         case PairLiter(_) => Some(PairType(UnknownType, UnknownType))
-        case ArrayElem(array, indices) => checkArrayAccess(array, indices)
+        case ArrayElem(array, indices, pos) => checkArrayAccess(array, indices, pos)
 
         // Arithmetic operators
-        case Add(l, r) => checkArithBinOp(l, r)
-        case Sub(l, r) => checkArithBinOp(l, r)
-        case Mul(l, r) => checkArithBinOp(l, r)
-        case Div(l, r) => checkArithBinOp(l, r)
-        case Mod(l, r) => checkArithBinOp(l, r)
+        case Add(l, r, pos) => checkArithBinOp(l, r, pos)
+        case Sub(l, r, pos) => checkArithBinOp(l, r, pos)
+        case Mul(l, r, pos) => checkArithBinOp(l, r, pos)
+        case Div(l, r, pos) => checkArithBinOp(l, r, pos)
+        case Mod(l, r, pos) => checkArithBinOp(l, r, pos)
             
         // Comparison operators
-        case GT(l, r) => checkComparisonOp(l, r)
-        case GTE(l, r) => checkComparisonOp(l, r)
-        case LT(l, r) => checkComparisonOp(l, r)
-        case LTE(l, r) => checkComparisonOp(l, r)
+        case GT(l, r, pos) => checkComparisonOp(l, r, pos)
+        case GTE(l, r, pos) => checkComparisonOp(l, r, pos)
+        case LT(l, r, pos) => checkComparisonOp(l, r, pos)
+        case LTE(l, r, pos) => checkComparisonOp(l, r, pos)
             
         // Equality operators
-        case EQ(l, r) => checkEqualityOp(l, r)
-        case NEQ(l, r) => checkEqualityOp(l, r)
+        case EQ(l, r, pos) => checkEqualityOp(l, r, pos)
+        case NEQ(l, r, pos) => checkEqualityOp(l, r, pos)
             
         // Boolean operators
-        case And(l, r) => checkBinOp(l, r, KnownType.Bool, KnownType.Bool)
-        case Or(l, r) => checkBinOp(l, r, KnownType.Bool, KnownType.Bool)
+        case And(l, r, pos) => checkBinOp(l, r, KnownType.Bool, KnownType.Bool, pos)
+        case Or(l, r, pos) => checkBinOp(l, r, KnownType.Bool, KnownType.Bool, pos)
 
         // Unary operators
-        case Not(e) => checkUnOp(e, KnownType.Bool, KnownType.Bool)
-        case Neg(e) => checkUnOp(e, KnownType.Int, KnownType.Int)
-        case Len(e) => 
+        case Not(e, pos) => checkUnOp(e, KnownType.Bool, KnownType.Bool, pos)
+        case Neg(e, pos) => checkUnOp(e, KnownType.Int, KnownType.Int, pos)
+        case Len(e, pos) => 
             check(e) match {
                 case Some(ArrayType(_)) => Some(KnownType.Int)
-                case _ => ctx.error("len requires array type", Position(0, 0))
+                case Some(actualType) => ctx.error(InvalidOperation(
+                    "Len", 
+                    List(actualType),
+                    "len can only be used on arrays", None), pos)
             }
-        case Ord(e) => checkUnOp(e, KnownType.Char, KnownType.Int)
-        case Chr(e) => checkUnOp(e, KnownType.Int, KnownType.Char)
+        case Ord(e, pos) => checkUnOp(e, KnownType.Char, KnownType.Int, pos)
+        case Chr(e, pos) => checkUnOp(e, KnownType.Int, KnownType.Char, pos)
     }
 
-private def checkArrayAccess(array: String, indices: List[Expr])(using ctx: TypeCheckerCtx): Option[KnownType] =
+private def checkArrayAccess(array: String, indices: List[Expr], pos: Position)(using ctx: TypeCheckerCtx): Option[KnownType] =
     ctx.typeOfVar(array).flatMap { ty =>
         indices.foldLeft[Option[KnownType]](Some(ty)) { (currentTy, idx) =>
             currentTy.flatMap {
                 case ArrayType(elemTy) =>
                     check(idx) match {
                         case Some(IntType) => Some(elemTy)
-                        case _ => ctx.error("Array indices must be integers", Position(0, 0))
+                        case Some(actualType) => ctx.error(InvalidOperation(
+                            "array index",
+                            List(actualType),
+                            s"Array indices for $array must be integers",
+                            None
+                        ), pos)
                     }
                 case other => 
-                    ctx.error(s"Cannot index into non-array type $other", Position(0, 0))
+                    ctx.error(InvalidOperation(
+                        "array access",
+                        List(other),
+                        s"Variable $array is not an array",
+                        None
+                    ), pos)
             }
         }
     }
 
-private def checkEqualityOp(l: Expr, r: Expr)(using ctx: TypeCheckerCtx): Option[KnownType] = {
+private def checkEqualityOp(l: Expr, r: Expr, pos: Position)(using ctx: TypeCheckerCtx): Option[KnownType] = {
     val lType = check(l)
     val rType = check(r)
     (lType, rType) match {
         case (Some(lt), Some(rt)) if KnownType.isCompatible(lt, rt) || KnownType.isCompatible(rt, lt) => 
             Some(KnownType.Bool)
-        case _ => 
-            ctx.error("Cannot compare values of different types", Position(0, 0))
+          case (Some(ty1), Some(ty2)) => 
+            val reason = (ty1, ty2) match {
+                case (ArrayType(CharType), t) if t != StringType => 
+                    "char[] is only compatible with string type"
+                case (ArrayType(_), ArrayType(_)) => 
+                    "arrays must have compatible element types"
+                case (PairType(_, _), PairType(_, _)) =>
+                    "pairs must have compatible element types"
+                case (UnknownType, UnknownType) =>
+                    "cannot compare two unknown types"
+                case _ =>
+                    s"types must be exactly equal (got $ty1 and $ty2)"
+            }
+            
+            val suggestion = (ty1, ty2) match {
+                case (ArrayType(_), _) | (_, ArrayType(_)) =>
+                    Some("ensure array types match or use char[] with string")
+                case (PairType(_, _), _) | (_, PairType(_, _)) =>
+                    Some("ensure pair elements have compatible types")
+                case _ =>
+                    Some(s"use values of the same type")
+            }
+
+            ctx.error(InvalidOperation(
+                "equality comparison",
+                List(ty1, ty2),
+                reason,
+                suggestion
+            ), pos)
     }
 }
 
-private def checkArithBinOp(l: Expr, r: Expr)(using ctx: TypeCheckerCtx): Option[KnownType] = {
+private def checkArithBinOp(l: Expr, r: Expr, pos: Position)(using ctx: TypeCheckerCtx): Option[KnownType] = {
     val lType = check(l)
     val rType = check(r)
     (lType, rType) match {
         case (Some(IntType), Some(IntType)) => Some(IntType)
-        case _ => ctx.error("Arithmetic operators require integer operands", Position(0, 0))
+        case (Some(actualType1), Some(actualType2)) => ctx.error(InvalidOperation(
+            "arithmetic operator", 
+            List(actualType1, actualType2), 
+            s"must be applied on ints", None), pos)
+        case _ => ctx.error(InvalidOperation(
+            "arithmetic operator", 
+            List(UnknownType), 
+            s"must be applied on ints", None), pos)
     }
 }
 
-private def checkComparisonOp(l: Expr, r: Expr)(using ctx: TypeCheckerCtx): Option[KnownType] = {
+private def checkComparisonOp(l: Expr, r: Expr, pos: Position)(using ctx: TypeCheckerCtx): Option[KnownType] = {
     val lType = check(l)
     val rType = check(r)
     (lType, rType) match {
         case (Some(lt), Some(rt)) if (lt == IntType && rt == IntType) || 
                                     (lt == CharType && rt == CharType) => 
             Some(BoolType)
-        case _ => ctx.error("Comparison operators require matching int or char operands", Position(0, 0))
+        case (Some(ty1), Some(ty2)) => ctx.error(
+            InvalidOperation(
+                "comparison op",
+                List(ty1, ty2),
+                "types incompatible!",
+                Some("comparison only works on ints and chars")), pos)
+        case _ => ctx.error(InvalidOperation(
+            "comparison op",
+            List(UnknownType),
+            "types incompatible!",
+            Some("comparison only works on ints and chars")), pos)
     }
 }
 
-private def checkBinOp(l: Expr, r: Expr, expectedTy: KnownType, resultTy: KnownType)(using ctx: TypeCheckerCtx): Option[KnownType] = {
+private def checkBinOp(l: Expr, r: Expr, expectedTy: KnownType, resultTy: KnownType, pos: Position)(using ctx: TypeCheckerCtx): Option[KnownType] = {
     val lType = check(l)
     val rType = check(r)
     (lType, rType) match {
         case (Some(`expectedTy`), Some(`expectedTy`)) => Some(resultTy)
-        case _ => ctx.error(s"Binary operator requires $expectedTy operands", Position(0, 0))
+        case (Some(ty1), Some(ty2))=> ctx.error(InvalidOperation(
+            "boolean binary op", 
+            List(ty1, ty2), 
+            s"expected type $expectedTy", None), pos)
+        case _ => ctx.error(InvalidOperation(
+            "boolean binary op", 
+            List(UnknownType), 
+            s"expected type $expectedTy", None), pos)
     }
 }
 
-private def checkUnOp(e: Expr, expectedTy: KnownType, resultTy: KnownType)(using ctx: TypeCheckerCtx): Option[KnownType] = {
+private def checkUnOp(e: Expr, expectedTy: KnownType, resultTy: KnownType, pos: Position)(using ctx: TypeCheckerCtx): Option[KnownType] = {
     check(e) match {
         case Some(`expectedTy`) => Some(resultTy)
-        case _ => ctx.error(s"Unary operator requires $expectedTy operand", Position(0, 0))
+        case Some(actualType) => ctx.error(InvalidOperation(
+            "Invalid application of unary op",
+            List(actualType),
+            s"expected type $expectedTy",
+            None), pos)
+        case _ => ctx.error(InvalidOperation(
+            "Invalid application of unary op",
+            List(UnknownType),
+            s"expected type $expectedTy",
+            None), pos)
     }
 }
 
@@ -190,72 +263,116 @@ def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
         case Print(expr) => check(expr)
         case Println(expr) => check(expr)
 
-        case Create(typ, name, rhs) =>
-            convertToSem(typ) match {
-                case Right(semTy) => 
-                    // First check RHS before adding variable to scope
-                    val rhsType = checkRValue(rhs)
-                    rhsType.foreach { rt =>
-                        if (!KnownType.isCompatible(rt, semTy)) {
-                            ctx.error(s"Type mismatch in declaration: expected $semTy but got $rt", Position(0, 0))
-                        }
+        case Create(typ, name, rhs, pos) =>
+                val semTy = convertToSem(typ)
+                // First check RHS before adding variable to scope
+                val rhsType = checkRValue(rhs)
+                rhsType.foreach { rt =>
+                    if (!KnownType.isCompatible(rt, semTy)) {
+                        ctx.error(TypeMismatch(semTy, rt), pos)
                     }
-                    ctx.typeInfo.addVar(name, semTy)
-                case Left(err) => ctx.error(err.message, err.position)
-            }
+                }
+                ctx.typeInfo.addVar(name, semTy)
+        
 
-        case Assign(lhs, rhs) =>
+        case Assign(lhs, rhs, pos) =>
             val lhsType = checkLValue(lhs)
             val rhsType = checkRValue(rhs)
             (lhsType, rhsType) match {
                 case (Some(l), Some(r)) =>
                     // Allow assignment if either type is compatible with the other
                     if (!KnownType.isCompatible(r, l) && !KnownType.isCompatible(l, r)) {
-                        ctx.error(s"Type mismatch in assignment: expected $l but got $r", Position(0, 0))
+                        ctx.error(TypeMismatch(l, r), pos)
                     }
                 case _ => ()
             }
 
-        case Read(lhs) =>
+        case Read(lhs, pos) =>
             checkLValue(lhs).foreach {
                 case IntType | CharType => ()
-                case _ => ctx.error("Can only read int or char", Position(0, 0))
+                case actualType => ctx.error(
+                    InvalidOperation(
+                        "read", 
+                        List(actualType), 
+                        "can only read int or char", 
+                        None ), pos)
             }
 
-        case Free(expr) =>
+        case Free(expr, pos) =>
             check(expr) match {
                 case Some(ArrayType(_) | PairType(_, _)) => ()
-                case _ => ctx.error("Can only free arrays or pairs", Position(0, 0))
+                case Some(actualType) => ctx.error(
+                    InvalidOperation(
+                        "free", 
+                        List(actualType), 
+                        "can only free arrays and pairs", 
+                        None ), pos)
+                case _ => ctx.error(
+                    InvalidOperation(
+                        "free", 
+                        List(UnknownType), 
+                        "can only free arrays and pairs", 
+                        None ), pos)
             }
 
-        case Return(expr) =>
+        case Return(expr, pos) =>
             if (!ctx.inFunction) {
-                ctx.error("Cannot return from main program", Position(0, 0))
+                ctx.error( InvalidOperation(
+                        "return", 
+                        List(), 
+                        "Cannot return from main program", 
+                         Some("Only use return statements inside functions")), pos)
             } else {
                 check(expr)
             }
 
-        case Exit(expr) =>
+        case Exit(expr, pos) =>
             check(expr) match {
                 case Some(IntType) => ()
-                case _ => ctx.error("Exit code must be an integer", Position(0, 0))
+                case Some(actualType) => ctx.error(InvalidOperation(
+                    "exit", 
+                    List(actualType), 
+                    "can only exit with an int", 
+                    None), pos)
+                case _ => 
+                    ctx.error(InvalidOperation(
+                        "exit", 
+                        List(UnknownType), 
+                        "can only exit with an int", 
+                        None), pos)
             }
 
-        case If(cond, thenStmt, elseStmt) =>
+        case If(cond, thenStmt, elseStmt, pos) =>
             check(cond) match {
                 case Some(BoolType) =>
                     checkStmt(thenStmt)(using ctx.createChildScope())
                     checkStmt(elseStmt)(using ctx.createChildScope())
-                case _ =>
-                    ctx.error("If condition must be boolean", Position(0, 0))
+                case Some(actualType) =>
+                    ctx.error(InvalidOperation(
+                        "If Statement", 
+                        List(actualType),
+                        "if statement condition must be of type boolean", None), pos)
+                case _ => 
+                    ctx.error(InvalidOperation(
+                        "If Statement", 
+                        List(UnknownType),
+                        "if statement condition must be of type boolean", None), pos)
             }
 
-        case While(cond, body) =>
+        case While(cond, body, pos) =>
             check(cond) match {
                 case Some(BoolType) =>
                     checkStmt(body)(using ctx.createChildScope())
-                case _ =>
-                    ctx.error("While condition must be boolean", Position(0, 0))
+                case Some(actualType) =>
+                    ctx.error(InvalidOperation(
+                        "While Loop",
+                        List(actualType),
+                        "while loop condition must be of type boolean", None), pos)
+                case _ => 
+                    ctx.error(InvalidOperation(
+                        "While Loop",
+                        List(UnknownType),
+                        "while loop condition must be of type boolean", None), pos)
             }
 
         case Block(stmt) => 
@@ -271,8 +388,8 @@ def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
 private def checkLValue(lvalue: LValue)(using ctx: TypeCheckerCtx): Option[KnownType] =
     lvalue match {
         case IdentL(name) => ctx.typeOfVar(name)
-        case ArrayElemL(array, indices) => checkArrayAccess(array, indices)
-        case PairElem(fst, snd) =>
+        case ArrayElemL(array, indices, pos) => checkArrayAccess(array, indices, pos)
+        case PairElem(fst, snd, pos) =>
             checkLValue(snd).flatMap { ty =>
                 ty match {
                     case PairType(fstTy, sndTy) =>
@@ -281,7 +398,11 @@ private def checkLValue(lvalue: LValue)(using ctx: TypeCheckerCtx): Option[Known
                         // For erased pair types, we don't know the type
                         Some(KnownType.Unknown)
                     case _ =>
-                        ctx.error(s"Cannot extract pair element from non-pair type $ty", Position(0, 0))
+                        ctx.error(InvalidOperation(
+                            "pair element acess",
+                            List(ty),
+                            "cannot extract pair element from non-pair type", None)
+                            , pos)
                 }
             }
     }
@@ -290,7 +411,7 @@ private def checkRValue(rvalue: RValue)(using ctx: TypeCheckerCtx): Option[Known
     rvalue match {
         case ExprR(expr) =>
             check(expr)
-        case ArrayLiterR(elems) =>
+        case ArrayLiterR(elems, pos) =>
             if (elems.isEmpty) Some(KnownType.Array(KnownType.Unknown))
             else {
                 val elemTypes = elems.map(check).flatten
@@ -301,7 +422,10 @@ private def checkRValue(rvalue: RValue)(using ctx: TypeCheckerCtx): Option[Known
                         if (KnownType.isCompatible(t1, t2)) t2
                         else if (KnownType.isCompatible(t2, t1)) t1
                         else {
-                            ctx.error("Array elements must have compatible types", Position(0, 0))
+                            ctx.error(InvalidOperation("array",
+                            elemTypes,
+                            "array elements must have compatible types", 
+                            None), pos)
                             t1
                         }
                     }
@@ -318,13 +442,13 @@ private def checkRValue(rvalue: RValue)(using ctx: TypeCheckerCtx): Option[Known
                 val sndErased = if (sndTy.isInstanceOf[PairType]) KnownType.Unknown else sndTy
                 KnownType.Pair(fstErased, sndErased)
             }
-        case CallR(func, args) =>
+        case CallR(func, args, pos) =>
             // Check that function exists and argument types match
             ctx.functions.get(func) match {
                 case Some((paramTypes, returnType)) =>
                     // Check number of arguments matches
                     if (args.length != paramTypes.length) {
-                        ctx.error(s"Function $func expects ${paramTypes.length} arguments but got ${args.length}", Position(0, 0))
+                        ctx.error(SpecialMessage(s"Function $func expects ${paramTypes.length} arguments but got ${args.length}"), pos)
                     } else {
                         // Check argument types match parameter types
                         val argTypes = args.map(check).flatten
@@ -334,14 +458,14 @@ private def checkRValue(rvalue: RValue)(using ctx: TypeCheckerCtx): Option[Known
                                 case (paramTy, argTy) => KnownType.isCompatible(argTy, paramTy)
                             }
                             if (!typesMatch) {
-                                ctx.error(s"Argument types for function $func do not match parameter types", Position(0, 0))
+                                ctx.error(SpecialMessage(s"Argument types for function $func do not match parameter types"), pos)
                             } else {
                                 Some(returnType)
                             }
                         }
                     }
                 case None =>
-                    ctx.error(s"Undefined function $func", Position(0, 0))
+                    ctx.error(SpecialMessage(s"Undefined function $func"), pos)
             }
         case elem: PairElem => checkLValue(elem)
     }
