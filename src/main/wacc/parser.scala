@@ -29,7 +29,7 @@ object parser {
     // fails to parse - we need to make it more specific
     lazy val program: Parsley[Stmt] =
         ("begin".explain("Program must start with begin") 
-          ~> many(func) <~> stmt 
+          ~> many(func) <~> stmt
           <~ "end".explain("Program must end with 'end'")).map { 
             case (fs, s) => fs.foldRight(s)(Sequence.apply) 
         }
@@ -41,12 +41,12 @@ object parser {
         val paramList = "(" ~> (nonEmptyParams | emptyParams) <~ ")"
         
         
-        Function(
+        atomic(Function(
             typeExpr, 
             ident,
             paramList,
             ("is" ~> stmt).explain("Function body must be preceded by 'is'"),
-            (returnStmt <~ "end").explain("Function must end with 'end'")
+            (returnStmt <~ "end").explain("Function must end with 'end'"))
         )
     }
     
@@ -91,9 +91,7 @@ object parser {
         | If("if" ~> expr, "then" ~> returnStmt, "else" ~> returnStmt <~ "fi")
     
     // EXPRESSIONS
-    lazy val expr: Parsley[Expr] = precedence(
-            atom
-        ) (
+    lazy val expr: Parsley[Expr] = precedence(atom) (
         Ops(Prefix)(
             (Not from "!") 
             | (Neg from "-") 
@@ -173,7 +171,7 @@ object parser {
         | pairElem.map { case (fst, snd) => PairElem(fst, snd) }
     
     lazy val rvalue: Parsley[RValue] = 
-        ArrayLiterR(arrayLiter)
+        (ArrayLiterR(arrayLiter) <~ notFollowedBy("++").explain("Array concatenation operator '++' not supported in WACC")) 
         | ExprR(expr)
         | ("newpair" ~> "(" ~> expr <~> "," ~> expr <~ ")").map { case (f, s) => NewPairR(f, s) } 
         | pairElem.map { case (fst, snd) => PairElem(fst, snd) } 
