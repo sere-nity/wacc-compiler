@@ -9,10 +9,11 @@ import parsley.errors.ErrorBuilder
 import lexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
 import parsley.errors.combinator.{fail, ErrorMethods}
-import parsley.debug.DebugCombinators
-import parsley.character.{satisfy, string}
+// import parsley.debug.DebugCombinators
+// import parsley.character.{satisfy, string}
 import parsley.Parsley.notFollowedBy
 import parsley.position.{pos}
+import parsley.debug.*
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
@@ -31,37 +32,22 @@ object parser {
           <~ "end".explain("Program must end with 'end'")).map { 
             case (fs, s) => fs.foldRight(s)(Sequence.apply) 
         }
- 
+        // .debug("Program")
 
     lazy val func: Parsley[Stmt] = 
-        {
-        // println("Entered Function")
         val paramList = 
-            atomic("(" ~> sepBy(param, ",") <~ ")")
-        
-        atomic(Function(
+           ("(" ~> sepBy1(param, ",") <~ ")")
+        //    .debug("ParamList")
+        Function(
             typeExpr, 
             ident,
             paramList,
+            // AAAAAAAA HERES THE ERRORRR -> Needs to consume last statement first
             ("is" ~> stmt),
-            // .explain("Function body must be preceded by 'is'")
             (returnStmt <~ "end")
-            // .explain("Function must end with 'end'")
-        ))
-    } 
-        // atomic(Function(
-        //     typeExpr, 
-        //     ident, 
-        //     "(" ~> option(paramList) <~ ")", 
-        //     ("is" ~> stmt), 
-        //     returnStmt <~ "end"
-        // ))
-
-    // lazy val paramList = 
-    //     println("-- Param List")
-    //     ParamList(sepBy(param, ","))          // SepBy1 i think??? - Tanish
-
-
+        )
+        // .debug("Function")
+  
     lazy val param =
         // println("Entered param") 
         Param(typeExpr, ident)
@@ -88,14 +74,12 @@ object parser {
         Block("begin" ~> stmt <~ "end")
     // A single statement without sequences
     lazy val singleStmt: Parsley[Stmt] =
-        // println("Entered singleStmt")
         basicStmt 
         | ifStmt 
         | whileStmt 
         | blockStmt
     // Handle sequences by parsing multiple statements separated by semicolons
     lazy val stmt: Parsley[Stmt] = 
-        // println("Entered stmt")
         (singleStmt <~> many(";" ~> singleStmt)).map { case (first, rest) =>
             rest.foldLeft(first)(Sequence.apply)
         }
@@ -109,33 +93,59 @@ object parser {
 
     // EXPRESSIONS
     lazy val expr: Parsley[Expr] = precedence(atom) (
+        // Ops(Prefix)(
+        //     (Not.fromWithPosition("!")) |
+        //     (Neg.fromWithPosition("-")) |
+        //     (Len.fromWithPosition("len")) |
+        //     (Ord.fromWithPosition("ord")) |
+        //     (Chr.fromWithPosition("chr"))
+        // ),
+        // Ops(InfixL)(
+        //     ((Mul.fromWithPosition("*")) | (Div.fromWithPosition("/")) | (Mod.fromWithPosition("%"))
+        //     <~ atom.explain("missing right operand"))
+        // ),
+        // Ops(InfixL)(
+        //     ((Add.fromWithPosition("+")) | (Sub.fromWithPosition("-"))
+        //     <~ atom.explain("missing right operand"))
+        // ),
+        // Ops(InfixN)(
+        //     (GT.fromWithPosition(">")) | (GTE.fromWithPosition(">=")) |
+        //     (LT.fromWithPosition("<")) | (LTE.fromWithPosition("<="))
+        // ),
+        // Ops(InfixN)(
+        //     (EQ.fromWithPosition("==")) | (NEQ.fromWithPosition("!="))
+        // ),
+        // Ops(InfixR)(
+        //     (And.fromWithPosition("&&"))
+        // ),
+        // Ops(InfixR)(
+        //     (Or.fromWithPosition("||"))
+        // )
         Ops(Prefix)(
-            (Not.fromWithPosition("!")) |
-            (Neg.fromWithPosition("-")) |
-            (Len.fromWithPosition("len")) |
-            (Ord.fromWithPosition("ord")) |
-            (Chr.fromWithPosition("chr"))
+            (Not from "!") 
+            | (Neg from "-") 
+            | (Len from "len") 
+            | (Ord from "ord") 
+            | (Chr from "chr")
         ),
         Ops(InfixL)(
-            ((Mul.fromWithPosition("*")) | (Div.fromWithPosition("/")) | (Mod.fromWithPosition("%"))
-            <~ atom.explain("missing right operand"))
+            (Mul from "*") | (Div from "/" ) | (Mod from "%")
         ),
         Ops(InfixL)(
-            ((Add.fromWithPosition("+")) | (Sub.fromWithPosition("-"))
-            <~ atom.explain("missing right operand"))
+            (Add from "+") | (Sub from "-")
         ),
         Ops(InfixN)(
-            (GT.fromWithPosition(">")) | (GTE.fromWithPosition(">=")) |
-            (LT.fromWithPosition("<")) | (LTE.fromWithPosition("<="))
+            (GT from ">") | (GTE from ">=") |
+            (LT from "<") | (LTE from "<=")
         ),
         Ops(InfixN)(
-            (EQ.fromWithPosition("==")) | (NEQ.fromWithPosition("!="))
+            (EQ from "==") | (NEQ from "!=")
         ),
         Ops(InfixR)(
-            (And.fromWithPosition("&&"))
+            (And from "&&" )
         ),
         Ops(InfixR)(
-            (Or.fromWithPosition("||"))
+            (Or from "||")
         )
     )
 
@@ -210,7 +220,6 @@ object parser {
         sepBy1(expr, ",")           // SepBy1 i think??? - Tanish
     
     lazy val pairElem: Parsley[(String, LValue)] = 
-        // println("Entered pairElem")
         ("fst" ~> lvalue).map("fst" -> _) 
         | ("snd" ~> lvalue).map("snd" -> _)
 

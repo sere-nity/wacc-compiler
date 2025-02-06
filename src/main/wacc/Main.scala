@@ -33,17 +33,17 @@ def main(args: Array[String]): Unit = {
                             sys.exit(0)
                         case Left(err: WACCError) =>
                             println(s"Semantic error: ${err.message}")
-                            sys.exit(201)
+                            sys.exit(200)
                     }
                 case Failure(err: WACCError) =>
                     println("Parsing error:")
                     err match {
                         case SyntaxError(msg, _, _, _) =>
                             println(msg) 
-                            sys.exit(101)
+                            sys.exit(100)
                         case SpecialSyntaxError(msg, _) =>
                             println(msg)
-                            sys.exit(101)
+                            sys.exit(100)
                         // We should not be throwing Semantic errors from the error builder
                         case _ =>
                             println("Unknown error")
