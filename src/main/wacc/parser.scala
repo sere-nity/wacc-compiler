@@ -151,15 +151,17 @@ object parser {
             chain.postfix(baseType | pairType)(("[" <~ "]").as(SynArray(_)))
         // )
     lazy val pairElemType: Parsley[SynType] = 
-        arrayType 
+        "pair".as(SynPair(SynPairToken, SynPairToken))
+        | arrayType 
         | baseType 
-        | "pair".as(SynPair(SynPairToken, SynPairToken))
 
     lazy val pairType: Parsley[SynType] = 
-        SynPair(
-            ("pair" ~> "(" ~> pairElemType), // First type parser
-            ("," ~> pairElemType <~ ")")            // Second type parser
-    )
+        // atomic(
+            SynPair(
+                ("pair" ~> "(" ~> pairElemType), // First type parser
+                ("," ~> pairElemType <~ ")")     // Second type parser
+            )
+        // )
     
     // STATEMENTS
     lazy val lvalue: Parsley[LValue] = 
