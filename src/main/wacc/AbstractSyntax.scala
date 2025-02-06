@@ -7,13 +7,11 @@ import parsley.generic
 case class Program(funcs: List[Function], stmt: Stmt)
 object Program extends generic.ParserBridge2[List[Function], Stmt, Program]
 // Function
-case class Function(typex: SynType, name: String, params: Option[ParamList], body: Stmt, returnS: Stmt) extends Stmt
-object Function extends generic.ParserBridge5[SynType, String, Option[ParamList], Stmt, Stmt, Function]
+case class Function(typex: SynType, name: String, params: List[Param], body: Stmt, returnS: Stmt) extends Stmt
+object Function extends generic.ParserBridge5[SynType, String, List[Param], Stmt, Stmt, Function]
 // Param, Param list
 case class Param(typex: SynType, name: String)
 object Param extends generic.ParserBridge2[SynType, String, Param]
-case class ParamList(params: List[Param])
-object ParamList extends generic.ParserBridge1[List[Param], ParamList]
 
 // Use case classes for operators - we should not be representing them as strings
 sealed trait UnaryOperator extends Expr
