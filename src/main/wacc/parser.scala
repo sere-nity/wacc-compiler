@@ -4,7 +4,7 @@ import parsley.{Parsley, Result}
 import lexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
 import parsley.Parsley.{some, many, pure}
-import parsley.combinator.{sepBy, sepBy1}
+import parsley.combinator.{sepBy, sepBy1, option}
 import parsley.errors.ErrorBuilder
 import lexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
@@ -16,26 +16,44 @@ object parser {
     lazy val parser = fully(program)
 
     lazy val program: Parsley[Stmt] =
-        ("begin" ~> many(func) <~> stmt <~ "end").map { case (fs, s) => fs.foldRight(s)(Sequence.apply) }
-
-    lazy val func: Parsley[Stmt] = {
-        val emptyParams = pure(None)
-        val nonEmptyParams = sepBy1(param, ",").map(ps => Some(ParamList(ps)))
-        val paramList = "(" ~> (nonEmptyParams | emptyParams) <~ ")"
+        println("--PROGRAM--")
+        ("begin" ~> many(func) <~> stmt <~ "end").map { 
+            case (fs, s) => fs.foldRight(s)(Sequence.apply) 
+        }
         
+    lazy val func: Parsley[Stmt] = 
+    //     {
+    //     val emptyParams = pure(None)
+    //     val nonEmptyParams = sepBy1(param, ",").map(ps => Some(ParamList(ps)))
+    //     val paramList = atomic("(" ~> (nonEmptyParams | emptyParams) <~ ")")
+        
+    //     atomic(Function(
+    //         typeExpr, 
+    //         ident,
+    //         paramList,
+    //         ("is" ~> stmt).explain("Function body must be preceded by 'is'"),
+    //         (returnStmt <~ "end").explain("Function must end with 'end'")
+    //     ))
+    // } 
+        println("Entered Function")
         atomic(Function(
             typeExpr, 
-            ident,
-            paramList,
-            "is" ~> stmt, 
+            ident, 
+            "(" ~> option(paramList) <~ ")", 
+            ("is" ~> stmt), 
             returnStmt <~ "end"
         ))
-    }
+
+    lazy val paramList = 
+        println("-- Param List")
+        ParamList(sepBy(param, ","))          // SepBy1 i think??? - Tanish
+
 
     lazy val param = 
         Param(typeExpr, ident)
         
     lazy val basicStmt: Parsley[Stmt] = 
+        println("Entered basicStmt")
         "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
         | atomic(Create(typeExpr, ident <~ "=", rvalue))
         | Assign(lvalue <~ "=", rvalue)
@@ -59,6 +77,7 @@ object parser {
         blockStmt
     // Handle sequences by parsing multiple statements separated by semicolons
     lazy val stmt: Parsley[Stmt] = 
+        println("Entered stmt")
         (singleStmt <~> many(";" ~> singleStmt)).map { case (first, rest) =>
             rest.foldLeft(first)(Sequence.apply)
         }
@@ -114,6 +133,7 @@ object parser {
 
     // TYPES
     lazy val typeExpr: Parsley[SynType] = 
+        println("Entered Type Expr")
         arrayType 
         | baseType 
         | pairType
@@ -144,6 +164,7 @@ object parser {
         | pairElem.map { case (fst, snd) => PairElem(fst, snd) }
     
     lazy val rvalue: Parsley[RValue] = 
+        println("Entered rvalue")
         ArrayLiterR(arrayLiter)
         | ExprR(expr)
         | ("newpair" ~> "(" ~> expr <~> "," ~> expr <~ ")").map { case (f, s) => NewPairR(f, s) } 
@@ -154,6 +175,7 @@ object parser {
         sepBy1(expr, ",")           // SepBy1 i think??? - Tanish
     
     lazy val pairElem: Parsley[(String, LValue)] = 
+        println("Entered pairElem")
         ("fst" ~> lvalue).map("fst" -> _) 
         | ("snd" ~> lvalue).map("snd" -> _)
 
