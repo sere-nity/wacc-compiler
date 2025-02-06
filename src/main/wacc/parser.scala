@@ -172,8 +172,8 @@ object parser {
             ident.flatMap(id => 
             notFollowedBy("(").map(_ => id) <|> 
                 fail(s"Invalid function call '$id': function declarations require separate return type and function name")
-             )
-        ) | 
+             ), pos.map {case (line, col) => Position(line, col)})
+        | 
         (pairElem <~> pos).map { case ((fst, snd), (line, col)) => 
             PairElem(fst, snd, Position(line, col))
     }

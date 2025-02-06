@@ -202,10 +202,10 @@ object Block extends generic.ParserBridge1[Stmt, Block]
 object Sequence extends generic.ParserBridge2[Stmt, Stmt, Sequence]
 
 sealed trait LValue
-case class IdentL(name: String) extends LValue
+case class IdentL(name: String, pos: Position) extends LValue
 case class ArrayElemL(array: String, indices: List[Expr], pos: Position) extends LValue
 
-object IdentL extends generic.ParserBridge1[String, IdentL]
+object IdentL extends generic.ParserBridge2[String, Position, IdentL]
 object ArrayElemL extends generic.ParserBridge3[String, List[Expr], Position, ArrayElemL]
 
 sealed trait RValue

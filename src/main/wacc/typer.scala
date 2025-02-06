@@ -399,7 +399,7 @@ def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
 
 private def checkLValue(lvalue: LValue)(using ctx: TypeCheckerCtx): Option[KnownType] =
     lvalue match {
-        case IdentL(name) => ctx.typeOfVar(name)
+        case IdentL(name, pos) => ctx.typeOfVar(name)
         case ArrayElemL(array, indices, pos) => checkArrayAccess(array, indices, pos)
         case PairElem(fst, snd, pos) =>
             checkLValue(snd).flatMap { ty =>

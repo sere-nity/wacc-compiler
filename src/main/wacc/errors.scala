@@ -28,7 +28,7 @@ case class UndefinedVariable(name: String) extends SemanticErrorKind
 case class RedefinedVariable(name: String) extends SemanticErrorKind
 case class SpecialMessage(message: String) extends SemanticErrorKind
 case class InvalidOperation(op: String, types: List[KnownType], reason: String, suggestion: Option[String]) extends SemanticErrorKind
-case class ScopingError(context: String) extends SemanticErrorKind
+// case class ScopingError(context: String) extends SemanticErrorKind
 
 
 case class DetailedSemanticError(
@@ -44,6 +44,7 @@ case class DetailedSemanticError(
                 s"  Undefined variable: '$name' is not declared in this scope"
             case RedefinedVariable(name) =>
                 s"  Variable '$name' is already declared in this scope"
+            // Special Messages are Function Semantic Errors
             case SpecialMessage(message) => 
                 s"  $message"
             case InvalidOperation(op, types, reason, suggestion) =>
@@ -51,8 +52,8 @@ case class DetailedSemanticError(
                 val reasonMsg = s"  Reason: $reason"
                 val suggestionMsg = suggestion.map(s => s"  Suggestion: $s")
                 List(baseMsg, reasonMsg, suggestionMsg).mkString("\n")
-            case ScopingError(ctx) =>
-                s"  Scoping error: $ctx"
+            // case ScopingError(ctx) =>
+            //     s"  Scoping error: $ctx"
         }
         List(baseMsg, specificMsg).mkString("\n")
     }

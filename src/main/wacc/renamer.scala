@@ -19,7 +19,7 @@ object Renamer {
             )
         }
 
-        def addVar(name: String): Either[WACCError, String] = {
+        def addVar(name: String, pos: Position): Either[WACCError, String] = {
             var counter = 0
             def freshName(name: String): String = {
                 counter += 1
@@ -28,7 +28,7 @@ object Renamer {
 
             // Check for double declaration in current scope
             if (currentScope.contains(name)) {
-                Left(SemanticError(s"Variable $name already declared in this scope", Position(0, 0)))
+                Left(DetailedSemanticError(RedefinedVariable(name), pos))
             } else {
                 // Only rename if the variable exists in parent scope (shadowing)
                 val uniqueName = if (parentScope.contains(name)) {
@@ -50,15 +50,15 @@ object Renamer {
                 case Ident(name, pos) => 
                     state.lookupVar(name) match {
                         case Some(uniqueName) => Right(Ident(uniqueName, pos))
-                        case None => Left(SemanticError(
-                            s"Variable $name not in scope",
+                        case None => Left(DetailedSemanticError(
+                            UndefinedVariable(name),
                             pos
                         ))
                     }
                 case ArrayElem(array, indices, pos) =>
                     val renamedArray = state.lookupVar(array) match {
                         case Some(uniqueName) => Right(uniqueName)
-                        case None => Left(SemanticError(s"Array $array not in scope", pos))
+                        case None => Left(DetailedSemanticError(UndefinedVariable(array), pos))
                     }
                     val renamedIndices = indices.foldLeft[Either[WACCError, List[Expr]]](Right(Nil)) {
                         case (Right(acc), idx) => renameExpr(idx, state).map(_ :: acc)
@@ -73,20 +73,20 @@ object Renamer {
 
         def renameLValue(lvalue: LValue, state: RenameState): Either[WACCError, LValue] =
             lvalue match {
-                case IdentL(name) =>
+                case IdentL(name, pos) =>
                     state.lookupVar(name) match {
-                        case Some(uniqueName) => Right(IdentL(uniqueName))
-                        case None => Left(SemanticError(
-                            s"Variable $name not in scope",
-                            Position(0, 0)
+                        case Some(uniqueName) => Right(IdentL(uniqueName, pos))
+                        case None => Left(DetailedSemanticError(
+                            UndefinedVariable(name),
+                            pos
                         ))
                     }
                 case ArrayElemL(array, indices, pos) =>
                     for {
                         newArray <- state.lookupVar(array) match {
                             case Some(uniqueName) => Right(uniqueName)
-                            case None => Left(SemanticError(
-                                s"Array $array not in scope",
+                            case None => Left(DetailedSemanticError(
+                                UndefinedVariable(array),
                                 pos
                             ))
                         }
@@ -115,7 +115,7 @@ object Renamer {
                 case Create(typ, name, rhs, pos) =>
                     for {
                         renamedRhs <- renameRValue(rhs, state)
-                        uniqueName <- state.addVar(name)
+                        uniqueName <- state.addVar(name, pos)
                     } yield Create(typ, uniqueName, renamedRhs, pos)
 
                 case Assign(lhs, rhs, pos) =>
