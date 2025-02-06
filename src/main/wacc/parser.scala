@@ -9,13 +9,10 @@ import parsley.errors.ErrorBuilder
 import lexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
 import parsley.errors.combinator.{fail, ErrorMethods}
-import parsley.token.errors.Reason
-import parsley.errors.DefaultErrorBuilder
-import parsley.Parsley.lookAhead
 import parsley.debug.DebugCombinators
 import parsley.character.{satisfy, string}
 import parsley.Parsley.notFollowedBy
-import parsley.position.{line, col, pos}
+import parsley.position.{pos}
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder

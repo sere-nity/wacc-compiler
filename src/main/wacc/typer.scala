@@ -136,6 +136,12 @@ private def checkArrayAccess(array: String, indices: List[Expr], pos: Position)(
                             s"Array indices for $array must be integers",
                             None
                         ), pos)
+                        case _ => ctx.error(InvalidOperation(
+                            "array index",
+                            List(UnknownType),
+                            s"Array indices for $array must be integers",
+                            None
+                        ), pos)
                     }
                 case other => 
                     ctx.error(InvalidOperation(
@@ -183,6 +189,12 @@ private def checkEqualityOp(l: Expr, r: Expr, pos: Position)(using ctx: TypeChec
                 reason,
                 suggestion
             ), pos)
+        case _ => ctx.error(InvalidOperation(
+            "equality comparison",
+            List(UnknownType),
+            "types must be exactly equal",
+            Some("use values of the same type")
+        ), pos)
     }
 }
 
