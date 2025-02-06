@@ -2,7 +2,7 @@ package wacc
 
 import parsley.{Parsley, Result}
 import lexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
-import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
+import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.Parsley.{some, many, pure}
 import parsley.combinator.{sepBy, sepBy1}
 import parsley.errors.ErrorBuilder
@@ -33,24 +33,37 @@ object parser {
         }
  
 
-    lazy val func: Parsley[Stmt] = {
-        val emptyParams = pure(None)
-        val nonEmptyParams = sepBy1(param, ",").map(ps => Some(ParamList(ps)))
-        val paramList = "(" ~> (nonEmptyParams | emptyParams) <~ ")"
-        
+    lazy val func: Parsley[Stmt] = 
+        {
+        // println("Entered Function")
+        val paramList = 
+            atomic("(" ~> sepBy(param, ",") <~ ")")
         
         atomic(Function(
             typeExpr, 
             ident,
             paramList,
-            ("is" ~> stmt).explain("Function body must be preceded by 'is'"),
-            (returnStmt <~ "end").explain("Function must end with 'end'"))
-        )
-    }
-    
-    
+            ("is" ~> stmt),
+            // .explain("Function body must be preceded by 'is'")
+            (returnStmt <~ "end")
+            // .explain("Function must end with 'end'")
+        ))
+    } 
+        // atomic(Function(
+        //     typeExpr, 
+        //     ident, 
+        //     "(" ~> option(paramList) <~ ")", 
+        //     ("is" ~> stmt), 
+        //     returnStmt <~ "end"
+        // ))
 
-    lazy val param = 
+    // lazy val paramList = 
+    //     println("-- Param List")
+    //     ParamList(sepBy(param, ","))          // SepBy1 i think??? - Tanish
+
+
+    lazy val param =
+        // println("Entered param") 
         Param(typeExpr, ident)
 
 
@@ -75,12 +88,14 @@ object parser {
         Block("begin" ~> stmt <~ "end")
     // A single statement without sequences
     lazy val singleStmt: Parsley[Stmt] =
-        basicStmt |
-        ifStmt |
-        whileStmt |
-        blockStmt
+        // println("Entered singleStmt")
+        basicStmt 
+        | ifStmt 
+        | whileStmt 
+        | blockStmt
     // Handle sequences by parsing multiple statements separated by semicolons
     lazy val stmt: Parsley[Stmt] = 
+        // println("Entered stmt")
         (singleStmt <~> many(";" ~> singleStmt)).map { case (first, rest) =>
             rest.foldLeft(first)(Sequence.apply)
         }
@@ -151,19 +166,21 @@ object parser {
     |  "string".as(SynString)
 
     lazy val arrayType: Parsley[SynType] =
-        // This is wrong need to change to exprType and fix infinite loop
-        SynArray(atomic(baseType <~ "[") <~ "]")
+        // atomic(
+            chain.postfix(baseType | pairType)(("[" <~ "]").as(SynArray(_)))
+        // )
     lazy val pairElemType: Parsley[SynType] = 
-        baseType 
+        "pair".as(SynPair(SynPairToken, SynPairToken))
         | arrayType 
-        | "pair".as(SynPair(SynPairToken, SynPairToken))
+        | baseType 
 
     lazy val pairType: Parsley[SynType] = 
-        SynPair(
-            ("pair" ~> "(" ~> pairElemType), // First type parser
-            ("," ~> pairElemType <~ ")")            // Second type parser
-    )
-
+        // atomic(
+            SynPair(
+                ("pair" ~> "(" ~> pairElemType), // First type parser
+                ("," ~> pairElemType <~ ")")     // Second type parser
+            )
+        // )
     
     // STATEMENTS
     lazy val lvalue: Parsley[LValue] = 
@@ -193,6 +210,7 @@ object parser {
         sepBy1(expr, ",")           // SepBy1 i think??? - Tanish
     
     lazy val pairElem: Parsley[(String, LValue)] = 
+        // println("Entered pairElem")
         ("fst" ~> lvalue).map("fst" -> _) 
         | ("snd" ~> lvalue).map("snd" -> _)
 

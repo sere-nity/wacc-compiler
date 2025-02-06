@@ -107,7 +107,7 @@ object lexer {
             c => c >= ' ' && c <= '~' // Graphic ASCII char
             && c != '\\' && c != '\'' && c != '"' // Exceptions
         ) |
-        ('\\' ~> escapedChar) // Escaped character
+        atomic('\\' ~> escapedChar) // Escaped character
     val escapedChar: Parsley[Char] =
         satisfy(c => c == '0' || c == 'b' || c == 't' || c == 'n' || c == 'f' || c == 'r' || c == '"' || c == '\'' || c == '\\')
     val pairLiter: Parsley[String] = lexer.lexeme(atomic("null"))
