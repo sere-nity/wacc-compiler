@@ -11,7 +11,10 @@ import parsley.Parsley.atomic
 import parsley.errors.combinator.{fail, ErrorMethods}
 import parsley.token.errors.Reason
 import parsley.errors.DefaultErrorBuilder
-
+import parsley.Parsley.lookAhead
+import parsley.debug.DebugCombinators
+import parsley.character.{satisfy, string}
+import parsley.Parsley.notFollowedBy
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
@@ -21,29 +24,40 @@ object parser {
 
     lazy val parser = fully(program)
 
+    // TODO - this explanation message is too generic
+    // it uses this explanation everytime the entire program
+    // fails to parse - we need to make it more specific
     lazy val program: Parsley[Stmt] =
-        ("begin" ~> many(func) <~> stmt <~ "end").map { 
+        ("begin".explain("Program must start with begin") 
+          ~> many(func) <~> stmt 
+          <~ "end".explain("Program must end with 'end'")).map { 
             case (fs, s) => fs.foldRight(s)(Sequence.apply) 
-        }.explain("Program must be enclosed in 'begin' and 'end'")
+        }
+ 
 
     lazy val func: Parsley[Stmt] = {
         val emptyParams = pure(None)
         val nonEmptyParams = sepBy1(param, ",").map(ps => Some(ParamList(ps)))
         val paramList = "(" ~> (nonEmptyParams | emptyParams) <~ ")"
         
-        atomic(Function(
+        
+        Function(
             typeExpr, 
-            ident | fail("Function declaration requires a return type followed by a function name"),
+            ident,
             paramList,
             ("is" ~> stmt).explain("Function body must be preceded by 'is'"),
             (returnStmt <~ "end").explain("Function must end with 'end'")
-        ))
+        )
     }
+    
+    
 
     lazy val param = 
         Param(typeExpr, ident)
-        
-    lazy val basicStmt: Parsley[Stmt] = 
+
+
+
+    lazy val basicStmt: Parsley[Stmt] =
         "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
         | atomic(Create(typeExpr, ident <~ "=", rvalue))
         | Assign(lvalue <~ "=", rvalue)
@@ -114,7 +128,8 @@ object parser {
         | StrLiter(strLiter) 
         | PairLiter(pairLiter) 
         | arrayElem
-        | Ident(ident) 
+        | Ident(ident.filterNot(_.endsWith("()"))) | 
+            fail("Function calls are not allowed in expressions") 
         | "(" ~> expr <~ ")"
 
     lazy val arrayElem: Parsley[ArrayElem] = 
@@ -122,14 +137,14 @@ object parser {
 
     // TYPES
     lazy val typeExpr: Parsley[SynType] = 
-        arrayType 
+        (arrayType 
         | baseType 
-        | pairType
-    lazy val baseType: Parsley[SynType] = 
-        "int".as(SynInt) 
-        | "bool".as(SynBool) 
-        | "char".as(SynChar) 
-        | "string".as(SynString)
+        | pairType ).explain("Type must be 'int', 'bool', 'char', 'string', 'pair', or an array of one of these types")
+    lazy val baseType: Parsley[SynType] =
+      "int".as(SynInt)
+    |  "bool".as(SynBool)
+    |  "char".as(SynChar)
+    |  "string".as(SynString)
 
     lazy val arrayType: Parsley[SynType] =
         // This is wrong need to change to exprType and fix infinite loop
@@ -144,11 +159,17 @@ object parser {
             ("pair" ~> "(" ~> pairElemType), // First type parser
             ("," ~> pairElemType <~ ")")            // Second type parser
     )
+
     
     // STATEMENTS
     lazy val lvalue: Parsley[LValue] = 
-        atomic(ArrayElemL(ident, some("[" ~> expr <~ "]")))
-        | IdentL(ident) 
+        atomic(ArrayElemL(ident, some("[" ~> expr <~ "]")))| 
+        IdentL(
+            ident.flatMap(id => 
+            notFollowedBy("(").map(_ => id) <|> 
+                fail(s"Invalid function call '$id': function declarations require separate return type and function name")
+             )
+        )
         | pairElem.map { case (fst, snd) => PairElem(fst, snd) }
     
     lazy val rvalue: Parsley[RValue] = 
