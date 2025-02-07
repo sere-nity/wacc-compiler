@@ -82,7 +82,7 @@ class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
             val expectedPart = s"expected: ${Console.GREEN}${expected.mkString(", ")}${Console.RESET}"
             val reasonsPart = if (reasons.nonEmpty) reasons.mkString("\n") else ""
             val sourceLine = s"  |    ${line.inputLine}"
-            val caretLine = s"  |    ${" " * (line.colStart - 1)}${"^" * line.errorWidth}"
+            val caretLine = s"  |    ${" " * (line.colStart)}${"^" * line.errorWidth}"
             
             // Combine all parts together.
             val finalMsg = List(baseMsg, unexpectedPart, expectedPart, reasonsPart, sourceLine, caretLine)
