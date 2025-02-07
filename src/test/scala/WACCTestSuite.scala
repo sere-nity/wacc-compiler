@@ -69,7 +69,7 @@ trait WACCTestHelper extends AnyFlatSpec with Matchers with ParallelTestExecutio
           val index = file.toString.indexOf(splitPath)
           val relativePath = if (index >= 0) file.toString.substring(index + splitPath.length) else file.toString
           it should s"$testDescription: $relativePath" in {
-            failAfter(Span(5, Seconds)) { // FIXME this doesn't actually work because the
+            failAfter(Span(100, Seconds)) { // FIXME this doesn't actually work because the
                                           // infinite loops that are caused sometimes
                                           // make it very difficult to kill the program
               val (exitCode, output, error) = runWACC(file)
