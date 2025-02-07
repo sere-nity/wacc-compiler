@@ -54,7 +54,7 @@ final case class TypeInfo(
 final case class TypeCheckerCtx(
     typeInfo: TypeInfo,
     errs: mutable.ListBuffer[DetailedSemanticError],
-    inFunction: Boolean = false, // Track whether we're in a function or main program
+    var inFunction: Boolean = false, // Track whether we're in a function or main program
     functions: mutable.Map[String, (List[KnownType], KnownType)] = mutable.Map.empty // Map function names to (param types, return type)
 ) {
     def error(kind: SemanticErrorKind, pos: Position): Option[KnownType] = {
@@ -393,8 +393,43 @@ def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
         case Sequence(first, second) =>
             checkStmt(first)
             checkStmt(second)
-        case _: Function => () // Function declarations are handled separately
+        case Function(typex, name, params, (oinit, last)) =>
+            // Check return type matches declared function type
+            val returnType = last match {
+                case Return(expr, pos) => check(expr);
+                case Exit(expr, pos) => check(expr); // We should really be checking that the return type is Int here but
+                                                     // hopefully that's handled later down the (very very long) line
+                case _: If => ??? // XXX handle finding the return value of an if statement!
+            }
+            
+            returnType match {
+                case None => () // should be an error message from the ctx already?
+                case Some(t) =>
+                    if (!KnownType.isCompatible(convertToSem(typex), t)) {
+                        ctx.error(TypeMismatch(convertToSem(typex), t), Position(0, 0)) // TODO fix the error message position
+                    }
+            }
 
+            // Retrieve all param types
+            val semTypedParams = params.map(p => (convertToSem(p.typex), p.name))
+
+            // Add all params to the new child context
+            val childCtx = ctx.createChildScope()
+            semTypedParams.foreach {
+                case (semType, name) => childCtx.typeInfo.addVar(name, semType)
+            }
+            
+            // Mark that we are now in a function
+            childCtx.inFunction = true
+
+            // Check the function body statement, reconstructing it depending on `oinit`
+            oinit match {
+                case None => checkStmt(last)(using childCtx);
+                case Some(init) => checkStmt(Sequence(init, last))(using childCtx)
+            }
+
+            // Finally, add the function to the main context
+            ctx.addFunction(name, semTypedParams.map(_._1), returnType.getOrElse(UnknownType))
     }
 
 private def checkLValue(lvalue: LValue)(using ctx: TypeCheckerCtx): Option[KnownType] =

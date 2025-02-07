@@ -11,8 +11,12 @@ import parsley.character.string
 case class Program(funcs: List[Function], stmt: Stmt)
 object Program extends generic.ParserBridge2[List[Function], Stmt, Program]
 // Function
-case class Function(typex: SynType, name: String, params: List[Param], body: Stmt) extends Stmt
-object Function extends generic.ParserBridge4[SynType, String, List[Param], Stmt, Function]
+// Bonus FAQ!! People frequently ask me - "Why, oh why, is `body` a tuple of `Stmt`s?"
+//  That's a fantastic question!!! The fantastic answer to that fantastic question
+//  is simply 'to provide the ability for the semantic checker to get the returning
+//  `Stmt` by itself'! `body._1` is the returning `Stmt`, and `body._0` is the rest!!
+case class Function(typex: SynType, name: String, params: List[Param], body: (Option[Stmt], Stmt)) extends Stmt
+object Function extends generic.ParserBridge4[SynType, String, List[Param], (Option[Stmt], Stmt), Function]
 // Param, Param list
 case class Param(typex: SynType, name: String)
 object Param extends generic.ParserBridge2[SynType, String, Param]

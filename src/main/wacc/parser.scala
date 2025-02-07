@@ -46,10 +46,10 @@ object parser {
             ("is" ~> stmt.flatMap(failIfNotReturning) <~ "end") // TODO small error message problem: if "is" is missing, the outputted error is "assignment operator"
         ))
     
-    def failIfNotReturning(stmt: Stmt): Parsley[Stmt] = stmt match {
-        case Sequence(_, last) => failIfNotReturning(last).as(stmt);
-        case Return(_, _) | Exit(_, _) => pure(stmt);
-        case If(_, thenStmt, elseStmt, _) => (failIfNotReturning(thenStmt) ~> failIfNotReturning(elseStmt)).as(stmt);
+    def failIfNotReturning(stmt: Stmt): Parsley[(Option[Stmt], Stmt)] = stmt match {
+        case Sequence(init, last) => failIfNotReturning(last).as((Some(init), last));
+        case Return(_, _) | Exit(_, _) => pure(None, stmt);
+        case If(_, thenStmt, elseStmt, _) => (failIfNotReturning(thenStmt) ~> failIfNotReturning(elseStmt)).as((None, stmt));
         case _ => fail("Bruh")
     }
   
