@@ -71,6 +71,27 @@ final case class TypeCheckerCtx(
     def addFunction(name: String, paramTypes: List[KnownType], returnType: KnownType): Unit = {
         functions += (name -> (paramTypes, returnType))
     }
+
+    // WACC operates under the assumption that all function names are available anywhere in the code,
+    // even if the function is reference before it has been declared. To deal with this, we first
+    // optimistically register all the functions into the context and then hope everything
+    // sorts itself after. So far, it seems to be doing that.
+    def registerAllFunctions(stmt: Stmt): Unit = {
+        stmt match {
+            case Sequence(f, s) => f match {
+                case Function(typex, name, params, _) => {
+                    // Retrieve all param types
+                    val semTypedParams = params.map(p => (convertToSem(p.typex), p.name))
+
+                    // Register the function in the main context
+                    addFunction(name, semTypedParams.map(_._1), convertToSem(typex))
+                    registerAllFunctions(s)
+                }
+                case _ => ()
+            }
+            case _ => println("... this really shouldn't happen.")
+        }
+    }
 }
 
 def check(expr: Expr)(using ctx: TypeCheckerCtx): Option[KnownType] =
@@ -394,24 +415,11 @@ def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
             checkStmt(first)
             checkStmt(second)
         case Function(typex, name, params, (oinit, last)) =>
-            // Check return type matches declared function type
-            val returnType = last match {
-                case Return(expr, pos) => check(expr);
-                case Exit(expr, pos) => check(expr); // We should really be checking that the return type is Int here but
-                                                     // hopefully that's handled later down the (very very long) line
-                case _: If => ??? // XXX handle finding the return value of an if statement!
-            }
-            
-            returnType match {
-                case None => () // should be an error message from the ctx already?
-                case Some(t) =>
-                    if (!KnownType.isCompatible(convertToSem(typex), t)) {
-                        ctx.error(TypeMismatch(convertToSem(typex), t), Position(0, 0)) // TODO fix the error message position
-                    }
-            }
-
             // Retrieve all param types
             val semTypedParams = params.map(p => (convertToSem(p.typex), p.name))
+
+            // Register the function in the main context
+            ctx.addFunction(name, semTypedParams.map(_._1), convertToSem(typex))
 
             // Add all params to the new child context
             val childCtx = ctx.createChildScope()
@@ -428,8 +436,21 @@ def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
                 case Some(init) => checkStmt(Sequence(init, last))(using childCtx)
             }
 
-            // Finally, add the function to the main context
-            ctx.addFunction(name, semTypedParams.map(_._1), returnType.getOrElse(UnknownType))
+            // Check return type matches declared function type
+            last match {
+                case Return(expr, pos) => check(expr)(using childCtx);
+                case Exit(expr, pos) => check(expr)(using childCtx);
+                case _: If => ??? // XXX handle finding the return value of an if statement!
+                case _ => ctx.error(SpecialMessage("This message should not appear; if it does, then the syntax parsing has gone wrong!"), Position(0, 0))
+            } match {
+                case None => () // should be an error message from the ctx already?
+                case Some(t) =>
+                    if (!KnownType.isCompatible(convertToSem(typex), t)) {
+                        ctx.error(TypeMismatch(convertToSem(typex), t), Position(0, 0)) // TODO fix the error message position
+                    }
+            }
+
+
     }
 
 private def checkLValue(lvalue: LValue)(using ctx: TypeCheckerCtx): Option[KnownType] =
