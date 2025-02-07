@@ -14,12 +14,14 @@ import parsley.errors.combinator.{fail, ErrorMethods}
 import parsley.Parsley.notFollowedBy
 import parsley.position.{pos}
 import parsley.debug.*
+import java.io.File
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
     // was testing with the DefaultErrorBuilder but decided to use the WACCErrorBuilder
     // def parse[Err: ErrorBuilder](input: String): Result[Err, Stmt] = parser.parse(input)
     def parse(input: String): Result[WACCError, Stmt] = parser.parse[WACCError](input)
+    def parseFile(input: File) = parser.parseFile[WACCError](input)
 
     lazy val parser = fully(program)
 
