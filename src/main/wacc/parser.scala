@@ -38,17 +38,17 @@ object parser {
 
     lazy val func: Parsley[Stmt] = 
         val paramList = 
-           ("(" ~> sepBy1(param, ",") <~ ")")
-        //    .debug("ParamList")
+           ("(" ~> sepBy(param, ",") <~ ")")
+        .debug("ParamList")
         atomic(Function(
             typeExpr, 
             ident,
             paramList,
             // AAAAAAAA HERES THE ERRORRR -> Needs to consume last statement first
-            ("is" ~> stmt),
+            ("is" ~> stmt).debug("amogus"),
             (returnStmt <~ "end")
         ))
-        // .debug("Function")
+        .debug("Function")
   
     lazy val param =
         // println("Entered param") 
