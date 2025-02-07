@@ -71,8 +71,14 @@ final case class TypeCheckerCtx(
     def createChildScope(): TypeCheckerCtx = 
         copy(typeInfo = typeInfo.createChildScope())
 
-    def addFunction(name: String, paramTypes: List[KnownType], returnType: KnownType): Unit = {
-        functions += (name -> (paramTypes, returnType))
+    def addFunction(name: String, paramTypes: List[KnownType], returnType: KnownType): Boolean = {
+        if (functions.contains(name)) {
+            errs += DetailedSemanticError(SpecialMessage(s"Function $name is already defined"), Position(0, 0))
+            false
+        } else {
+            functions += (name -> (paramTypes, returnType))
+            true
+        }
     }
 
     // WACC operates under the assumption that all function names are available anywhere in the code,
@@ -425,20 +431,18 @@ private def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
                 return
             }
 
-            // Retrieve all param types
-            val semTypedParams = params.map(p => (convertToSem(p.typex), p.name))
-
-            // Register the function in the main context
-            ctx.addFunction(name, semTypedParams.map(_._1), convertToSem(typex))
-
-            // Add all params to the new child context
-            val childCtx = ctx.createChildScope()
-            semTypedParams.foreach {
-                case (semType, name) => childCtx.typeInfo.addVar(name, semType)
-            }
+            // Create a new scope that ONLY contains function parameters
+            val childCtx = TypeCheckerCtx(
+                typeInfo = TypeInfo(), // Empty scope
+                errs = ctx.errs,
+                inFunction = true,
+                functions = ctx.functions
+            )
             
-            // Mark that we are now in a function
-            childCtx.inFunction = true
+            // Add only the parameters to the new scope
+            params.foreach { p =>
+                childCtx.typeInfo.addVar(p.name, convertToSem(p.typex))
+            }
 
             // Check the function body statement, reconstructing it depending on `oinit`
             oinit match {
