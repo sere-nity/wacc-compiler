@@ -1,9 +1,11 @@
 package wacc
-import parsley.generic
+
 // ----- AST Definitions (case classes)
 import parsley.Parsley
 import parsley.position.pos
-import parsley.character.string
+import wacc.lexer.lexer
+import parsley.generic
+
 // import lexer.implicits.implicitSymbol
 
 // PROGRAM STRUCTURE
@@ -23,7 +25,7 @@ object Param extends generic.ParserBridge2[SynType, String, Param]
 
 trait PositionedParserBridge1[A, B] extends generic.ParserBridge1[A, B] {
   def fromWithPosition(keyword: String): Parsley[A => B] = {
-    (pos <~ string(keyword)).map { case (line, col) =>
+    (pos <~ lexer.lexeme.symbol(keyword)).map { case (line, col) =>
       (a: A) => applyWithPosition(a, Position(line, col))
     }
   }
@@ -48,6 +50,7 @@ object Neg extends PositionedParserBridge1[Expr, Neg] {
   override def applyWithPosition(expr: Expr, pos: Position): Neg = Neg(expr, pos)
 }
 
+
 object Len extends PositionedParserBridge1[Expr, Len] {
   override def apply(expr: Expr): Len = Len(expr, Position(0, 0))
   override def applyWithPosition(expr: Expr, pos: Position): Len = Len(expr, pos)
@@ -64,9 +67,10 @@ object Chr extends PositionedParserBridge1[Expr, Chr] {
 }
 
 
+
 trait PositionedParserBridge2[A, B, C] extends generic.ParserBridge2[A, B, C] {
   def fromWithPosition(keyword: String): Parsley[(A, B) => C] = {
-    (pos <~ string(keyword)).map { case (line, col) =>
+    (pos <~ lexer.lexeme.symbol(keyword)).map { case (line, col) =>
       (a: A, b: B) => applyWithPosition(a, b, Position(line, col))
     }
   }

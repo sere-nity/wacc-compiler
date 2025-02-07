@@ -94,60 +94,32 @@ object parser {
         }
 
     // EXPRESSIONS
-    private lazy val expr: Parsley[Expr] = precedence(atom) (
-        // Ops(Prefix)(
-        //     (Not.fromWithPosition("!")) |
-        //     (Neg.fromWithPosition("-")) |
-        //     (Len.fromWithPosition("len")) |
-        //     (Ord.fromWithPosition("ord")) |
-        //     (Chr.fromWithPosition("chr"))
-        // ),
-        // Ops(InfixL)(
-        //     ((Mul.fromWithPosition("*")) | (Div.fromWithPosition("/")) | (Mod.fromWithPosition("%"))
-        //     <~ atom.explain("missing right operand"))
-        // ),
-        // Ops(InfixL)(
-        //     ((Add.fromWithPosition("+")) | (Sub.fromWithPosition("-"))
-        //     <~ atom.explain("missing right operand"))
-        // ),
-        // Ops(InfixN)(
-        //     (GT.fromWithPosition(">")) | (GTE.fromWithPosition(">=")) |
-        //     (LT.fromWithPosition("<")) | (LTE.fromWithPosition("<="))
-        // ),
-        // Ops(InfixN)(
-        //     (EQ.fromWithPosition("==")) | (NEQ.fromWithPosition("!="))
-        // ),
-        // Ops(InfixR)(
-        //     (And.fromWithPosition("&&"))
-        // ),
-        // Ops(InfixR)(
-        //     (Or.fromWithPosition("||"))
-        // )
+    lazy val expr: Parsley[Expr] = precedence(atom) (
         Ops(Prefix)(
-            (Not from "!") 
-            | (Neg from handleNegate) 
-            | (Len from "len") 
-            | (Ord from "ord") 
-            | (Chr from "chr")
+            (Not.fromWithPosition("!")) |
+            (Neg from handleNegate) |
+            (Len.fromWithPosition("len")) |
+            (Ord.fromWithPosition("ord")) |
+            (Chr.fromWithPosition("chr"))
         ),
         Ops(InfixL)(
-            (Mul from "*") | (Div from "/" ) | (Mod from "%")
+            ((Mul.fromWithPosition("*")) | (Div.fromWithPosition("/")) | (Mod.fromWithPosition("%")))
         ),
         Ops(InfixL)(
-            (Add from "+") | (Sub from "-")
+            ((Add.fromWithPosition("+")) | (Sub.fromWithPosition("-")))
         ),
         Ops(InfixN)(
-            (GT from ">") | (GTE from ">=") |
-            (LT from "<") | (LTE from "<=")
+            (GT.fromWithPosition(">")) | (GTE.fromWithPosition(">=")) |
+            (LT.fromWithPosition("<")) | (LTE.fromWithPosition("<="))
         ),
         Ops(InfixN)(
-            (EQ from "==") | (NEQ from "!=")
+            (EQ.fromWithPosition("==")) | (NEQ.fromWithPosition("!="))
         ),
         Ops(InfixR)(
-            (And from "&&" )
+            (And.fromWithPosition("&&"))
         ),
         Ops(InfixR)(
-            (Or from "||")
+            (Or.fromWithPosition("||"))
         )
     )
     

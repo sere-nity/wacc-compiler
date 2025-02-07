@@ -54,6 +54,8 @@ object lexer {
         textDesc = TextDesc.plain
     )
 
+
+
     // --- ERROR CONFIGURATION ----  
     private val errConfig = new ErrorConfig {
         // Group binary operators by type
@@ -85,11 +87,11 @@ object lexer {
             s"at line $line, column $col"
     }
 
-    private val lexer = Lexer(desc, errConfig)
+    val lexer = Lexer(desc, errConfig)
+
 
     val implicits = lexer.lexeme.symbol.implicits
     def fully[A](p: Parsley[A]): Parsley[A] = lexer.fully(p)
-
     // --- TOKEN PARSERS --- 
 
     // LEXICAL STRUCTURE
