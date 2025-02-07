@@ -42,12 +42,6 @@ object parser {
             "is" ~> stmt.flatMap(failIfNotReturning) <~ "end"
         ))
     
-    // def failIfNotReturning(stmt: Stmt): Parsley[(Option[Stmt], Stmt)] = stmt match {
-    //     case Sequence(init, last) => failIfNotReturning(last).as((Some(init), last));
-    //     case Return(_, _) | Exit(_, _) => pure(None, stmt);
-    //     case If(_, thenStmt, elseStmt, _) => (failIfNotReturning(thenStmt) ~> failIfNotReturning(elseStmt)).as((None, stmt));
-    //     case _ => fail("Bruh")
-    // }
     private def failIfNotReturning(stmt: Stmt): Parsley[(Option[Stmt], Stmt)] = stmt match {
         case Sequence(init, last) =>
             failIfNotReturning(last).as((Some(init), last))
@@ -64,8 +58,8 @@ object parser {
         }
 
     private lazy val basicStmt: Parsley[Stmt] =
-        "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
-        | atomic(Create(typeExpr, ident <~ "=", rvalue, pos.map {case (line, col) => Position(line, col)}))
+        ("skip" as Skip())                                                                                                       //quack quack you found a secret ducc :0 Congrats!
+        | Create(typeExpr, ident <~ "=", rvalue, pos.map {case (line, col) => Position(line, col)})
         | Assign(lvalue <~ "=", rvalue, pos.map {case (line, col) => Position(line, col)})
         | Read("read" ~> lvalue, pos.map {case (line, col) => Position(line, col)})
         | Free("free" ~> expr, pos.map {case (line, col) => Position(line, col)}) 
