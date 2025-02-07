@@ -107,7 +107,7 @@ def check(expr: Expr)(using ctx: TypeCheckerCtx): Option[KnownType] =
     expr match {
         case Ident(name, pos) =>
             ctx.typeOfVar(name).orElse {
-                ctx.error(UndefinedVariable(name), pos) // TODO: add position
+                ctx.error(UndefinedVariable(name), pos)
             }
 
         case IntLiter(_) => Some(IntType)
@@ -306,15 +306,16 @@ private def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
         case Println(expr) => check(expr)
 
         case Create(typ, name, rhs, pos) =>
-                val semTy = convertToSem(typ)
-                // First check RHS before adding variable to scope
-                val rhsType = checkRValue(rhs)
-                rhsType.foreach { rt =>
-                    if (!KnownType.isCompatible(rt, semTy)) {
-                        ctx.error(TypeMismatch(semTy, rt), pos)
-                    }
+            val semTy = convertToSem(typ)
+            // First check RHS before adding variable to scope
+            val rhsType = checkRValue(rhs)(using ctx)
+            rhsType.foreach { rt =>
+                if (!KnownType.isCompatible(rt, semTy)) {
+                    ctx.error(TypeMismatch(semTy, rt), pos)
                 }
-                ctx.typeInfo.addVar(name, semTy)
+            }
+            // Add variable to current scope
+            ctx.typeInfo.addVar(name, semTy)
         
 
         case Assign(lhs, rhs, pos) =>
@@ -431,77 +432,69 @@ private def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
                 return
             }
 
-            // Create a new scope that ONLY contains function parameters
-            val childCtx = TypeCheckerCtx(
-                typeInfo = TypeInfo(), // Empty scope
-                errs = ctx.errs,
-                inFunction = true,
-                functions = ctx.functions
-            )
+            // Create a child scope for the function
+            val childCtx = ctx.createChildScope()
+            childCtx.inFunction = true
             
-            // Add only the parameters to the new scope
+            // Add parameters to the new scope
             params.foreach { p =>
                 childCtx.typeInfo.addVar(p.name, convertToSem(p.typex))
             }
 
             // Check the function body statement, reconstructing it depending on `oinit`
-            oinit match {
-                case None => checkStmt(last)(using childCtx)
-                case Some(init) => checkStmt(Sequence(init, last))(using childCtx)
+            val bodyStmt = oinit match {
+                case None => last
+                case Some(init) => Sequence(init, last)
             }
 
-            // Check return type matches declared function type
-            last match {
-                case Return(expr, pos) => check(expr)(using childCtx)
-                case Exit(expr, pos) => check(expr)(using childCtx)
-                case If(_, thenStmt, elseStmt, pos) => 
-                    // Both branches must return and their types must be compatible
-                    def getLastStmt(stmt: Stmt): Option[(Stmt, Position)] = stmt match {
-                        case Sequence(_, last) => getLastStmt(last)
-                        case Block(inner) => getLastStmt(inner)
-                        case If(_, thenStmt, elseStmt, ifPos) =>
-                            // For nested if, both branches must return
-                            (getLastStmt(thenStmt), getLastStmt(elseStmt)) match {
-                                case (Some(_), Some(_)) => Some((stmt, ifPos))
-                                case _ => None
-                            }
-                        case Return(_, pos) => Some((stmt, pos))
-                        case Exit(_, pos) => Some((stmt, pos))
-                        case _ => None
-                    }
-                    
-                    def checkIfBranch(stmt: Stmt): Option[KnownType] = getLastStmt(stmt).flatMap {
-                        case (Return(expr, _), _) => check(expr)(using childCtx)
-                        case (Exit(expr, _), _) => check(expr)(using childCtx)
-                        case (If(_, thenS, elseS, _), p) => 
-                            (checkIfBranch(thenS), checkIfBranch(elseS)) match {
-                                case (Some(t1), Some(t2)) if KnownType.isCompatible(t1, t2) => Some(t1)
-                                case (Some(t1), Some(t2)) if KnownType.isCompatible(t2, t1) => Some(t2)
-                                case _ => ctx.error(SpecialMessage("Both branches of if statement must return compatible types"), p)
-                            }
-                        case _ => None
-                    }
+            // First check the function body to register all variables
+            checkStmt(bodyStmt)(using childCtx)
 
-                    (checkIfBranch(thenStmt), checkIfBranch(elseStmt)) match {
-                        case (Some(t1), Some(t2)) if KnownType.isCompatible(t1, t2) => Some(t1)
-                        case (Some(t1), Some(t2)) if KnownType.isCompatible(t2, t1) => Some(t2)
-                        case _ => ctx.error(SpecialMessage("Both branches of if statement must return or exit with compatible types"), pos)
+            // Then check all returns in the function body
+            def checkReturns(stmt: Stmt): Unit = stmt match {
+                case Return(expr, pos) =>
+                    check(expr)(using childCtx).foreach { rt =>
+                        if (!KnownType.isCompatible(rt, convertToSem(typex))) {
+                            ctx.error(TypeMismatch(convertToSem(typex), rt), pos)
+                        }
+                    }
+                case If(_, thenStmt, elseStmt, _) =>
+                    checkReturns(thenStmt)
+                    checkReturns(elseStmt)
+                case Block(stmt) => checkReturns(stmt)
+                case Sequence(first, second) =>
+                    checkReturns(first)
+                    checkReturns(second)
+                case _ => ()
+            }
+
+            checkReturns(bodyStmt)
+
+            // Finally check that the function ends with return or exit
+            last match {
+                case Return(_, _) | Exit(_, _) => ()
+                case If(_, thenStmt, elseStmt, pos) => 
+                    def hasReturn(stmt: Stmt): Boolean = stmt match {
+                        case Return(_, _) | Exit(_, _) => true
+                        case If(_, thenS, elseS, _) => hasReturn(thenS) && hasReturn(elseS)
+                        case Block(inner) => hasReturn(inner)
+                        case Sequence(_, last) => hasReturn(last)
+                        case _ => false
+                    }
+                    if (!hasReturn(thenStmt) || !hasReturn(elseStmt)) {
+                        ctx.error(SpecialMessage("All branches must end with return or exit"), pos)
                     }
                 case _ => ctx.error(SpecialMessage("Function body must end with a return or exit statement"), Position(0, 0))
-            } match {
-                case None => () // should be an error message from the ctx already?
-                case Some(t) =>
-                    if (!KnownType.isCompatible(convertToSem(typex), t)) {
-                        ctx.error(TypeMismatch(convertToSem(typex), t), Position(0, 0)) // TODO: fix the error message position
-                    }
             }
-
-
     }
 
 private def checkLValue(lvalue: LValue)(using ctx: TypeCheckerCtx): Option[KnownType] =
     lvalue match {
-        case IdentL(name, pos) => ctx.typeOfVar(name)
+        case IdentL(name, pos) => 
+            // For assignments, we need to check if the variable exists before allowing assignment
+            ctx.typeOfVar(name).orElse {
+                ctx.error(UndefinedVariable(name), pos)
+            }
         case ArrayElemL(array, indices, pos) => checkArrayAccess(array, indices, pos)
         case PairElem(fst, snd, pos) =>
             checkLValue(snd).flatMap { ty =>
