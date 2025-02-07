@@ -16,14 +16,13 @@ object KnownType {
     def Unknown: KnownType = UnknownType
     
     // Check if type t1 is compatible with type t2 (can be assigned to t2)
-    def isCompatible(t1: KnownType, t2: KnownType): Boolean = (t1, t2) match {
-        case (ArrayType(CharType), StringType) => true // char[] can be weakened to string
-        case (ArrayType(UnknownType), ArrayType(_)) => true // empty array is compatible with any array type
-        case (ArrayType(elem1), ArrayType(elem2)) => elem1 == elem2
+    def isCompatible(t1: KnownType, t2: KnownType, covariant: Boolean = true): Boolean = (t1, t2) match {
+        case (ArrayType(CharType), StringType) => covariant // char[] can be weakened to string
+        case (ArrayType(UnknownType), ArrayType(_)) => covariant // empty array is compatible with any array type
+        case (ArrayType(elem1), ArrayType(elem2)) => isCompatible(elem1, elem2, false)
         case (PairType(fst1, snd1), PairType(fst2, snd2)) => // Pair erasure rules
-            // Handle null pair cases first
-            (fst2 == UnknownType && snd2 == UnknownType) || // Any pair can be assigned to null pair type
-            (fst1 == UnknownType && snd1 == UnknownType) || // null pair can be assigned to any pair type
+            fst1 == UnknownType || snd1 == UnknownType ||
+            fst2 == UnknownType || snd2 == UnknownType ||
             // Regular pair compatibility check - must be compatible in both directions
             (isCompatible(fst1, fst2) && isCompatible(fst2, fst1) &&
              isCompatible(snd1, snd2) && isCompatible(snd2, snd1))
