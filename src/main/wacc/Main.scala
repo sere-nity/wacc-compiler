@@ -10,7 +10,7 @@ def main(args: Array[String]): Unit = {
         case Some(path) => {
             println("Parsing...")
             parser.parseFile(new File(path)) match {
-                case scala.util.Failure(exception) => println("yucky wucky file doesn't exist you silly billy"); sys.exit(1)
+                case scala.util.Failure(exception) => println(s"Error opening ${path} 😦👎 Try again with something that actually exists 😦❗"); sys.exit(1)
                 case scala.util.Success(value) => {
                     value match {
                         case Success(stmt: Stmt) =>
