@@ -1,7 +1,7 @@
 package wacc
 
 import parsley.{Parsley, Result}
-import lexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
+import lexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter, intL}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.Parsley.{some, many, pure}
 import parsley.combinator.{sepBy, sepBy1}
@@ -41,7 +41,6 @@ object parser {
             paramList,
             "is" ~> stmt.flatMap(failIfNotReturning) <~ "end"
         ))
-
     
     // def failIfNotReturning(stmt: Stmt): Parsley[(Option[Stmt], Stmt)] = stmt match {
     //     case Sequence(init, last) => failIfNotReturning(last).as((Some(init), last));
@@ -126,7 +125,7 @@ object parser {
         // )
         Ops(Prefix)(
             (Not from "!") 
-            | (Neg from "-") 
+            | (Neg from handleNegate) 
             | (Len from "len") 
             | (Ord from "ord") 
             | (Chr from "chr")
@@ -151,6 +150,9 @@ object parser {
             (Or from "||")
         )
     )
+    
+    private lazy val handleNegate = 
+        atomic("-" ~> notFollowedBy(intL))
 
     private lazy val atom: Parsley[Expr] = 
         IntLiter(intLiter)
