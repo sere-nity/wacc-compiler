@@ -1,7 +1,7 @@
 package wacc
 
 import parsley.{Parsley, Result}
-import WACClexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
+import WACClexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter, intL}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.Parsley.{some, many, pure}
 import parsley.combinator.{sepBy, sepBy1}
@@ -12,7 +12,6 @@ import parsley.errors.combinator.{fail, ErrorMethods}
 import parsley.Parsley.notFollowedBy
 import parsley.position.{pos}
 import java.io.File
-import WACClexer.lexer
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
