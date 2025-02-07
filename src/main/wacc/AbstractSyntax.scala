@@ -11,8 +11,8 @@ import parsley.character.string
 case class Program(funcs: List[Function], stmt: Stmt)
 object Program extends generic.ParserBridge2[List[Function], Stmt, Program]
 // Function
-case class Function(typex: SynType, name: String, params: List[Param], body: Stmt, returnS: Stmt) extends Stmt
-object Function extends generic.ParserBridge5[SynType, String, List[Param], Stmt, Stmt, Function]
+case class Function(typex: SynType, name: String, params: List[Param], body: Stmt) extends Stmt
+object Function extends generic.ParserBridge4[SynType, String, List[Param], Stmt, Function]
 // Param, Param list
 case class Param(typex: SynType, name: String)
 object Param extends generic.ParserBridge2[SynType, String, Param]

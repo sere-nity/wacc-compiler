@@ -39,16 +39,19 @@ object parser {
     lazy val func: Parsley[Stmt] = 
         val paramList = 
            ("(" ~> sepBy(param, ",") <~ ")")
-        .debug("ParamList")
         atomic(Function(
             typeExpr, 
             ident,
             paramList,
-            // AAAAAAAA HERES THE ERRORRR -> Needs to consume last statement first
-            ("is" ~> stmt).debug("amogus"),
-            (returnStmt <~ "end")
+            ("is" ~> stmt.flatMap(failIfNotReturning) <~ "end") // TODO small error message problem: if "is" is missing, the outputted error is "assignment operator"
         ))
-        .debug("Function")
+    
+    def failIfNotReturning(stmt: Stmt): Parsley[Stmt] = stmt match {
+        case Sequence(_, last) => failIfNotReturning(last).as(stmt);
+        case Return(_, _) | Exit(_, _) => pure(stmt);
+        case If(_, thenStmt, elseStmt, _) => (failIfNotReturning(thenStmt) ~> failIfNotReturning(elseStmt)).as(stmt);
+        case _ => fail("Bruh")
+    }
   
     lazy val param =
         // println("Entered param") 
@@ -85,7 +88,6 @@ object parser {
         (singleStmt <~> many(";" ~> singleStmt)).map { case (first, rest) =>
             rest.foldLeft(first)(Sequence.apply)
         }
-    
     lazy val returnStmt: Parsley[Stmt] =
         Return("return" ~> expr, pos.map {case (line, col) => Position(line, col)})
         | Exit("exit" ~> expr, pos.map {case (line, col) => Position(line, col)})
