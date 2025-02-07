@@ -1,17 +1,18 @@
 package wacc
 
 import parsley.{Parsley, Result}
-import lexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
+import WACClexer.{ident, fully, intLiter, boolLiter, charLiter, strLiter, pairLiter}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.Parsley.{some, many, pure}
 import parsley.combinator.{sepBy, sepBy1}
 import parsley.errors.ErrorBuilder
-import lexer.implicits.implicitSymbol
+import WACClexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
 import parsley.errors.combinator.{fail, ErrorMethods}
 import parsley.Parsley.notFollowedBy
 import parsley.position.{pos}
 import java.io.File
+import WACClexer.lexer
 
 object parser {
     implicit val eb: ErrorBuilder[WACCError] = new WACCErrorBuilder
@@ -78,7 +79,7 @@ object parser {
         If("if" ~> expr, "then" ~> stmt, "else" ~> stmt <~ "fi",
         pos.map {case (line, col) => Position(line, col)})
     lazy val whileStmt: Parsley[Stmt] = 
-        While("while" ~> expr, "do" ~> stmt <~ "done",
+        While("while" ~> expr, "do" ~> stmt <~ lexer.lexeme.symbol("done"),
         pos.map {case (line, col) => Position(line, col)})
     lazy val blockStmt: Parsley[Stmt] = 
         Block("begin" ~> stmt <~ "end")
@@ -102,60 +103,58 @@ object parser {
 
     // EXPRESSIONS
     lazy val expr: Parsley[Expr] = precedence(atom) (
-        // Ops(Prefix)(
-        //     (Not.fromWithPosition("!")) |
-        //     (Neg.fromWithPosition("-")) |
-        //     (Len.fromWithPosition("len")) |
-        //     (Ord.fromWithPosition("ord")) |
-        //     (Chr.fromWithPosition("chr"))
-        // ),
-        // Ops(InfixL)(
-        //     ((Mul.fromWithPosition("*")) | (Div.fromWithPosition("/")) | (Mod.fromWithPosition("%"))
-        //     <~ atom.explain("missing right operand"))
-        // ),
-        // Ops(InfixL)(
-        //     ((Add.fromWithPosition("+")) | (Sub.fromWithPosition("-"))
-        //     <~ atom.explain("missing right operand"))
-        // ),
-        // Ops(InfixN)(
-        //     (GT.fromWithPosition(">")) | (GTE.fromWithPosition(">=")) |
-        //     (LT.fromWithPosition("<")) | (LTE.fromWithPosition("<="))
-        // ),
-        // Ops(InfixN)(
-        //     (EQ.fromWithPosition("==")) | (NEQ.fromWithPosition("!="))
-        // ),
-        // Ops(InfixR)(
-        //     (And.fromWithPosition("&&"))
-        // ),
-        // Ops(InfixR)(
-        //     (Or.fromWithPosition("||"))
-        // )
         Ops(Prefix)(
-            (Not from "!") 
-            | (Neg from "-") 
-            | (Len from "len") 
-            | (Ord from "ord") 
-            | (Chr from "chr")
+            (Not.fromWithPosition("!")) |
+            (Neg.fromWithPosition("-")) |
+            (Len.fromWithPosition("len")) |
+            (Ord.fromWithPosition("ord")) |
+            (Chr.fromWithPosition("chr"))
         ),
         Ops(InfixL)(
-            (Mul from "*") | (Div from "/" ) | (Mod from "%")
+            ((Mul.fromWithPosition("*")) | (Div.fromWithPosition("/")) | (Mod.fromWithPosition("%")))
         ),
         Ops(InfixL)(
-            (Add from "+") | (Sub from "-")
+            ((Add.fromWithPosition("+")) | (Sub.fromWithPosition("-")))
         ),
         Ops(InfixN)(
-            (GT from ">") | (GTE from ">=") |
-            (LT from "<") | (LTE from "<=")
+            (GT.fromWithPosition(">")) | (GTE.fromWithPosition(">=")) |
+            (LT.fromWithPosition("<")) | (LTE.fromWithPosition("<="))
         ),
         Ops(InfixN)(
-            (EQ from "==") | (NEQ from "!=")
+            (EQ.fromWithPosition("==")) | (NEQ.fromWithPosition("!="))
         ),
         Ops(InfixR)(
-            (And from "&&" )
+            (And.fromWithPosition("&&"))
         ),
         Ops(InfixR)(
-            (Or from "||")
+            (Or.fromWithPosition("||"))
         )
+        // Ops(Prefix)(
+        //     (Not from "!") 
+        //     | (Neg from "-") 
+        //     | (Len from "len") 
+        //     | (Ord from "ord") 
+        //     | (Chr from "chr")
+        // ),
+        // Ops(InfixL)(
+        //     (Mul from "*") | (Div from "/" ) | (Mod from "%")
+        // ),
+        // Ops(InfixL)(
+        //     (Add from "+") | (Sub from "-")
+        // ),
+        // Ops(InfixN)(
+        //     (GT from ">") | (GTE from ">=") |
+        //     (LT from "<") | (LTE from "<=")
+        // ),
+        // Ops(InfixN)(
+        //     (EQ from "==") | (NEQ from "!=")
+        // ),
+        // Ops(InfixR)(
+        //     (And from "&&" )
+        // ),
+        // Ops(InfixR)(
+        //     (Or from "||")
+        // )
     )
 
     lazy val atom: Parsley[Expr] = 
