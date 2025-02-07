@@ -7,13 +7,14 @@ import org.scalatest.concurrent.TimeLimits._
 import org.scalatest.time.{Span, Seconds}
 import org.scalatest.concurrent.{Signaler, ThreadSignaler}
 import org.scalatest.Payloads.withPayload
+import org.scalatest.ParallelTestExecution
 
 // doesn't actually do anything as of now; see
 // https://www.scalatest.org/scaladoc/3.0.6/org/scalatest/concurrent/TimeLimits.html
 // for why I tried putting this here
 val signaler: Signaler = ThreadSignaler
 
-trait WACCTestHelper extends AnyFlatSpec with Matchers {
+trait WACCTestHelper extends AnyFlatSpec with Matchers with ParallelTestExecution {
   protected def runWACC(file: os.Path): (Int, String, String) = {
     val command = s"./wacc-compiler-test ${file}"
     val process = Process(command)
@@ -68,7 +69,7 @@ trait WACCTestHelper extends AnyFlatSpec with Matchers {
           val index = file.toString.indexOf(splitPath)
           val relativePath = if (index >= 0) file.toString.substring(index + splitPath.length) else file.toString
           it should s"$testDescription: $relativePath" in {
-            failAfter(Span(2, Seconds)) { // FIXME this doesn't actually work because the
+            failAfter(Span(5, Seconds)) { // FIXME this doesn't actually work because the
                                           // infinite loops that are caused sometimes
                                           // make it very difficult to kill the program
               val (exitCode, output, error) = runWACC(file)

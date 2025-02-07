@@ -19,10 +19,14 @@ object KnownType {
     def isCompatible(t1: KnownType, t2: KnownType): Boolean = (t1, t2) match {
         case (ArrayType(CharType), StringType) => true // char[] can be weakened to string
         case (ArrayType(UnknownType), ArrayType(_)) => true // empty array is compatible with any array type
+        case (ArrayType(elem1), ArrayType(elem2)) => elem1 == elem2
         case (PairType(fst1, snd1), PairType(fst2, snd2)) => // Pair erasure rules
-            (fst1 == UnknownType || fst2 == UnknownType) ||
-            (snd1 == UnknownType || snd2 == UnknownType) ||
-            (isCompatible(fst1, fst2) && isCompatible(snd1, snd2))
+            // Handle null pair cases first
+            (fst2 == UnknownType && snd2 == UnknownType) || // Any pair can be assigned to null pair type
+            (fst1 == UnknownType && snd1 == UnknownType) || // null pair can be assigned to any pair type
+            // Regular pair compatibility check - must be compatible in both directions
+            (isCompatible(fst1, fst2) && isCompatible(fst2, fst1) &&
+             isCompatible(snd1, snd2) && isCompatible(snd2, snd1))
         case (UnknownType, UnknownType) => false // Cannot assign between unknown types
         case (UnknownType, _) => true // Unknown type can be assigned to any type (for pair elements)
         case (_, UnknownType) => true // Any type can be assigned to unknown type (for pair elements)
@@ -135,9 +139,9 @@ def check(expr: Expr)(using ctx: TypeCheckerCtx): Option[KnownType] =
         case Len(e, pos) => 
             check(e) match {
                 case Some(ArrayType(_)) => Some(KnownType.Int)
-                case Some(actualType) => ctx.error(InvalidOperation(
-                    "Len", 
-                    List(actualType),
+                case _ => ctx.error(InvalidOperation(
+                    "len",
+                    List(UnknownType),
                     "len can only be used on arrays", None), pos)
             }
         case Ord(e, pos) => checkUnOp(e, KnownType.Char, KnownType.Int, pos)
@@ -415,6 +419,13 @@ def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
             checkStmt(first)
             checkStmt(second)
         case Function(typex, name, params, (oinit, last)) =>
+            // Check for duplicate parameter names
+            val paramNames = params.map(_.name)
+            if (paramNames.distinct.length != paramNames.length) {
+                ctx.error(SpecialMessage("Function parameters must have unique names"), Position(0, 0))
+                return
+            }
+
             // Retrieve all param types
             val semTypedParams = params.map(p => (convertToSem(p.typex), p.name))
 
@@ -432,16 +443,48 @@ def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
 
             // Check the function body statement, reconstructing it depending on `oinit`
             oinit match {
-                case None => checkStmt(last)(using childCtx);
+                case None => checkStmt(last)(using childCtx)
                 case Some(init) => checkStmt(Sequence(init, last))(using childCtx)
             }
 
             // Check return type matches declared function type
             last match {
-                case Return(expr, pos) => check(expr)(using childCtx);
-                case Exit(expr, pos) => check(expr)(using childCtx);
-                case _: If => ??? // XXX handle finding the return value of an if statement!
-                case _ => ctx.error(SpecialMessage("This message should not appear; if it does, then the syntax parsing has gone wrong!"), Position(0, 0))
+                case Return(expr, pos) => check(expr)(using childCtx)
+                case Exit(expr, pos) => check(expr)(using childCtx)
+                case If(_, thenStmt, elseStmt, pos) => 
+                    // Both branches must return and their types must be compatible
+                    def getLastStmt(stmt: Stmt): Option[(Stmt, Position)] = stmt match {
+                        case Sequence(_, last) => getLastStmt(last)
+                        case Block(inner) => getLastStmt(inner)
+                        case If(_, thenStmt, elseStmt, ifPos) =>
+                            // For nested if, both branches must return
+                            (getLastStmt(thenStmt), getLastStmt(elseStmt)) match {
+                                case (Some(_), Some(_)) => Some((stmt, ifPos))
+                                case _ => None
+                            }
+                        case Return(_, pos) => Some((stmt, pos))
+                        case Exit(_, pos) => Some((stmt, pos))
+                        case _ => None
+                    }
+                    
+                    def checkIfBranch(stmt: Stmt): Option[KnownType] = getLastStmt(stmt).flatMap {
+                        case (Return(expr, _), _) => check(expr)(using childCtx)
+                        case (Exit(expr, _), _) => check(expr)(using childCtx)
+                        case (If(_, thenS, elseS, _), p) => 
+                            (checkIfBranch(thenS), checkIfBranch(elseS)) match {
+                                case (Some(t1), Some(t2)) if KnownType.isCompatible(t1, t2) => Some(t1)
+                                case (Some(t1), Some(t2)) if KnownType.isCompatible(t2, t1) => Some(t2)
+                                case _ => ctx.error(SpecialMessage("Both branches of if statement must return compatible types"), p)
+                            }
+                        case _ => None
+                    }
+
+                    (checkIfBranch(thenStmt), checkIfBranch(elseStmt)) match {
+                        case (Some(t1), Some(t2)) if KnownType.isCompatible(t1, t2) => Some(t1)
+                        case (Some(t1), Some(t2)) if KnownType.isCompatible(t2, t1) => Some(t2)
+                        case _ => ctx.error(SpecialMessage("Both branches of if statement must return or exit with compatible types"), pos)
+                    }
+                case _ => ctx.error(SpecialMessage("Function body must end with a return or exit statement"), Position(0, 0))
             } match {
                 case None => () // should be an error message from the ctx already?
                 case Some(t) =>

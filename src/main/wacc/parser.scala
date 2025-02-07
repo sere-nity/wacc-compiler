@@ -9,11 +9,8 @@ import parsley.errors.ErrorBuilder
 import lexer.implicits.implicitSymbol
 import parsley.Parsley.atomic
 import parsley.errors.combinator.{fail, ErrorMethods}
-// import parsley.debug.DebugCombinators
-// import parsley.character.{satisfy, string}
 import parsley.Parsley.notFollowedBy
 import parsley.position.{pos}
-import parsley.debug.*
 import java.io.File
 
 object parser {
@@ -34,16 +31,15 @@ object parser {
           <~ "end".explain("Program must end with 'end'")).map { 
             case (fs, s) => fs.foldRight(s)(Sequence.apply) 
         }
-        // .debug("Program")
 
     lazy val func: Parsley[Stmt] = 
-        val paramList = 
-           ("(" ~> sepBy(param, ",") <~ ")")
+        val param = Param(typeExpr, ident)
+        val paramList = "(" ~> sepBy(param, ",") <~ ")"
         atomic(Function(
             typeExpr, 
             ident,
             paramList,
-            ("is" ~> stmt.flatMap(failIfNotReturning) <~ "end") // TODO small error message problem: if "is" is missing, the outputted error is "assignment operator"
+            "is" ~> stmt.flatMap(failIfNotReturning) <~ "end"
         ))
     
     def failIfNotReturning(stmt: Stmt): Parsley[(Option[Stmt], Stmt)] = stmt match {
@@ -52,12 +48,6 @@ object parser {
         case If(_, thenStmt, elseStmt, _) => (failIfNotReturning(thenStmt) ~> failIfNotReturning(elseStmt)).as((None, stmt));
         case _ => fail("Bruh")
     }
-  
-    lazy val param =
-        // println("Entered param") 
-        Param(typeExpr, ident)
-
-
 
     lazy val basicStmt: Parsley[Stmt] =
         "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
@@ -154,13 +144,13 @@ object parser {
     )
 
     lazy val atom: Parsley[Expr] = 
-        IntLiter(intLiter) 
-        | BoolLiter(boolLiter) 
-        | CharLiter(charLiter) 
-        | StrLiter(strLiter) 
-        | PairLiter(pairLiter) 
+        IntLiter(intLiter)
+        | BoolLiter(boolLiter)
+        | CharLiter(charLiter)
+        | StrLiter(strLiter)
+        | PairLiter(pairLiter)
         | arrayElem
-        | Ident(ident <~ notFollowedBy("(").explain("Function calls are not allowed in expressions"), 
+        | Ident(ident <~ notFollowedBy("(").explain("Function calls are not allowed in expressions"),
            pos.map {case (line, col) => Position(line, col)})
         | ("*" <|> "/" <|> "%" <|> "+" <|> "-") ~> fail("Binary operator missing left operand")
         | "(" ~> expr <~ ")"
