@@ -22,17 +22,17 @@ object parser {
 
     lazy val parser = fully(program)
 
-    // TODO - this explanation message is too generic
+    // TODO: this explanation message is too generic
     // it uses this explanation everytime the entire program
     // fails to parse - we need to make it more specific
-    lazy val program: Parsley[Stmt] =
+    private lazy val program: Parsley[Stmt] =
         ("begin".explain("Program must start with begin") 
           ~> many(func) <~> stmt
           <~ "end".explain("Program must end with 'end'")).map { 
             case (fs, s) => fs.foldRight(s)(Sequence.apply) 
         }
 
-    lazy val func: Parsley[Stmt] = 
+    private lazy val func: Parsley[Stmt] = 
         val param = Param(typeExpr, ident)
         val paramList = "(" ~> sepBy(param, ",") <~ ")"
         atomic(Function(
@@ -49,7 +49,7 @@ object parser {
     //     case If(_, thenStmt, elseStmt, _) => (failIfNotReturning(thenStmt) ~> failIfNotReturning(elseStmt)).as((None, stmt));
     //     case _ => fail("Bruh")
     // }
-    def failIfNotReturning(stmt: Stmt): Parsley[(Option[Stmt], Stmt)] = stmt match {
+    private def failIfNotReturning(stmt: Stmt): Parsley[(Option[Stmt], Stmt)] = stmt match {
         case Sequence(init, last) =>
             failIfNotReturning(last).as((Some(init), last))
         case Block(subStmt) =>
@@ -61,10 +61,10 @@ object parser {
             (failIfNotReturning(thenStmt) ~> failIfNotReturning(elseStmt))
             .as((None, stmt))
         case _ =>
-            fail("Bruh") 
+            fail("Did not return from function")
         }
 
-    lazy val basicStmt: Parsley[Stmt] =
+    private lazy val basicStmt: Parsley[Stmt] =
         "skip".map(_ => Skip()) // Want to remove those brackets, jamie showed how to somewhere iirc - Tanish                quack quack you found a secret ducc :0 Congrats!
         | atomic(Create(typeExpr, ident <~ "=", rvalue, pos.map {case (line, col) => Position(line, col)}))
         | Assign(lvalue <~ "=", rvalue, pos.map {case (line, col) => Position(line, col)})
@@ -74,34 +74,28 @@ object parser {
         | Exit("exit" ~> expr, pos.map {case (line, col) => Position(line, col)}) 
         | Print("print" ~> expr)
         | Println("println" ~> expr)
-    lazy val ifStmt: Parsley[Stmt] = 
+    private lazy val ifStmt: Parsley[Stmt] = 
         If("if" ~> expr, "then" ~> stmt, "else" ~> stmt <~ "fi",
         pos.map {case (line, col) => Position(line, col)})
-    lazy val whileStmt: Parsley[Stmt] = 
+    private lazy val whileStmt: Parsley[Stmt] = 
         While("while" ~> expr, "do" ~> stmt <~ "done",
         pos.map {case (line, col) => Position(line, col)})
-    lazy val blockStmt: Parsley[Stmt] = 
+    private lazy val blockStmt: Parsley[Stmt] = 
         Block("begin" ~> stmt <~ "end")
     // A single statement without sequences
-    lazy val singleStmt: Parsley[Stmt] =
+    private lazy val singleStmt: Parsley[Stmt] =
         basicStmt 
         | ifStmt 
         | whileStmt 
         | blockStmt
     // Handle sequences by parsing multiple statements separated by semicolons
-    lazy val stmt: Parsley[Stmt] = 
+    private lazy val stmt: Parsley[Stmt] = 
         (singleStmt <~> many(";" ~> singleStmt)).map { case (first, rest) =>
             rest.foldLeft(first)(Sequence.apply)
         }
-    lazy val returnStmt: Parsley[Stmt] =
-        Return("return" ~> expr, pos.map {case (line, col) => Position(line, col)})
-        | Exit("exit" ~> expr, pos.map {case (line, col) => Position(line, col)})
-        | If("if" ~> expr, "then" ~> returnStmt, "else" ~> returnStmt <~ "fi",
-        pos.map {case (line, col) => Position(line, col)})
-    
 
     // EXPRESSIONS
-    lazy val expr: Parsley[Expr] = precedence(atom) (
+    private lazy val expr: Parsley[Expr] = precedence(atom) (
         // Ops(Prefix)(
         //     (Not.fromWithPosition("!")) |
         //     (Neg.fromWithPosition("-")) |
@@ -158,7 +152,7 @@ object parser {
         )
     )
 
-    lazy val atom: Parsley[Expr] = 
+    private lazy val atom: Parsley[Expr] = 
         IntLiter(intLiter)
         | BoolLiter(boolLiter)
         | CharLiter(charLiter)
@@ -167,46 +161,40 @@ object parser {
         | arrayElem
         | Ident(ident <~ notFollowedBy("(").explain("Function calls are not allowed in expressions"),
            pos.map {case (line, col) => Position(line, col)})
-        | ("*" <|> "/" <|> "%" <|> "+" <|> "-") ~> fail("Binary operator missing left operand")
+        | ("*" | "/" | "%" | "+" | "-") ~> fail("Binary operator missing left operand")
         | "(" ~> expr <~ ")"
 
-    lazy val arrayElem: Parsley[ArrayElem] = 
+    private lazy val arrayElem: Parsley[ArrayElem] = 
         atomic(ArrayElem(ident, some("[" ~> expr <~ "]"), pos.map {case (line, col) => Position(line, col)}))
 
     // TYPES
-    lazy val typeExpr: Parsley[SynType] = 
+    private lazy val typeExpr: Parsley[SynType] = 
         (arrayType 
         | baseType 
         | pairType ).explain("Type must be 'int', 'bool', 'char', 'string', 'pair', or an array of one of these types")
-    lazy val baseType: Parsley[SynType] =
-      "int".as(SynInt)
-    |  "bool".as(SynBool)
-    |  "char".as(SynChar)
-    |  "string".as(SynString)
+    private lazy val baseType: Parsley[SynType] =
+        "int".as(SynInt)
+        |  "bool".as(SynBool)
+        |  "char".as(SynChar)
+        |  "string".as(SynString)
 
-    lazy val arrayType: Parsley[SynType] =
-        // atomic(
-            chain.postfix(baseType | pairType)(("[" <~ "]").as(SynArray(_)))
-        // )
-    lazy val pairElemType: Parsley[SynType] = 
+    private lazy val arrayType: Parsley[SynType] = chain.postfix(baseType | pairType)(("[" <~ "]").as(SynArray(_)))
+    private lazy val pairElemType: Parsley[SynType] = 
         "pair".as(SynPair(SynPairToken, SynPairToken))
         | arrayType 
         | baseType 
 
-    lazy val pairType: Parsley[SynType] = 
-        // atomic(
-            SynPair(
-                ("pair" ~> "(" ~> pairElemType), // First type parser
-                ("," ~> pairElemType <~ ")")     // Second type parser
-            )
-        // )
+    private lazy val pairType: Parsley[SynType] = SynPair(
+        ("pair" ~> "(" ~> pairElemType), // First type parser
+        ("," ~> pairElemType <~ ")")     // Second type parser
+    )
     
     // STATEMENTS
-    lazy val lvalue: Parsley[LValue] = 
+    private lazy val lvalue: Parsley[LValue] = 
         atomic(ArrayElemL(ident, some("[" ~> expr <~ "]"), pos.map {case (line, col) => Position(line, col)}))| 
         IdentL(
             ident.flatMap(id => 
-            notFollowedBy("(").map(_ => id) <|> 
+            notFollowedBy("(").map(_ => id) |
                 fail(s"Invalid function call '$id': function declarations require separate return type and function name")
              ), pos.map {case (line, col) => Position(line, col)})
         | 
@@ -214,7 +202,7 @@ object parser {
             PairElem(fst, snd, Position(line, col))
     }
     
-    lazy val rvalue: Parsley[RValue] = 
+    private lazy val rvalue: Parsley[RValue] = 
         ("call" ~> ident <~> "(" ~> (argList | pure(Nil)) <~ ")" <~> pos).map { 
                 case ((f, args), (line, col)) => CallR(f, args, Position(line, col))
             }|
@@ -225,13 +213,11 @@ object parser {
         | (pairElem <~> pos).map { case ((fst, snd), (line, col)) => 
             PairElem(fst, snd, Position(line, col))}
         
-    lazy val argList: Parsley[List[Expr]] = 
-        sepBy1(expr, ",")           // SepBy1 i think??? - Tanish
+    private lazy val argList: Parsley[List[Expr]] = sepBy1(expr, ",")
     
-    lazy val pairElem: Parsley[(String, LValue)] = 
+    private lazy val pairElem: Parsley[(String, LValue)] = 
         ("fst" ~> lvalue).map("fst" -> _) 
         | ("snd" ~> lvalue).map("snd" -> _)
 
-    lazy val arrayLiter: Parsley[List[Expr]] = 
-        "[" ~> sepBy(expr, ",") <~ "]"
+    private lazy val arrayLiter: Parsley[List[Expr]] = "[" ~> sepBy(expr, ",") <~ "]"
 }

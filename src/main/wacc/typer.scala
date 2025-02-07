@@ -292,7 +292,7 @@ private def checkUnOp(e: Expr, expectedTy: KnownType, resultTy: KnownType, pos: 
     }
 }
 
-def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
+private def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
     stmt match {
         case Skip() => ()
 
@@ -489,7 +489,7 @@ def checkStmt(stmt: Stmt)(using ctx: TypeCheckerCtx): Unit =
                 case None => () // should be an error message from the ctx already?
                 case Some(t) =>
                     if (!KnownType.isCompatible(convertToSem(typex), t)) {
-                        ctx.error(TypeMismatch(convertToSem(typex), t), Position(0, 0)) // TODO fix the error message position
+                        ctx.error(TypeMismatch(convertToSem(typex), t), Position(0, 0)) // TODO: fix the error message position
                     }
             }
 

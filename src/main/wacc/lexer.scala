@@ -27,7 +27,7 @@ object lexer {
         symbolDesc = SymbolDesc.plain.copy(
             hardKeywords = Set(
                 "true", "false", "null",
-                "len", "ord", "chr", // TODO: should these unary operators be hard keywords?
+                "len", "ord", "chr",
                 "int", "bool", "char", "string", "pair",
                 "begin", "end", "is",
                 "skip", "read", "free", "return", "exit", "print", "println",
@@ -80,7 +80,7 @@ object lexer {
             )
         }
 
-        // override number labels TODO
+        // TODO: override number labels 
         def pos(line: Int, col: Int) = 
             s"at line $line, column $col"
     }

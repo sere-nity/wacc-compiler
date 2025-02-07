@@ -8,7 +8,6 @@ import parsley.errors.tokenextractors.*
 // we use SingleChar here as the token extractor as this is the ErrorBuilder's
 // default functionality. (No need to override unexpectedToken)
 class WACCErrorBuilder extends ErrorBuilder[WACCError] with SingleChar {
-
     // TYPE ALIASES
     type Position = wacc.Position
     type Source = String // Source is the file name i.e. "in.wacc"
