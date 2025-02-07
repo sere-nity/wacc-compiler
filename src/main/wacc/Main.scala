@@ -23,7 +23,7 @@ def main(args: Array[String]): Unit = {
                                     typeInfo = TypeInfo(),
                                     errs = mutable.ListBuffer.empty[DetailedSemanticError]
                                 )
-                                println(s"$renamedAst\n") // XXX DELETE ME ONCE DONE
+                                // println(s"$renamedAst\n") // XXX DELETE ME ONCE DONE
                                 ctx.registerAllFunctions(renamedAst.stmt)
                                 // invoke type checking 
                                 checkStmt(renamedAst.stmt)(using ctx)
