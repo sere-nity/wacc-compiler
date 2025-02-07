@@ -64,5 +64,3 @@ case class SemanticError(
     position: Position
 ) extends WACCError {
 }
-
-

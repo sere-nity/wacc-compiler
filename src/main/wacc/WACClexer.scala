@@ -27,7 +27,7 @@ object WACClexer {
         symbolDesc = SymbolDesc.plain.copy(
             hardKeywords = Set(
                 "true", "false", "null",
-                "len", "ord", "chr", // TODO: should these unary operators be hard keywords?
+                "len", "ord", "chr",
                 "int", "bool", "char", "string", "pair",
                 "begin", "end", "is",
                 "skip", "read", "free", "return", "exit", "print", "println",
@@ -82,7 +82,7 @@ object WACClexer {
             )
         }
 
-        // override number labels TODO
+        // TODO: override number labels 
         def pos(line: Int, col: Int) = 
             s"at line $line, column $col"
     }
@@ -96,6 +96,7 @@ object WACClexer {
 
     // LEXICAL STRUCTURE
     val intLiter = lexer.lexeme.integer.decimal32
+    val intL = lexer.lexeme.integer.decimal
     val boolLiter: Parsley[Boolean] = lexer.lexeme(
         atomic("true" | "false").map {
             case "true" => true
