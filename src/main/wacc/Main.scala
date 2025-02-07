@@ -8,10 +8,9 @@ def main(args: Array[String]): Unit = {
     args.headOption match {
         // Note the return value of Parser.parse is an Either[WACCError, Stmt]
         case Some(path) => {
-            // use os lib
             println("Parsing...")
             parser.parseFile(new File(path)) match {
-                case scala.util.Failure(exception) => throw exception;
+                case scala.util.Failure(exception) => println("yucky wucky file doesn't exist you silly billy"); sys.exit(1)
                 case scala.util.Success(value) => {
                     value match {
                         case Success(stmt: Stmt) =>
