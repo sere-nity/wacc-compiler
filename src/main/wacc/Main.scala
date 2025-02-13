@@ -23,7 +23,8 @@ def main(args: Array[String]): Unit = {
             val fileName = new File(path).getName
             // Create output file in root directory
             val outputFile = fileName.replaceAll("\\.wacc$", ".s")
-            val assembly = CodeGenerator.generate(renamedAst)
+            val instructions = CodeGenerator.generate(renamedAst)
+            val assembly = InstructionFormatter.format(instructions)
             new PrintWriter(outputFile) { write(assembly); close() }
         }
     }
