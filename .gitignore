@@ -10,3 +10,4 @@ wacc-compiler-test
 .gitlab-ci-local
 coursier-cache/
 scala-cli-cache/
+*.s 
