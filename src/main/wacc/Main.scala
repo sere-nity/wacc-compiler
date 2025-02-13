@@ -5,6 +5,11 @@ import scala.collection.mutable
 import java.io.File
 
 def main(args: Array[String]): Unit = {
+    val SEMANTIC_ERROR = 200
+    val SYNTAX_ERROR = 100
+    val SUCCESS_CODE = 0
+    val UNKNOWN_ERROR = 1
+
     args.headOption match {
         // Note the return value of Parser.parse is an Either[WACCError, Stmt]
         case Some(path) => {
@@ -31,10 +36,10 @@ def main(args: Array[String]): Unit = {
                             }) match {
                                 case Right(_) =>
                                     println("Successfully compiled!")
-                                    sys.exit(0)
+                                    sys.exit(SUCCESS_CODE)
                                 case Left(err: WACCError) =>
                                     println(s"\n${Console.RED}Semantic error: ${Console.RESET}${err.message}")
-                                    sys.exit(200)
+                                    sys.exit(SEMANTIC_ERROR)
                             }
                         case Failure(err: WACCError) =>
                             println()
@@ -42,17 +47,14 @@ def main(args: Array[String]): Unit = {
                             err match {
                                 case SyntaxError(msg, _, _, _) =>
                                     println(msg) 
-                                    sys.exit(100)
+                                    sys.exit(SYNTAX_ERROR)
                                 case SpecialSyntaxError(msg, _) =>
                                     println(msg)
-                                    sys.exit(100)
+                                    sys.exit(SYNTAX_ERROR)
                                 // We should not be throwing Semantic errors from the error builder
                                 case _ =>
                                     println("Unknown error")
-                                    sys.exit(1)
-                                // case RuntimeError(msg, _) =>
-                                //     println(msg)
-                                //     sys.exit(0)
+                                    sys.exit(UNKNOWN_ERROR)
                             }
                     }
                 }
@@ -60,6 +62,6 @@ def main(args: Array[String]): Unit = {
         }
         case None =>
             println("please enter an expression")
-            sys.exit(1)
+            sys.exit(UNKNOWN_ERROR)
     }
 }
