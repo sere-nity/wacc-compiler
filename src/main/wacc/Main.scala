@@ -19,7 +19,10 @@ def main(args: Array[String]): Unit = {
             renamedAst <- Renamer.rename(ast)
             _ <- typeCheck(renamedAst)
         } yield {
-            val outputFile = path.replaceAll("\\.wacc$", ".s")
+            // Extract just the filename from the full path
+            val fileName = new File(path).getName
+            // Create output file in root directory
+            val outputFile = fileName.replaceAll("\\.wacc$", ".s")
             val assembly = CodeGenerator.generate(renamedAst)
             new PrintWriter(outputFile) { write(assembly); close() }
         }
