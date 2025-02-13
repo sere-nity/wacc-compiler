@@ -98,6 +98,7 @@ final case class TypeCheckerCtx(
                 }
                 case _ => ()
             }
+            case Exit(_, _) => // do nothing
             case _ => println("... this really shouldn't happen.")
         }
     }

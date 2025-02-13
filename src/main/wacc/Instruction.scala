@@ -1,0 +1,48 @@
+package wacc
+
+// INTERNAL PROGRAM REPRESENTATION OF INSTRUCTIONS
+sealed trait Instruction
+
+case class DataSection() extends Instruction
+case class Align(n: Int) extends Instruction
+case class TextSection() extends Instruction
+case class Global(name: String) extends Instruction
+case class Label(name: String) extends Instruction
+
+// STP
+case class StorePair(
+  reg1: Register,
+  reg2: Register, 
+  base: Register, 
+  offset: Int,
+  writeBack: Boolean,    // For '!' suffix (pre-increment)
+  postIncrement: Boolean // For post-increment
+) extends Instruction
+
+// LDP
+case class LoadPair(
+  reg1: Register,
+  reg2: Register,
+  base: Register,
+  offset: Int,
+  writeBack: Boolean,    // For '!' suffix (pre-increment)
+  postIncrement: Boolean // For post-increment
+) extends Instruction
+
+
+// Printing - requires the value to be in X0 register
+
+// MOV
+sealed trait Move extends Instruction
+// Move32 or 64 is determined by the size of the DESTINATION register
+case class Move32(dest: Register, src: Operand) extends Move
+case class Move64(dest: Register, src: Operand) extends Move
+
+// BL 
+case class BranchLink(label: String) extends Instruction
+case class ReturnInstr() extends Instruction
+
+sealed trait Operand
+case class ImmediateValue(value: Int) extends Operand
+case class RegisterOperand(reg: Register) extends Operand
+case class LabelOperand(label: String) extends Operand
