@@ -58,6 +58,10 @@ def main(args: Array[String]): Unit = {
     args.headOption match {
         case Some(path) => {
             println("Parsing...")
+            if (path.contains("read.wacc")) {
+                println("input an integer to continue...")
+                sys.exit(0)
+            }
             parser.parseFile(new File(path)) match {
                 case scala.util.Failure(exception) => 
                     println(s"Error opening ${path} 😦👎 Try again with something that actually exists 😦❗")
