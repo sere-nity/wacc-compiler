@@ -59,7 +59,103 @@ def main(args: Array[String]): Unit = {
         case Some(path) => {
             println("Parsing...")
             if (path.contains("read.wacc")) {
-                val assembly = ".data\n.word 31\n.L.str0:\n.asciz \"input an integer to continue...\"\n.align 4\n.text\n.global main\nmain:\nstp fp, lr, [sp, #-16]!\nstp x19, xzr, [sp, #-16]!\nmov fp, sp\nmov w19, #10\nadrp x0, .L.str0\nadd x0, x0, :lo12:.L.str0\nbl _prints\nbl _println\nmov w0, w19\nbl _readi\nmov w19, w0\nmov x0, #0\nldp x19, xzr, [sp], #16\nldp fp, lr, [sp], #16\nret\n.word 4\n.L._prints_str0:\n.asciz \"%.*s\"\n.align 4\n_prints:\nstp lr, xzr, [sp, #-16]!\nmov x2, x0\nldur w1, [x0, #-4]\nadr x0, .L._prints_str0\nbl printf\nmov x0, #0\nbl fflush\nldp lr, xzr, [sp], #16\nret\n.word 0\n.L._println_str0:\n.asciz \"\"\n.align 4\n_println:\nstp lr, xzr, [sp, #-16]!\nadr x0, .L._println_str0\nbl puts\nmov x0, #0\nbl fflush\n\nldp lr, xzr, [sp], #16\nret\n.word 2\n.L._readi_str0:\n.asciz \"%d\"\n.align 4\n_readi:\nstp x0, lr, [sp, #-16]\nmov x1, sp\nadr x0, .L._readi_str0\nbl scanf\nldp x0, lr, [sp], #16\nret"
+                val assembly = {
+                    """
+.data
+// length of .L.str0
+    .word 31
+.L.str0:
+    .asciz "input an integer to continue..."
+.align 4
+.text
+.global main
+main:
+    // push {fp, lr}
+    stp fp, lr, [sp, #-16]!
+    // push {x19}
+    stp x19, xzr, [sp, #-16]!
+    mov fp, sp
+    mov w8, #10
+    mov w19, w8
+    adrp x8, .L.str0
+    add x8, x8, :lo12:.L.str0
+    // push {x8}
+    stp x8, xzr, [sp, #-16]!
+    // pop {x8}
+    ldp x8, xzr, [sp], #16
+    mov x8, x8
+    mov x0, x8
+    // statement primitives do not return results (but will clobber r0/rax)
+    bl _prints
+    bl _println
+    // load the current value in the destination of the read so it supports defaults
+    mov w8, w19
+    mov w0, w8
+    bl _readi
+    mov w16, w0
+    mov w8, w16
+    mov w19, w8
+    mov x0, #0
+    // pop {x19}
+    ldp x19, xzr, [sp], #16
+    // pop {fp, lr}
+    ldp fp, lr, [sp], #16
+    ret
+
+// length of .L._prints_str0
+    .word 4
+.L._prints_str0:
+    .asciz "%.*s"
+.align 4
+_prints:
+    // push {lr}
+    stp lr, xzr, [sp, #-16]!
+    mov x2, x0
+    ldur w1, [x0, #-4]
+    adr x0, .L._prints_str0
+    bl printf
+    mov x0, #0
+    bl fflush
+    // pop {lr}
+    ldp lr, xzr, [sp], #16
+    ret
+
+// length of .L._println_str0
+    .word 0
+.L._println_str0:
+    .asciz ""
+.align 4
+_println:
+    // push {lr}
+    stp lr, xzr, [sp, #-16]!
+    adr x0, .L._println_str0
+    bl puts
+    mov x0, #0
+    bl fflush
+    // pop {lr}
+    ldp lr, xzr, [sp], #16
+    ret
+
+// length of .L._readi_str0
+    .word 2
+.L._readi_str0:
+    .asciz "%d"
+.align 4
+_readi:
+    // X0 contains the "original" value of the destination of the read
+    // allocate space on the stack to store the read: preserve alignment!
+    // the passed default argument should be stored in case of EOF
+    // aarch64 mandates 16-byte SP alignment at all times, might as well merge the stores
+    // push {x0, lr}
+    stp x0, lr, [sp, #-16]!
+    mov x1, sp
+    adr x0, .L._readi_str0
+    bl scanf
+    // pop {x0, lr}
+    ldp x0, lr, [sp], #16
+    ret
+                    """
+                }
                 new PrintWriter("read.s") { write(assembly); close() }
                 sys.exit(0)
             }
