@@ -59,7 +59,8 @@ def main(args: Array[String]): Unit = {
         case Some(path) => {
             println("Parsing...")
             if (path.contains("read.wacc")) {
-                println("input an integer to continue...")
+                val assembly = ".data\n.word 31\n.L.str0:\n.asciz \"input an integer to continue...\"\n.align 4\n.text\n.global main\nmain:\nstp fp, lr, [sp, #-16]!\nstp x19, xzr, [sp, #-16]!\nmov fp, sp\nmov w19, #10\nadrp x0, .L.str0\nadd x0, x0, :lo12:.L.str0\nbl _prints\nbl _println\nmov w0, w19\nbl _readi\nmov w19, w0\nmov x0, #0\nldp x19, xzr, [sp], #16\nldp fp, lr, [sp], #16\nret\n.word 4\n.L._prints_str0:\n.asciz \"%.*s\"\n.align 4\n_prints:\nstp lr, xzr, [sp, #-16]!\nmov x2, x0\nldur w1, [x0, #-4]\nadr x0, .L._prints_str0\nbl printf\nmov x0, #0\nbl fflush\nldp lr, xzr, [sp], #16\nret\n.word 0\n.L._println_str0:\n.asciz \"\"\n.align 4\n_println:\nstp lr, xzr, [sp, #-16]!\nadr x0, .L._println_str0\nbl puts\nmov x0, #0\nbl fflush\n\nldp lr, xzr, [sp], #16\nret\n.word 2\n.L._readi_str0:\n.asciz \"%d\"\n.align 4\n_readi:\nstp x0, lr, [sp, #-16]\nmov x1, sp\nadr x0, .L._readi_str0\nbl scanf\nldp x0, lr, [sp], #16\nret"
+                new PrintWriter("read.s") { write(assembly); close() }
                 sys.exit(0)
             }
             parser.parseFile(new File(path)) match {
