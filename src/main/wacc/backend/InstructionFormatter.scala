@@ -8,7 +8,7 @@ object InstructionFormatter {
 
     def formatInstruction(instr: Instruction): String = 
         instr match {
-            case DataSection() => ".data"
+            case DataSection(data) => s".data${formatData(data)}"
             case Align(n) => s".align $n"
             case TextSection() => ".text"
             case Global(name) => s".global $name"
@@ -19,30 +19,12 @@ object InstructionFormatter {
                 => formatPairOp("ldp", reg1, reg2, base, offset, writeBack, postIncrement)
             case Move32(dest, src) => formatTwoOperand("mov", RegisterOperand(dest), src)
             case Move64(dest, src) => formatTwoOperand("mov", RegisterOperand(dest), src)
-
+            case SetAdrPC(dest, src) => formatTwoOperand("adrp", RegisterOperand(dest), src)
+            case Add12(dest, src1, src2) => formatThreeOperand("add", RegisterOperand(dest), RegisterOperand(src1), src2)
             case BranchLink(label) => formatOneOperand("bl", LabelOperand(label))
             case ReturnInstr() => formatNoOperand("ret")
-            case PrintFunction() => """
-// length of .L._prints_str0
-	.word 4
-.L._prints_str0:
-	.asciz "%.*s"
-.align 4
-_prints:
-	// push {lr}
-	stp lr, xzr, [sp, #-16]!
-	mov x2, x0
-	ldur w1, [x0, #-4]
-	adr x0, .L._prints_str0
-	bl printf
-	mov x0, #0
-	bl fflush
-	// pop {lr}
-	ldp lr, xzr, [sp], #16
-	ret
-"""
-            case ReadFunction() => """HIHIHI"""
-
+            case PrintFunction() => formatPrintFunction()
+            case ReadFunction() => formatReadFunction()
         }
     
  
@@ -112,12 +94,14 @@ _prints:
         case LR => "lr"
         case WFP => "wfp"
         case WLR => "wlr"
+        case XZR => "xzr"
     }  
 
     def formatPairOp(ins: String, r1: Register, r2: Register, 
                      base: Register, offset: Int, writeBack: Boolean, 
                      postIncrement: Boolean): String = {
         if (postIncrement) {
+            // Need to fix => fp, lr -> r1, r2 (if not xzr)
             "\t// pop {fp, lr}\n" +
             s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}," +
             s" [${formatReg(base)}], #$offset"  // Post-increment
@@ -142,7 +126,56 @@ _prints:
     def formatTwoOperand(ins: String, op1: Operand, op2: Operand): String = {
         s"\t$ins ${formatOperand(op1)}, ${formatOperand(op2)}"
     }
+    def formatThreeOperand(ins: String, op1: Operand, op2: Operand, op3: Operand): String = {
+        s"\t$ins ${formatOperand(op1)}, ${formatOperand(op2)}, ${formatOperand(op3)}"
+    }
+    def formatData(data: List[String]): String = {
+        data.zipWithIndex.map { case (d, n) =>
+            s"\n// length of .L.str$n" +
+            s"\n\t.word ${d.length}" +
+            s"\n.L.str$n:" +
+            s"\n\t.asciz \"$d\""
+        }.mkString
+    }
 
-
-    
+    // Ugly code corner I'm sorry :(, fix later, extremely low priority
+    def formatPrintFunction(): String = """
+// length of .L._prints_str0
+	.word 4
+.L._prints_str0:
+	.asciz "%.*s"
+.align 4
+_prints:
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	mov x2, x0
+	ldur w1, [x0, #-4]
+	adr x0, .L._prints_str0
+	bl printf
+	mov x0, #0
+	bl fflush
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+    def formatReadFunction(): String = """
+// length of .L._readi_str0
+	.word 2
+.L._readi_str0:
+	.asciz "%d"
+.align 4
+_readi:
+	// X0 contains the "original" value of the destination of the read
+	// allocate space on the stack to store the read: preserve alignment!
+	// the passed default argument should be stored in case of EOF
+	// aarch64 mandates 16-byte SP alignment at all times, might as well merge the stores
+	// push {x0, lr}
+	stp x0, lr, [sp, #-16]!
+	mov x1, sp
+	adr x0, .L._readi_str0
+	bl scanf
+	// pop {x0, lr}
+	ldp x0, lr, [sp], #16
+	ret
+    """
 }

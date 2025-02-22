@@ -104,3 +104,5 @@ case object SP extends Register // or x31
 // no 32-bit variant of SP
 
 // TODO: do we need XZR? The zero register? Jamie didn't mention this
+// Yee we do, its used in the reference compiler
+case object XZR extends Register

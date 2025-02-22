@@ -3,7 +3,9 @@ package wacc
 // INTERNAL PROGRAM REPRESENTATION OF INSTRUCTIONS
 sealed trait Instruction
 
-case class DataSection() extends Instruction
+case class DataSection(
+  data: List[(String)]
+) extends Instruction
 case class Align(n: Int) extends Instruction
 case class TextSection() extends Instruction
 case class Global(name: String) extends Instruction
@@ -38,6 +40,8 @@ sealed trait Move extends Instruction
 case class Move32(dest: Register, src: Operand) extends Move
 case class Move64(dest: Register, src: Operand) extends Move
 
+case class SetAdrPC(dest: Register, src: Operand) extends Move
+
 // BL 
 case class BranchLink(label: String) extends Instruction
 case class ReturnInstr() extends Instruction
@@ -49,3 +53,7 @@ case class LabelOperand(label: String) extends Operand
 
 case class PrintFunction() extends Instruction
 case class ReadFunction() extends Instruction
+
+// Add registers
+sealed trait Operation extends Instruction
+case class Add12(dest: Register, src1: Register, src2: Operand) extends Operation
