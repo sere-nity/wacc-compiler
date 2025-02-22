@@ -4,6 +4,8 @@ import scala.collection.mutable
 
 object CodeGenerator {
     private val instructions = mutable.ListBuffer[Instruction]()
+    private var isRead = false
+    private var isPrint = false
 
 
     def generate(program: Program): List[Instruction] = {
@@ -35,6 +37,17 @@ object CodeGenerator {
             ReturnInstr()
         )
 
+        if (isPrint) {
+            instructions ++= List(
+                PrintFunction()
+            )
+        }
+        if (isRead) {
+            instructions ++= List(
+                ReadFunction()
+            )
+        }
+
         instructions.toList
 
     }
@@ -43,12 +56,27 @@ object CodeGenerator {
         case Exit(expr, _) => 
             generateExpression(expr)
             instructions += BranchLink("exit")
+        case Print(expr) =>
+            isPrint = true
+            generateExpression(expr)
+            instructions += BranchLink("_prints")
+        case Read(expr, _) =>
+            isRead = true
+            // generateExpression(expr)
+            instructions += BranchLink("_readi")
+        case Sequence(first, second) => 
+            generateStatement(first)
+            generateStatement(second)
+        case Skip() => // Do nothing
         case _ => // TODO: rest of statements 
 
     }
 
     private def generateExpression(expr: Expr): Unit = expr match {
         case IntLiter(value) => instructions += Move32(W0, ImmediateValue(value))
+        case StrLiter(value) => 
+            
+            instructions += Move64(W0, LabelOperand(value))
         case _ => // TODO: rest of expressions 
     }
 

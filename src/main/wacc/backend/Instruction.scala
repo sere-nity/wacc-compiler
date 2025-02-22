@@ -46,3 +46,6 @@ sealed trait Operand
 case class ImmediateValue(value: Int) extends Operand
 case class RegisterOperand(reg: Register) extends Operand
 case class LabelOperand(label: String) extends Operand
+
+case class PrintFunction() extends Instruction
+case class ReadFunction() extends Instruction
