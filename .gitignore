@@ -11,3 +11,4 @@ wacc-compiler-test
 coursier-cache/
 scala-cli-cache/
 *.s 
+EXEName
