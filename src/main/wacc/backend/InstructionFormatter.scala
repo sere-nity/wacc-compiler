@@ -115,7 +115,7 @@ object InstructionFormatter {
             s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}," +
             s" [${formatReg(base)}], #$offset"  // Post-increment
         } else if (writeBack) {
-            "\t// push {fp, lr}\n" + 
+            s"\t// push {$r1, $r2}\n" + 
             s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]!" // Pre-increment
         } else {
             s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]"  // No increment
