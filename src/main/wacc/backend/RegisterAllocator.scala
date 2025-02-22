@@ -22,13 +22,14 @@ class RegisterAllocator {
     }
 
     def allocateRegister(): Register = {
+        val tempReg = X18 // TEMPORARY SOLUTION
         availableRegisters.find(reg => !usedRegisters.contains(reg)) match {
             case Some(reg) =>
                 usedRegisters += reg
                 reg
-            case None =>
-                // we could implement register spilling later on if needed
-                throw new RuntimeException("Out of registers")
+            case None => tempReg
+                // TODO: implement register spilling later on if needed
+                // throw new RuntimeException("Out of registers")
         }
     }
 
