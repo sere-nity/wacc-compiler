@@ -99,9 +99,11 @@ object InstructionFormatter {
                      base: Register, offset: Int, writeBack: Boolean, 
                      postIncrement: Boolean): String = {
         if (postIncrement) {
+            "\t// pop {fp, lr}\n" +
             s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}," +
             s" [${formatReg(base)}], #$offset"  // Post-increment
         } else if (writeBack) {
+            "\t// push {fp, lr}\n" + 
             s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]!" // Pre-increment
         } else {
             s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]"  // No increment
