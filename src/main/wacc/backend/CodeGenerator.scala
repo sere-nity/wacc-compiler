@@ -98,18 +98,18 @@ object CodeGenerator {
     private def generateExpression(expr: Expr): Unit = expr match {
         case IntLiter(value) => 
             instructions ++= List(
-                Move32(X0, ImmediateValue(value)),
-                Move64(X0, RegisterOperand(X8))
+                Move32(W8, ImmediateValue(value)),
+                Move32(W0, RegisterOperand(W8))
             )
         case BoolLiter(value) => 
             instructions ++= List( 
-                Move32(X0, ImmediateValue(if (value) 1 else 0)),
-                Move64(X0, RegisterOperand(X8))
+                Move32(W8, ImmediateValue(if (value) 1 else 0)),
+                Move32(W0, RegisterOperand(W8))
             )
         case CharLiter(value) =>
             instructions ++= List(
-                Move32(X0, ImmediateValue(value.toInt)),
-                Move64(X0, RegisterOperand(X8))
+                Move32(W8, ImmediateValue(value.toInt)),
+                Move64(W0, RegisterOperand(W8))
             )
         case StrLiter(value) => 
             data.append(value)
