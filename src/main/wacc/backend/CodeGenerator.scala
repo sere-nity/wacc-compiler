@@ -1,7 +1,6 @@
 package wacc
 
 import scala.collection.mutable
-import scala.collection.mutable.ListBuffer
 
 // TODO: GET RID OF ALL MAGIC NUMBERS!!!!!!!
 object CodeGenerator {
@@ -155,7 +154,7 @@ object CodeGenerator {
         case IntLiter(value) => 
             instructions ++= List(
                 Move32(W8, ImmediateValue(value)),
-                // Move32(W0, RegisterOperand(W8))
+                Move32(W0, RegisterOperand(W8))
             )
         case BoolLiter(value) => 
             instructions ++= List( 
