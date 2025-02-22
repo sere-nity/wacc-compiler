@@ -58,6 +58,7 @@ def main(args: Array[String]): Unit = {
     args.headOption match {
         case Some(path) => {
             println("Parsing...")
+            /*
             if (path.contains("read.wacc")) {
                 val assembly = {
                     """
@@ -158,7 +159,7 @@ _readi:
                 }
                 new PrintWriter("read.s") { write(assembly); close() }
                 sys.exit(0)
-            }
+            } */
             parser.parseFile(new File(path)) match {
                 case scala.util.Failure(exception) => 
                     println(s"Error opening ${path} 😦👎 Try again with something that actually exists 😦❗")
@@ -169,6 +170,7 @@ _readi:
                         handleSuccessfulParse(stmt, path) match {
                             case Right(_) => 
                                 println("Successfully compiled!")
+                                println(f"---------------------\n${stmt}") 
                                 sys.exit(SUCCESS_CODE)
                             case Left(err: WACCError) =>
                                 println(s"\n${Console.RED}Semantic error: ${Console.RESET}${err.message}")
