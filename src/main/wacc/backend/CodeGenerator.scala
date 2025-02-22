@@ -121,7 +121,7 @@ object CodeGenerator {
             // allocate register for the variable
             val reg = registerAllocator.allocateRegisterForVariable(name)
             // move the result register to allocated register
-            instructions += Move64(reg, RegisterOperand(W8))
+            instructions += Move64(reg, RegisterOperand(X8))
 
         case Assign(lhs, rhs, _) => 
         case Read(lval, _) =>
@@ -154,7 +154,7 @@ object CodeGenerator {
     private def generateExpression(expr: Expr): Unit = expr match {
         case IntLiter(value) => 
             instructions ++= List(
-                Move32(W8, ImmediateValue(value))
+                Move32(W8, ImmediateValue(value)),
                 // Move32(W0, RegisterOperand(W8))
             )
         case BoolLiter(value) => 
