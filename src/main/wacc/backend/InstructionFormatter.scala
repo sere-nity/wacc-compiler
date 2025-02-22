@@ -17,6 +17,10 @@ object InstructionFormatter {
                 => formatPairOp("stp", reg1, reg2, base, offset, writeBack, postIncrement)
             case LoadPair(reg1, reg2, base, offset, writeBack, postIncrement) 
                 => formatPairOp("ldp", reg1, reg2, base, offset, writeBack, postIncrement)
+            case StoreUnscaled(reg, base, offset) =>
+                formatUnscaledOp("stur", reg, base, offset)
+            case LoadUnscaled(reg, base, offset) =>
+                formatUnscaledOp("ldur", reg, base, offset)
             case Move32(dest, src) => formatTwoOperand("mov", RegisterOperand(dest), src)
             case Move64(dest, src) => formatTwoOperand("mov", RegisterOperand(dest), src)
             case SetAdrPC(dest, src) => formatTwoOperand("adrp", RegisterOperand(dest), src)
@@ -98,6 +102,10 @@ object InstructionFormatter {
         case XZR => "xzr"
     }  
 
+    def formatUnscaledOp(ins: String, reg: Register, base: Register, offset: Int): String = {
+        s"\t$ins ${formatReg(reg)}, [${formatReg(base)}, #$offset]"
+    }
+
     def formatPairOp(ins: String, r1: Register, r2: Register, 
                      base: Register, offset: Int, writeBack: Boolean, 
                      postIncrement: Boolean): String = {
@@ -124,6 +132,7 @@ object InstructionFormatter {
         s"\t$mnemonic"
     def formatOneOperand(ins: String, op: Operand): String = 
         s"\t$ins ${formatOperand(op)}"
+
     def formatTwoOperand(ins: String, op1: Operand, op2: Operand): String = {
         s"\t$ins ${formatOperand(op1)}, ${formatOperand(op2)}"
     }

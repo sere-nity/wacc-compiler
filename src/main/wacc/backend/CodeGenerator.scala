@@ -1,7 +1,9 @@
 package wacc
 
 import scala.collection.mutable
+import scala.collection.mutable.ListBuffer
 
+// TODO: GET RID OF ALL MAGIC NUMBERS!!!!!!!
 object CodeGenerator {
     private val instructions = mutable.ListBuffer[Instruction]()
     private val globalInstructions = mutable.ListBuffer[Instruction]()
@@ -10,6 +12,7 @@ object CodeGenerator {
     private var isPrintLn = false
     private val data = mutable.ListBuffer[String]()
     private val printTypes = mutable.Set[SemType]()
+    private val registerAllocator = new RegisterAllocator()
 
 
     def generate(program: Program): List[Instruction] = {
@@ -20,26 +23,41 @@ object CodeGenerator {
         // clear any previous instructions
         globalInstructions.clear()
 
+        // get list of used registers that need to be saved
+        // note this list will be populated after calling generateStatement
+        val usedRegisters = registerAllocator.getUsedRegisters()
+
+
         // Generate program structure
         globalInstructions ++= List(
             DataSection(data.toList),
             Align(4),
             TextSection(),
             Global("main"),
-            Label("main")
+            Label("main"),
+            StorePair(FP, LR, SP, -16, writeBack = true, postIncrement = false)
         )
 
-        // Stack frame setup
+        // Save all used callee-saved registers
+        generateRegisterPairLoadStore(usedRegisters, isStore = true)
+        
+
+        // Set up frame pointer
         globalInstructions ++= List(
-            StorePair(FP, LR, SP, -16, writeBack = true, postIncrement = false),
             Move64(FP, RegisterOperand(SP))
         )
         
+        // add main instructions
         globalInstructions ++= instructions.toList
+
+        // Idk what this does. I think it just refreshes the result reg or something
+        globalInstructions += Move64(X0, ImmediateValue(0))
+
+        // remove callee saved register IN REVERSE ORDER from the stack 
+        generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false)
 
         // Stack frame cleanup and return
         globalInstructions ++= List(
-            Move64(X0, ImmediateValue(0)),
             LoadPair(FP, LR, SP, 16, writeBack = false, postIncrement = true),
             ReturnInstr()
         )
@@ -64,9 +82,47 @@ object CodeGenerator {
 
     }
 
+    private def generateRegisterPairLoadStore(registers: List[Register], isStore: Boolean): Unit = {
+
+        // Handle pairs of registers
+        registers.grouped(2).toList.foreach { pair =>
+            val (reg1, reg2) = pair match {
+                case List(r1, r2) => (r1, r2)
+                case List(r1) => (r1, XZR)
+                case _ => throw new RuntimeException("Invalid register pair")
+            }
+
+             if (isStore) {
+                // Store pairs with pre-decrement
+                globalInstructions += StorePair(reg1, reg2, SP, -16, writeBack = true, postIncrement = false)
+            } else {
+                // Load pairs with post-increment
+                globalInstructions += LoadPair(reg1, reg2, SP, 16, writeBack = false, postIncrement = true)
+            }
+        }
+
+        // Handle any remaining single register with stur/ldur if needed
+        if (registers.length % 2 == 1 && registers.length > 1) {
+            val lastReg = registers.last
+            if (isStore) {
+                globalInstructions += StoreUnscaled(lastReg, SP, 16)
+            } else {
+                globalInstructions += LoadUnscaled(lastReg, SP, 16)
+            }
+        }
+
+    }
+
     private def generateStatement(stmt: Stmt): Unit = stmt match {
         case Skip() => // Do nothing
         case Create(valType, name, rval, _) => 
+            // generate code for right-hand value
+            generateRValue(rval)// result will be in W0/X0
+            // allocate register for the variable
+            val reg = registerAllocator.allocateRegisterForVariable(name)
+            // move the result register to allocated register
+            instructions += Move64(reg, RegisterOperand(W8))
+
         case Assign(lhs, rhs, _) => 
         case Read(lval, _) =>
             isRead = true
@@ -98,8 +154,8 @@ object CodeGenerator {
     private def generateExpression(expr: Expr): Unit = expr match {
         case IntLiter(value) => 
             instructions ++= List(
-                Move32(W8, ImmediateValue(value)),
-                Move32(W0, RegisterOperand(W8))
+                Move32(W8, ImmediateValue(value))
+                // Move32(W0, RegisterOperand(W8))
             )
         case BoolLiter(value) => 
             instructions ++= List( 
@@ -146,6 +202,14 @@ object CodeGenerator {
             printTypes += StringType
             instructions += BranchLink("_prints")
         case _ => // TODO: array, pair and unknown types
+    }
+
+    private def generateRValue(rvalue: RValue): Unit = rvalue match {
+        case ExprR(expr) => generateExpression(expr)
+        case ArrayLiterR(elems, _) => 
+        case NewPairR(fst, snd) => 
+        case PairElem(fst, snd, _) => 
+        case CallR(func, args, _) => 
     }
 
 

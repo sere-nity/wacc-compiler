@@ -20,6 +20,8 @@ case class StorePair(
   writeBack: Boolean,    // For '!' suffix (pre-increment)
   postIncrement: Boolean // For post-increment
 ) extends Instruction
+// STUR 
+case class StoreUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
 
 // LDP
 case class LoadPair(
@@ -30,6 +32,10 @@ case class LoadPair(
   writeBack: Boolean,    // For '!' suffix (pre-increment)
   postIncrement: Boolean // For post-increment
 ) extends Instruction
+
+// LDUR
+case class LoadUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
+
 
 
 // Printing - requires the value to be in X0 register
