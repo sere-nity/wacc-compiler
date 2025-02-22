@@ -7,7 +7,9 @@ object CodeGenerator {
     private val globalInstructions = mutable.ListBuffer[Instruction]()
     private var isRead = false
     private var isPrint = false
+    private var isPrintLn = false
     private val data = mutable.ListBuffer[String]()
+    private val printTypes = mutable.Set[SemType]()
 
 
     def generate(program: Program): List[Instruction] = {
@@ -42,9 +44,14 @@ object CodeGenerator {
             ReturnInstr()
         )
 
-        if (isPrint) {
+        if (isPrintLn) {
             globalInstructions ++= List(
-                PrintFunction()
+                PrintFunction(printTypes.toList),
+                PrintLnFunction()
+            )
+        } else if (isPrint) {
+            globalInstructions ++= List(
+                PrintFunction(printTypes.toList)
             )
         }
         if (isRead) {
@@ -73,8 +80,12 @@ object CodeGenerator {
         case Print(expr) =>
             isPrint = true
             generateExpression(expr)
-            instructions += BranchLink("_prints")
+            addPrintType(expr)
         case Println(expr) => 
+            isPrintLn = true
+            generateExpression(expr)
+            addPrintType(expr)
+            instructions += BranchLink("_println")
         case If(cond, thenStmt, elseStmt, _) =>
         case While(cond, body, _) =>
         case Sequence(first, second) => 
@@ -85,7 +96,21 @@ object CodeGenerator {
     }
 
     private def generateExpression(expr: Expr): Unit = expr match {
-        case IntLiter(value) => instructions += Move32(W0, ImmediateValue(value))
+        case IntLiter(value) => 
+            instructions ++= List(
+                Move32(X0, ImmediateValue(value)),
+                Move64(X0, RegisterOperand(X8))
+            )
+        case BoolLiter(value) => 
+            instructions ++= List( 
+                Move32(X0, ImmediateValue(if (value) 1 else 0)),
+                Move64(X0, RegisterOperand(X8))
+            )
+        case CharLiter(value) =>
+            instructions ++= List(
+                Move32(X0, ImmediateValue(value.toInt)),
+                Move64(X0, RegisterOperand(X8))
+            )
         case StrLiter(value) => 
             data.append(value)
             val label = s".L.str${data.length-1}"
@@ -97,6 +122,7 @@ object CodeGenerator {
                 Move64(X8, RegisterOperand(X8)),
                 Move64(X0, RegisterOperand(X8))
             )
+        
         case _ => // TODO: rest of expressions 
     }
 
@@ -106,6 +132,21 @@ object CodeGenerator {
         case PairElem(fst, snd, _) => 
     }
 
+    private def addPrintType(expr: Expr): Unit = expr match {
+        case IntLiter(_) => 
+            printTypes += IntType
+            instructions += BranchLink("_printi")
+        case BoolLiter(_) => 
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case CharLiter(_) => 
+            printTypes += CharType
+            instructions += BranchLink("_printc")
+        case StrLiter(_) => 
+            printTypes += StringType
+            instructions += BranchLink("_prints")
+        case _ => // TODO: array, pair and unknown types
+    }
 
 
 
