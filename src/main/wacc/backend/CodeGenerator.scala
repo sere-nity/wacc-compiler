@@ -192,11 +192,77 @@ object CodeGenerator {
         case Div(left, right, _) =>
         case Mod(left, right, _) =>
         case GT(left, right, _) => 
+            generateExpression(left)
+            instructions += Move64(W19, RegisterOperand(W0))
+            generateExpression(right)
+            instructions ++= List(
+                Move64(W20, RegisterOperand(W0)),
+                Compare(W19, RegisterOperand(W20)),
+                CompareSet(W8, Invcond.gt),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
         case GTE(left, right, _) => 
+            generateExpression(left)
+            instructions += Move64(W19, RegisterOperand(W0))
+            generateExpression(right)
+            instructions ++= List(
+                Move64(W20, RegisterOperand(W0)),
+                Compare(W19, RegisterOperand(W20)),
+                CompareSet(W8, Invcond.ge),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
         case LT(left, right, _) =>
+            generateExpression(left)
+            instructions += Move64(W19, RegisterOperand(W0))
+            generateExpression(right)
+            instructions ++= List(
+                Move64(W20, RegisterOperand(W0)),
+                Compare(W19, RegisterOperand(W20)),
+                CompareSet(W8, Invcond.lt),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
         case LTE(left, right, _) =>
+            generateExpression(left)
+            instructions += Move64(W19, RegisterOperand(W0))
+            generateExpression(right)
+            instructions ++= List(
+                Move64(W20, RegisterOperand(W0)),
+                Compare(W19, RegisterOperand(W20)),
+                CompareSet(W8, Invcond.le),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
         case EQ(left, right, _) =>
+            generateExpression(left)
+            instructions += Move64(W19, RegisterOperand(W0))
+            generateExpression(right)
+            instructions ++= List(
+                Move64(W20, RegisterOperand(W0)),
+                Compare(W19, RegisterOperand(W20)),
+                CompareSet(W8, Invcond.eq),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
         case NEQ(left, right, _) =>
+            generateExpression(left)
+            instructions += Move64(W19, RegisterOperand(W0))
+            generateExpression(right)
+            instructions ++= List(
+                Move64(W20, RegisterOperand(W0)),
+                Compare(W19, RegisterOperand(W20)),
+                CompareSet(W8, Invcond.ne),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
         case And(left, right, _) =>
         case Or(left, right, _) =>
         case Not(expr, _) =>
@@ -245,7 +311,62 @@ object CodeGenerator {
                     instructions += BranchLink("_prints")
                 case _ => // TODO: array, pair and pair token types
             }
-        case _ => // TODO: array, pair and unknown types
+        case Add(left, right, _) => 
+            printTypes += IntType
+            instructions += BranchLink("_printi")
+        case Sub(left, right, _) => 
+            printTypes += IntType
+            instructions += BranchLink("_printi")
+        case Mul(left, right, _) => 
+            printTypes += IntType
+            instructions += BranchLink("_printi")
+        case Div(left, right, _) => 
+            printTypes += IntType
+            instructions += BranchLink("_printi")
+        case Mod(left, right, _) =>
+            printTypes += IntType
+            instructions += BranchLink("_printi")
+        case GT(left, right, _) => 
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case GTE(left, right, _) => 
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case LT(left, right, _) => 
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case LTE(left, right, _) => 
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case EQ(left, right, _) => 
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case NEQ(left, right, _) => 
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case And(left, right, _) => 
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case Or(left, right, _) => 
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case Not(expr, _) =>
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case Neg(expr, _) =>
+            printTypes += BoolType
+            instructions += BranchLink("_printb")
+        case Len(expr, _) => 
+            printTypes += IntType
+            instructions += BranchLink("_printi")
+        case Ord(expr, _) => 
+            printTypes += IntType
+            instructions += BranchLink("_printi")
+        case Chr(expr, _) =>
+            printTypes += CharType
+            instructions += BranchLink("_printc")
+        case ArrayElem(ident, indices, pos) => 
+        case PairLiter(value) => 
     }
 
     private def addReadType(valType: SynType): Unit = {

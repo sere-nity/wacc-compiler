@@ -1,0 +1,149 @@
+package wacc    
+    
+// Ugly code corner I'm sorry :(, fix later, extremely low priority
+
+    val intPrint = """
+// length of .L._printi_str0
+	.word 2
+.L._printi_str0:
+	.asciz "%d"
+.align 4
+_printi:
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	mov x1, x0
+	adr x0, .L._printi_str0
+	bl printf
+	mov x0, #0
+	bl fflush
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+    val charPrint = """
+// length of .L._printc_str0
+	.word 2
+.L._printc_str0:
+	.asciz "%c"
+.align 4
+_printc:
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	mov x1, x0
+	adr x0, .L._printc_str0
+	bl printf
+	mov x0, #0
+	bl fflush
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+    val boolPrint = """
+// length of .L._printb_str0
+	.word 5
+.L._printb_str0:
+	.asciz "false"
+// length of .L._printb_str1
+	.word 4
+.L._printb_str1:
+	.asciz "true"
+// length of .L._printb_str2
+	.word 4
+.L._printb_str2:
+	.asciz "%.*s"
+.align 4
+_printb:
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	cmp w0, #0
+	b.ne .L_printb0
+	adr x2, .L._printb_str0
+	b .L_printb1
+.L_printb0:
+	adr x2, .L._printb_str1
+.L_printb1:
+	ldur w1, [x2, #-4]
+	adr x0, .L._printb_str2
+	bl printf
+	mov x0, #0
+	bl fflush
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+    val stringPrint = """
+// length of .L._prints_str0
+	.word 4
+.L._prints_str0:
+	.asciz "%.*s"
+.align 4
+_prints:
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	mov x2, x0
+	ldur w1, [x0, #-4]
+	adr x0, .L._prints_str0
+	bl printf
+	mov x0, #0
+	bl fflush
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+    val intRead = """
+// length of .L._readi_str0
+	.word 2
+.L._readi_str0:
+	.asciz "%d"
+.align 4
+_readi:
+	// X0 contains the "original" value of the destination of the read
+	// allocate space on the stack to store the read: preserve alignment!
+	// the passed default argument should be stored in case of EOF
+	// aarch64 mandates 16-byte SP alignment at all times, might as well merge the stores
+	// push {x0, lr}
+	stp x0, lr, [sp, #-16]!
+	mov x1, sp
+	adr x0, .L._readi_str0
+	bl scanf
+	// pop {x0, lr}
+	ldp x0, lr, [sp], #16
+	ret
+"""
+    val charRead = """
+// length of .L._readc_str0
+	.word 3
+.L._readc_str0:
+	.asciz " %c"
+.align 4
+_readc:
+	// X0 contains the "original" value of the destination of the read
+	// allocate space on the stack to store the read: preserve alignment!
+	// the passed default argument should be stored in case of EOF
+	// aarch64 mandates 16-byte SP alignment at all times, might as well merge the stores
+	// push {x0, lr}
+	stp x0, lr, [sp, #-16]!
+	mov x1, sp
+	adr x0, .L._readc_str0
+	bl scanf
+	// pop {x0, lr}
+	ldp x0, lr, [sp], #16
+	ret
+"""
+    def formatPrintLnFunction(): String = """
+// length of .L._println_str0
+	.word 0
+.L._println_str0:
+	.asciz ""
+.align 4
+_println:
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	adr x0, .L._println_str0
+	bl puts
+	mov x0, #0
+	bl fflush
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+    """

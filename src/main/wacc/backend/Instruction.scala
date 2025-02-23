@@ -64,3 +64,8 @@ case class PrintLnFunction() extends Instruction
 // Add registers
 sealed trait Operation extends Instruction
 case class Add12(dest: Register, src1: Register, src2: Operand) extends Operation
+case class Compare(reg1: Register, src2: Operand) extends Operation
+case class CompareSet(dest: Register, invcond: Invcond) extends Operation
+
+enum Invcond extends Operand:
+  case eq, ne, cs, cc, mi, pl, vs, vc, hi, ls, ge, lt, gt, le
