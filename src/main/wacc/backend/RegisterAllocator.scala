@@ -33,6 +33,13 @@ class RegisterAllocator {
         }
     }
 
+    def getValTypeAndRegister(name: String): (SynType, Register) = {
+        variableMap.get(name) match {
+            case Some(valType, reg) => (valType, reg)
+            case None => throw new RuntimeException(s"Variable $name not found")
+        }
+    }
+
     def getUsedRegisters(): List[Register] = {
         usedRegisters.toList
     }

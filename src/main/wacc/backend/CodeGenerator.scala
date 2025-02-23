@@ -81,6 +81,7 @@ object CodeGenerator {
 
     }
 
+
     private def generateRegisterPairLoadStore(registers: List[Register], isStore: Boolean): Unit = {
 
         // Handle pairs of registers
@@ -121,8 +122,10 @@ object CodeGenerator {
             val reg = registerAllocator.allocateRegisterForVariable(name, valType)
             // move the result register to allocated register
             instructions += Move64(reg, RegisterOperand(X8))
-
         case Assign(lhs, rhs, _) => 
+            val reg = generateLValue(lhs)
+            generateRValue(rhs)
+            instructions += Move64(reg, RegisterOperand(X0))
         case Read(lval, _) =>
             isRead = true
             generateLValue(lval)
@@ -178,19 +181,16 @@ object CodeGenerator {
                 Move64(X0, RegisterOperand(X8))
             )
         case Ident(name, _) =>
-            registerAllocator.variableMap.get(name) match {
-                case Some(valType, reg) => 
-                    instructions += Move64(X0, RegisterOperand(reg))
-                case None => 
-                    throw new RuntimeException(s"Variable $name not found")
-            }
+            val (_, reg) = registerAllocator.getValTypeAndRegister(name)
+            instructions += Move64(X0, RegisterOperand(reg))
         case _ => // TODO: rest of expressions 
     }
 
-    private def generateLValue(lvalue: LValue): Unit = lvalue match {
-        case IdentL(name, _) => 
-        case ArrayElemL(name, index, _) =>
-        case PairElem(fst, snd, _) => 
+    private def generateLValue(lvalue: LValue): Register = lvalue match {
+        case IdentL(name, _) => registerAllocator.getValTypeAndRegister(name)._2
+        // TODO - Below cases are not implemented yet 
+        case ArrayElemL(name, index, _) => X0
+        case PairElem(fst, snd, _) => X0
     }
 
     private def addPrintType(expr: Expr): Unit = expr match {
