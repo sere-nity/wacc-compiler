@@ -10,9 +10,12 @@ if [ "$#" -eq 1 ]; then
   echo "Running valid/$1 tests..."
   # Loop through valid.$1 and check expected output and exit code
   all_passed=true
+  total_tests=0
+  passed_tests=0
   for test_file in src/test/scala/valid/$1/*.wacc; do
+    total_tests=$((total_tests + 1))
     scala run . -- "$test_file" > /dev/null 2>&1
-    expected_output=$(grep -A 1 "# Output:" "$test_file" | tail -n 1 | sed 's/^# //')
+    expected_output=$(sed -n '/# Output:/,/^$/p' "$test_file" | sed '1d;$d;s/^# //' | sed 's/#$//')
     expected_exit_code=$(grep -A 1 "# Exit:" "$test_file" | tail -n 1 | sed 's/^# //')
     expected_exit_code=${expected_exit_code:-0}
     
@@ -39,12 +42,14 @@ if [ "$#" -eq 1 ]; then
       all_passed=false
     else
       echo -e "\n\e[32mTest passed for $test_file\e[0m"
+      passed_tests=$((passed_tests + 1))
     fi
   done
-
+  echo -e "\nTotal tests passed: $passed_tests out of $total_tests"
   if [ "$all_passed" = true ]; then
     echo -e "\n \e[32mALL TESTS PASS!! WOOOO\e[0m"
   fi
+  
 else
   echo "Too few or too many arguments!"
   exit 1

@@ -26,10 +26,12 @@ object InstructionFormatter {
             case SetAdrPC(dest, src) => formatTwoOperand("adrp", RegisterOperand(dest), src)
             case Add12(dest, src1, src2) => formatThreeOperand("add", RegisterOperand(dest), RegisterOperand(src1), src2)
             case Compare(reg1, src2) => formatTwoOperand("cmp", RegisterOperand(reg1), src2)
-            case CompareSet(dest, invcond) => formatTwoOperand("cset", RegisterOperand(dest), LabelOperand(invcond.toString()))
+            case CompareSet(dest, cond) => formatTwoOperand("cset", RegisterOperand(dest), LabelOperand(cond.toString()))
             case AddS(dest, src1, src2) => formatThreeOperand("adds", RegisterOperand(dest), RegisterOperand(src1), src2)
             case SubS(dest, src1, src2) => formatThreeOperand("subs", RegisterOperand(dest), RegisterOperand(src1), src2)
             case BranchLink(label) => formatOneOperand("bl", LabelOperand(label))
+            // hard coded change later
+            case BranchConditional(cond, label) => s"\tb.${cond.toString()} $label"
             case ReturnInstr() => formatNoOperand("ret")
             case PrintFunction(printTypes) => formatPrintFunction(printTypes)
             case ReadFunction(readTypes) => formatReadFunction(readTypes)

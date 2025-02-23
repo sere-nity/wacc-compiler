@@ -51,6 +51,7 @@ case class SetAdrPC(dest: Register, src: Operand) extends Move
 // BL 
 case class BranchLink(label: String) extends Instruction
 case class ReturnInstr() extends Instruction
+case class BranchConditional(cond: Condition, label: String) extends Instruction
 
 sealed trait Operand
 case class ImmediateValue(value: Int) extends Operand
@@ -67,9 +68,9 @@ sealed trait Operation extends Instruction
 //Add lower 12 bits (used in StrLiter)
 case class Add12(dest: Register, src1: Register, src2: Operand) extends Operation
 case class Compare(reg1: Register, src2: Operand) extends Operation
-case class CompareSet(dest: Register, invcond: Invcond) extends Operation
+case class CompareSet(dest: Register, cond: Condition) extends Operation
 case class AddS(dest: Register, src1: Register, src2: Operand) extends Operation
 case class SubS(dest: Register, src1: Register, src2: Operand) extends Operation
 
-enum Invcond extends Operand:
+enum Condition extends Operand:
   case eq, ne, cs, cc, mi, pl, vs, vc, hi, ls, ge, lt, gt, le
