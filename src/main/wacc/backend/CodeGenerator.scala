@@ -11,6 +11,7 @@ object CodeGenerator {
     private var isPrintLn = false
     private var overflowCheck = false
     private var divZero = false
+    private var labels = 0
     private val data = mutable.ListBuffer[String]()
     private val printTypes = mutable.Set[SemType]()
     private val readTypes = mutable.Set[SynType]()
@@ -364,8 +365,40 @@ object CodeGenerator {
                 Move64(W0, RegisterOperand(W8))
             )
             W8
-        case And(left, right, _) => X0
-        case Or(left, right, _) => X0
+        case And(left, right, _) => 
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
+            instructions ++= List(
+                Move64(reg2, RegisterOperand(W0)),
+                Compare(reg1, ImmediateValue(1)),
+                BranchConditional(Condition.ne, s".L${labels}"),
+                Compare(reg2, ImmediateValue(1)),
+                Label(s".L${labels}"),
+                CompareSet(W8, Condition.eq),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
+            labels += 1
+            W8
+        case Or(left, right, _) => 
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
+            instructions ++= List(
+                Move64(reg2, RegisterOperand(W0)),
+                Compare(reg1, ImmediateValue(1)),
+                BranchConditional(Condition.eq, s".L${labels}"),
+                Compare(reg2, ImmediateValue(1)),
+                Label(s".L${labels}"),
+                CompareSet(W8, Condition.eq),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
+            labels += 1
+            W8
         case Not(expr, _) => 
             val reg = generateExpression(expr)
             instructions ++= List(
