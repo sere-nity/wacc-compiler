@@ -6,7 +6,7 @@ import scala.collection.mutable
 class RegisterAllocator {
     // Callee-saved registers we can use for variables
     private val allRegisters = List(
-        X19, X20, X21, X22, X23, X24, X25, X26, X27, X28, X0, X1, X2, X3, X4, X5
+        W19, W20, W21, W22, W23, W24, W25, W26, W27, W28, W0, W1, W2, W3, W4, W5
     )
 
      // Track which registers are in use

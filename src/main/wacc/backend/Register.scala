@@ -1,5 +1,7 @@
 package wacc
 
+import scala.collection.mutable.HashMap
+
 // INTERNAL PROGRAM REPRESENTATION OF REGISTERS
 sealed trait Register
 
@@ -106,3 +108,42 @@ case object SP extends Register // or x31
 // TODO: do we need XZR? The zero register? Jamie didn't mention this
 // Yee we do, its used in the reference compiler
 case object XZR extends Register
+
+// Maps 32 bit variants to 64 bit variants
+val registersMap: HashMap[Register, Register] = HashMap(
+    W0 -> X0,
+    W1 -> X1,
+    W2 -> X2,
+    W3 -> X3,
+    W4 -> X4,
+    W5 -> X5,
+    W6 -> X6,
+    W7 -> X7,
+    W8 -> X8,
+    W9 -> X9,
+    W10 -> X10,
+    W11 -> X11,
+    W12 -> X12,
+    W13 -> X13,
+    W14 -> X14,
+    W15 -> X15,
+    W16 -> X16,
+    W17 -> X17,
+    W18 -> X18,
+    W19 -> X19,
+    W20 -> X20,
+    W21 -> X21,
+    W22 -> X22,
+    W23 -> X23,
+    W24 -> X24,
+    W25 -> X25,
+    W26 -> X26,
+    W27 -> X27,
+    W28 -> X28,
+    WFP -> FP,
+    WLR -> LR
+)
+
+def get64BitRegister(register: Register): Register = {
+    registersMap.getOrElse(register, register)
+}

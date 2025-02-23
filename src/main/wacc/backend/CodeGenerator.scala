@@ -101,10 +101,10 @@ object CodeGenerator {
 
              if (isStore) {
                 // Store pairs with pre-decrement
-                globalInstructions += StorePair(reg1, reg2, SP, -16, writeBack = true, postIncrement = false)
+                globalInstructions += StorePair(get64BitRegister(reg1), get64BitRegister(reg2), SP, -16, writeBack = true, postIncrement = false)
             } else {
                 // Load pairs with post-increment
-                globalInstructions += LoadPair(reg1, reg2, SP, 16, writeBack = false, postIncrement = true)
+                globalInstructions += LoadPair(get64BitRegister(reg1), get64BitRegister(reg2), SP, 16, writeBack = false, postIncrement = true)
             }
         }
 
@@ -128,17 +128,25 @@ object CodeGenerator {
             // allocate register for the variable
             val reg = registerAllocator.allocateRegisterForVariable(name, valType)
             // move the result register to allocated register
-            instructions += Move64(reg, RegisterOperand(X8))
+            if (valType == SynString) then {
+                instructions += Move64(get64BitRegister(reg), RegisterOperand(X8))
+            } else {
+                instructions += Move64(reg, RegisterOperand(W8))
+            }
         case Assign(lhs, rhs, _) => 
-            val (_, reg) = identifyLValue(lhs)
-            generateRValue(rhs)
-            instructions += Move64(reg, RegisterOperand(X0))
+            val (valType, reg) = identifyLValue(lhs)
+            val fromReg = generateRValue(rhs)
+            if (valType == SynString) then {
+                instructions += Move64(get64BitRegister(reg), RegisterOperand(get64BitRegister(fromReg)))
+            } else {
+                instructions += Move64(reg, RegisterOperand(fromReg))
+            }
         case Read(lval, _) =>
             isRead = true
             val (valType, reg) = identifyLValue(lval)
-            instructions += Move64(X0, RegisterOperand(reg))
+            instructions += Move64(W0, RegisterOperand(reg))
             addReadType(valType)
-            instructions += Move64(reg, RegisterOperand(X0))
+            instructions += Move64(reg, RegisterOperand(W0))
         case Free(expr, _) => 
         case Return(expr, _) => 
         case Exit(expr, _) => 
@@ -162,26 +170,25 @@ object CodeGenerator {
 
     }
 
-    // Just noticed some flawed logic in the code. 
-    // It hardcodes W19 and W20, but it should be using 
-    // the registers allocated by the register allocator
-    // Urgent fix!!
-    private def generateExpression(expr: Expr): Unit = expr match {
+    private def generateExpression(expr: Expr): Register = expr match {
         case IntLiter(value) => 
             instructions ++= List(
                 Move32(W8, ImmediateValue(value)),
                 Move32(W0, RegisterOperand(W8))
             )
+            W8
         case BoolLiter(value) => 
             instructions ++= List( 
                 Move32(W8, ImmediateValue(if (value) 1 else 0)),
                 Move32(W0, RegisterOperand(W8))
             )
+            W8
         case CharLiter(value) =>
             instructions ++= List(
                 Move32(W8, ImmediateValue(value.toInt)),
                 Move64(W0, RegisterOperand(W8))
             )
+            W8
         case StrLiter(value) => 
             data.append(value)
             val label = s".L.str${data.length-1}"
@@ -190,127 +197,142 @@ object CodeGenerator {
                 Add12(X8, X8, LabelOperand(s":lo12:$label")),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(X8, RegisterOperand(X8)),
                 Move64(X0, RegisterOperand(X8))
             )
+            X8
         case Ident(name, _) =>
             val (_, reg) = registerAllocator.getValTypeAndRegister(name)
-            instructions += Move64(X0, RegisterOperand(reg))
+            instructions += Move64(W0, RegisterOperand(reg))
+            reg
         case Add(left, right, _) => 
             overflowCheck = true
             printTypes += StringType
-            generateExpression(left)
-            instructions += Move64(W19, RegisterOperand(W0))
-            generateExpression(right)
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(W20, RegisterOperand(W0)),
-                AddS(W8, W19, RegisterOperand(W20)),
+                Move64(reg2, RegisterOperand(W0)),
+                AddS(W8, reg1, RegisterOperand(reg2)),
                 BranchConditional(Condition.vs, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
             )
+            W8
         case Sub(left, right, _) =>
             overflowCheck = true
             printTypes += StringType
-            // Theres a mistake here, try minusExpr.wacc
-            // The registers W19 and W20 should be allocated by the register allocator
-            // Need to fix
-            generateExpression(left)
-            instructions += Move64(W19, RegisterOperand(W0))
-            generateExpression(right)
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(W20, RegisterOperand(W0)),
-                SubS(W8, W20, RegisterOperand(W19)),
+                Move64(reg2, RegisterOperand(W0)),
+                SubS(W8, reg2, RegisterOperand(reg1)),
                 BranchConditional(Condition.vs, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
             )
-        case Mul(left, right, _) =>
-        case Div(left, right, _) =>
-        case Mod(left, right, _) =>
-        case GT(left, right, _) => 
-            generateExpression(left)
-            instructions += Move64(W19, RegisterOperand(W0))
-            generateExpression(right)
+            W8
+        case Mul(left, right, _) => X0
+        case Div(left, right, _) => X0
+        case Mod(left, right, _) => X0
+        case GT(left, right, _) =>
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(W20, RegisterOperand(W0)),
-                Compare(W19, RegisterOperand(W20)),
+                Move64(reg2, RegisterOperand(W0)),
+                Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.gt),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
             )
+            W8
         case GTE(left, right, _) => 
-            generateExpression(left)
-            instructions += Move64(W19, RegisterOperand(W0))
-            generateExpression(right)
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(W20, RegisterOperand(W0)),
-                Compare(W19, RegisterOperand(W20)),
+                Move64(reg2, RegisterOperand(W0)),
+                Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.ge),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
             )
+            W8
         case LT(left, right, _) =>
-            generateExpression(left)
-            instructions += Move64(W19, RegisterOperand(W0))
-            generateExpression(right)
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(W20, RegisterOperand(W0)),
-                Compare(W19, RegisterOperand(W20)),
+                Move64(reg2, RegisterOperand(W0)),
+                Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.lt),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
             )
+            W8
         case LTE(left, right, _) =>
-            generateExpression(left)
-            instructions += Move64(W19, RegisterOperand(W0))
-            generateExpression(right)
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(W20, RegisterOperand(W0)),
-                Compare(W19, RegisterOperand(W20)),
+                Move64(reg2, RegisterOperand(W0)),
+                Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.le),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
             )
+            W8
         case EQ(left, right, _) =>
-            generateExpression(left)
-            instructions += Move64(W19, RegisterOperand(W0))
-            generateExpression(right)
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(W20, RegisterOperand(W0)),
-                Compare(W19, RegisterOperand(W20)),
+                Move64(reg2, RegisterOperand(W0)),
+                Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.eq),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
             )
+            W8
         case NEQ(left, right, _) =>
-            generateExpression(left)
-            instructions += Move64(W19, RegisterOperand(W0))
-            generateExpression(right)
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(W20, RegisterOperand(W0)),
-                Compare(W19, RegisterOperand(W20)),
+                Move64(reg2, RegisterOperand(W0)),
+                Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.ne),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
             )
-        case And(left, right, _) =>
-        case Or(left, right, _) =>
-        case Not(expr, _) =>
-        case Neg(expr, _) =>
-        case Len(expr, _) => 
-        case Ord(expr, _) => 
-        case Chr(expr, _) => 
-        case PairLiter(value) => 
-        case ArrayElem(ident, indices, _) => 
+            W8
+        case And(left, right, _) => X0
+        case Or(left, right, _) => X0
+        case Not(expr, _) => 
+            val reg = generateExpression(expr)
+            instructions ++= List(
+                Move64(reg, RegisterOperand(W0)),
+                CompareSet(W8, Condition.ne),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
+            W8
+        case Neg(expr, _) => X0
+        case Len(expr, _) => X0
+        case Ord(expr, _) => X0
+        case Chr(expr, _) => X0
+        case PairLiter(value) => X0
+        case ArrayElem(ident, indices, _) => X0
     }
 
     private def identifyLValue(lvalue: LValue): (SynType, Register) = lvalue match {
@@ -419,12 +441,12 @@ object CodeGenerator {
         }
     }
 
-    private def generateRValue(rvalue: RValue): Unit = rvalue match {
+    private def generateRValue(rvalue: RValue): Register = rvalue match {
         case ExprR(expr) => generateExpression(expr)
-        case ArrayLiterR(elems, _) => 
-        case NewPairR(fst, snd) => 
-        case PairElem(fst, snd, _) => 
-        case CallR(func, args, _) => 
+        case ArrayLiterR(elems, _) => X0
+        case NewPairR(fst, snd) => X0
+        case PairElem(fst, snd, _) => X0
+        case CallR(func, args, _) => X0
     }
 
 

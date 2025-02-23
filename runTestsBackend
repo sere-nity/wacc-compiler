@@ -47,7 +47,7 @@ if [ "$#" -eq 1 ]; then
   done
   echo -e "\nTotal tests passed: $passed_tests out of $total_tests"
   if [ "$all_passed" = true ]; then
-    echo -e "\n \e[32mALL TESTS PASS!! WOOOO\e[0m"
+    echo -e "\n\e[32mALL TESTS PASS!! WOOOO\e[0m"
   fi
   
 else
