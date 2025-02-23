@@ -118,7 +118,7 @@ object CodeGenerator {
             // generate code for right-hand value
             generateRValue(rval)// result will be in W0/X0
             // allocate register for the variable
-            val reg = registerAllocator.allocateRegisterForVariable(name)
+            val reg = registerAllocator.allocateRegisterForVariable(name, valType)
             // move the result register to allocated register
             instructions += Move64(reg, RegisterOperand(X8))
 
@@ -177,7 +177,13 @@ object CodeGenerator {
                 Move64(X8, RegisterOperand(X8)),
                 Move64(X0, RegisterOperand(X8))
             )
-        
+        case Ident(name, _) =>
+            registerAllocator.variableMap.get(name) match {
+                case Some(valType, reg) => 
+                    instructions += Move64(X0, RegisterOperand(reg))
+                case None => 
+                    throw new RuntimeException(s"Variable $name not found")
+            }
         case _ => // TODO: rest of expressions 
     }
 
@@ -200,6 +206,23 @@ object CodeGenerator {
         case StrLiter(_) => 
             printTypes += StringType
             instructions += BranchLink("_prints")
+        case Ident(name, _) => 
+            val (valType, _) = registerAllocator.variableMap(name)
+            valType match {
+                case SynInt => 
+                    printTypes += IntType
+                    instructions += BranchLink("_printi")
+                case SynBool =>
+                    printTypes += BoolType
+                    instructions += BranchLink("_printb")
+                case SynChar => 
+                    printTypes += CharType
+                    instructions += BranchLink("_printc")
+                case SynString => 
+                    printTypes += StringType
+                    instructions += BranchLink("_prints")
+                case _ => // TODO: array, pair and pair token types
+            }
         case _ => // TODO: array, pair and unknown types
     }
 

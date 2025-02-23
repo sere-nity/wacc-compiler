@@ -111,7 +111,7 @@ object InstructionFormatter {
                      postIncrement: Boolean): String = {
         if (postIncrement) {
             // Need to fix => fp, lr -> r1, r2 (if not xzr)
-            "\t// pop {fp, lr}\n" +
+            s"\t// pop {$r1, $r2}\n" +
             s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}," +
             s" [${formatReg(base)}], #$offset"  // Post-increment
         } else if (writeBack) {
