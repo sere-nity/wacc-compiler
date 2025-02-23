@@ -186,7 +186,26 @@ object CodeGenerator {
         case Ident(name, _) =>
             val (_, reg) = registerAllocator.getValTypeAndRegister(name)
             instructions += Move64(X0, RegisterOperand(reg))
-        case _ => // TODO: rest of expressions 
+        case Add(left, right, _) => 
+        case Sub(left, right, _) =>
+        case Mul(left, right, _) =>
+        case Div(left, right, _) =>
+        case Mod(left, right, _) =>
+        case GT(left, right, _) => 
+        case GTE(left, right, _) => 
+        case LT(left, right, _) =>
+        case LTE(left, right, _) =>
+        case EQ(left, right, _) =>
+        case NEQ(left, right, _) =>
+        case And(left, right, _) =>
+        case Or(left, right, _) =>
+        case Not(expr, _) =>
+        case Neg(expr, _) =>
+        case Len(expr, _) => 
+        case Ord(expr, _) => 
+        case Chr(expr, _) => 
+        case PairLiter(value) => 
+        case ArrayElem(ident, indices, _) => 
     }
 
     private def identifyLValue(lvalue: LValue): (SynType, Register) = lvalue match {
