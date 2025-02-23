@@ -37,6 +37,7 @@ object InstructionFormatter {
             case Test(dest, against) => formatTwoOperand("tst", RegisterOperand(dest), against)
             case Csel(dest, src1, src2, cond) => formatFourOperand("csel", RegisterOperand(dest), RegisterOperand(src1), RegisterOperand(src2), LabelOperand(cond.toString()))
             case BranchLink(label) => formatOneOperand("bl", LabelOperand(label))
+            case Branch(label) => formatOneOperand("b", LabelOperand(label))
             // hard coded change later
             case BranchConditional(cond, label) => s"\tb.${cond.toString()} $label"
             case ReturnInstr() => formatNoOperand("ret")

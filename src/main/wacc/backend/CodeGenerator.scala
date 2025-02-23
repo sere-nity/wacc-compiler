@@ -174,6 +174,20 @@ object CodeGenerator {
             addPrintType(expr)
             instructions += BranchLink("_println")
         case If(cond, thenStmt, elseStmt, _) =>
+            val elseLabel = s".L${labels}"
+            val endLabel = s".L${labels+1}"
+            labels += 2
+            val reg = generateExpression(cond)
+            instructions ++= List(
+                Move64(reg, RegisterOperand(W8)),
+                Compare(W8, ImmediateValue(0)),
+                BranchConditional(Condition.eq, elseLabel)
+            )
+            generateStatement(thenStmt)
+            instructions += Branch(endLabel)
+            instructions += Label(elseLabel)
+            generateStatement(elseStmt)
+            instructions += Label(endLabel)
         case While(cond, body, _) =>
         case Sequence(first, second) => 
             generateStatement(first)

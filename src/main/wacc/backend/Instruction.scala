@@ -48,10 +48,12 @@ case class Move64(dest: Register, src: Operand) extends Move
 
 case class SetAdrPC(dest: Register, src: Operand) extends Move
 
-// BL 
+// Branching
+case class Branch(label: String) extends Instruction
 case class BranchLink(label: String) extends Instruction
-case class ReturnInstr() extends Instruction
 case class BranchConditional(cond: Condition, label: String) extends Instruction
+
+case class ReturnInstr() extends Instruction
 
 sealed trait Operand
 case class ImmediateValue(value: Int) extends Operand
