@@ -211,7 +211,8 @@ object CodeGenerator {
     private def generateExpression(expr: Expr): Register = expr match {
         case IntLiter(value) => 
             instructions ++= List(
-                Move32(W8, ImmediateValue(value))
+                Move32(W8, ImmediateValue(value)),
+                Move64(W0, RegisterOperand(W8))
             )
             W8
         case BoolLiter(value) => 
