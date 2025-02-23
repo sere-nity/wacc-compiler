@@ -205,6 +205,7 @@ object CodeGenerator {
             instructions ++= List(
                 Move64(W20, RegisterOperand(W0)),
                 AddS(W8, W19, RegisterOperand(W20)),
+                BranchConditional(Condition.vs, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
@@ -212,12 +213,16 @@ object CodeGenerator {
         case Sub(left, right, _) =>
             overflowCheck = true
             printTypes += StringType
+            // Theres a mistake here, try minusExpr.wacc
+            // The registers W19 and W20 should be allocated by the register allocator
+            // Need to fix
             generateExpression(left)
             instructions += Move64(W19, RegisterOperand(W0))
             generateExpression(right)
             instructions ++= List(
                 Move64(W20, RegisterOperand(W0)),
-                SubS(W8, W19, RegisterOperand(W20)),
+                SubS(W8, W20, RegisterOperand(W19)),
+                BranchConditional(Condition.vs, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
@@ -232,7 +237,7 @@ object CodeGenerator {
             instructions ++= List(
                 Move64(W20, RegisterOperand(W0)),
                 Compare(W19, RegisterOperand(W20)),
-                CompareSet(W8, Invcond.gt),
+                CompareSet(W8, Condition.gt),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
@@ -244,7 +249,7 @@ object CodeGenerator {
             instructions ++= List(
                 Move64(W20, RegisterOperand(W0)),
                 Compare(W19, RegisterOperand(W20)),
-                CompareSet(W8, Invcond.ge),
+                CompareSet(W8, Condition.ge),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
@@ -256,7 +261,7 @@ object CodeGenerator {
             instructions ++= List(
                 Move64(W20, RegisterOperand(W0)),
                 Compare(W19, RegisterOperand(W20)),
-                CompareSet(W8, Invcond.lt),
+                CompareSet(W8, Condition.lt),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
@@ -268,7 +273,7 @@ object CodeGenerator {
             instructions ++= List(
                 Move64(W20, RegisterOperand(W0)),
                 Compare(W19, RegisterOperand(W20)),
-                CompareSet(W8, Invcond.le),
+                CompareSet(W8, Condition.le),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
@@ -280,7 +285,7 @@ object CodeGenerator {
             instructions ++= List(
                 Move64(W20, RegisterOperand(W0)),
                 Compare(W19, RegisterOperand(W20)),
-                CompareSet(W8, Invcond.eq),
+                CompareSet(W8, Condition.eq),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
@@ -292,7 +297,7 @@ object CodeGenerator {
             instructions ++= List(
                 Move64(W20, RegisterOperand(W0)),
                 Compare(W19, RegisterOperand(W20)),
-                CompareSet(W8, Invcond.ne),
+                CompareSet(W8, Condition.ne),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
@@ -388,8 +393,8 @@ object CodeGenerator {
             printTypes += BoolType
             instructions += BranchLink("_printb")
         case Neg(expr, _) =>
-            printTypes += BoolType
-            instructions += BranchLink("_printb")
+            printTypes += IntType
+            instructions += BranchLink("_printi")
         case Len(expr, _) => 
             printTypes += IntType
             instructions += BranchLink("_printi")
