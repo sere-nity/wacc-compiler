@@ -189,11 +189,23 @@ object CodeGenerator {
             generateStatement(elseStmt)
             instructions += Label(endLabel)
         case While(cond, body, _) =>
+            val startLabel = s".L${labels}"
+            val endLabel = s".L${labels+1}"
+            labels += 2
+            instructions += Label(startLabel)
+            val reg = generateExpression(cond)
+            instructions ++= List(
+                Move64(reg, RegisterOperand(W8)),
+                Compare(W8, ImmediateValue(0)),
+                BranchConditional(Condition.eq, endLabel)
+            )
+            generateStatement(body)
+            instructions += Branch(startLabel)
+            instructions += Label(endLabel)
         case Sequence(first, second) => 
             generateStatement(first)
             generateStatement(second)
-        case _ => // TODO: rest of statements 
-
+        case Function(typex, name, params, body) => 
     }
 
     private def generateExpression(expr: Expr): Register = expr match {
