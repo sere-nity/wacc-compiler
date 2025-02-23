@@ -58,7 +58,7 @@ case class RegisterOperand(reg: Register) extends Operand
 case class LabelOperand(label: String) extends Operand
 
 case class PrintFunction(types: List[SemType]) extends Instruction
-case class ReadFunction() extends Instruction
+case class ReadFunction(types: List[SynType]) extends Instruction
 case class PrintLnFunction() extends Instruction
 
 // Add registers

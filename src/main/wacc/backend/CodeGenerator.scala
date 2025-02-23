@@ -11,6 +11,7 @@ object CodeGenerator {
     private var isPrintLn = false
     private val data = mutable.ListBuffer[String]()
     private val printTypes = mutable.Set[SemType]()
+    private val readTypes = mutable.Set[SynType]()
     private val registerAllocator = new RegisterAllocator()
 
 
@@ -73,7 +74,7 @@ object CodeGenerator {
         }
         if (isRead) {
             globalInstructions ++= List(
-                ReadFunction()
+                ReadFunction(readTypes.toList)
             )
         }
 
@@ -123,13 +124,15 @@ object CodeGenerator {
             // move the result register to allocated register
             instructions += Move64(reg, RegisterOperand(X8))
         case Assign(lhs, rhs, _) => 
-            val reg = generateLValue(lhs)
+            val (_, reg) = identifyLValue(lhs)
             generateRValue(rhs)
             instructions += Move64(reg, RegisterOperand(X0))
         case Read(lval, _) =>
             isRead = true
-            generateLValue(lval)
-            instructions += BranchLink("_readi")
+            val (valType, reg) = identifyLValue(lval)
+            instructions += Move64(X0, RegisterOperand(reg))
+            addReadType(valType)
+            instructions += Move64(reg, RegisterOperand(X0))
         case Free(expr, _) => 
         case Return(expr, _) => 
         case Exit(expr, _) => 
@@ -186,11 +189,11 @@ object CodeGenerator {
         case _ => // TODO: rest of expressions 
     }
 
-    private def generateLValue(lvalue: LValue): Register = lvalue match {
-        case IdentL(name, _) => registerAllocator.getValTypeAndRegister(name)._2
-        // TODO - Below cases are not implemented yet 
-        case ArrayElemL(name, index, _) => X0
-        case PairElem(fst, snd, _) => X0
+    private def identifyLValue(lvalue: LValue): (SynType, Register) = lvalue match {
+        case IdentL(name, _) => registerAllocator.getValTypeAndRegister(name)
+        // TODO - Below cases are not implemented yet
+        case ArrayElemL(name, index, _) => (SynInt, X0)
+        case PairElem(fst, snd, _) => (SynInt, X0)
     }
 
     private def addPrintType(expr: Expr): Unit = expr match {
@@ -224,6 +227,17 @@ object CodeGenerator {
                 case _ => // TODO: array, pair and pair token types
             }
         case _ => // TODO: array, pair and unknown types
+    }
+
+    private def addReadType(valType: SynType): Unit = {
+        readTypes += valType
+        valType match {
+            case SynInt => 
+                instructions += BranchLink("_readi")
+            case SynChar => 
+                instructions += BranchLink("_readc")
+            case _ => // Read only supports int and char
+        }
     }
 
     private def generateRValue(rvalue: RValue): Unit = rvalue match {

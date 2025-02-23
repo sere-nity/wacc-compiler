@@ -27,8 +27,8 @@ object InstructionFormatter {
             case Add12(dest, src1, src2) => formatThreeOperand("add", RegisterOperand(dest), RegisterOperand(src1), src2)
             case BranchLink(label) => formatOneOperand("bl", LabelOperand(label))
             case ReturnInstr() => formatNoOperand("ret")
-            case PrintFunction(valTypes) => formatPrintFunction(valTypes)
-            case ReadFunction() => formatReadFunction()
+            case PrintFunction(printTypes) => formatPrintFunction(printTypes)
+            case ReadFunction(readTypes) => formatReadFunction(readTypes)
             case PrintLnFunction() => formatPrintLnFunction()
         }
     
@@ -157,7 +157,13 @@ object InstructionFormatter {
             case ArrayType(elem) => "to be implemented"
             case UnknownType => "to be implemented"
         }.mkString("\n")
-
+    
+    def formatReadFunction(valTypes: List[SynType]): String = 
+        valTypes.map {
+            case SynInt => intRead
+            case SynChar => charRead
+            case _ => "read can only be used for int and char"
+        }.mkString("\n")
     // Ugly code corner I'm sorry :(, fix later, extremely low priority
 
     val intPrint = """
@@ -248,7 +254,7 @@ _prints:
 	ldp lr, xzr, [sp], #16
 	ret
 """
-    def formatReadFunction(): String = """
+    val intRead = """
 // length of .L._readi_str0
 	.word 2
 .L._readi_str0:
@@ -267,7 +273,27 @@ _readi:
 	// pop {x0, lr}
 	ldp x0, lr, [sp], #16
 	ret
-    """
+"""
+    val charRead = """
+// length of .L._readc_str0
+	.word 3
+.L._readc_str0:
+	.asciz " %c"
+.align 4
+_readc:
+	// X0 contains the "original" value of the destination of the read
+	// allocate space on the stack to store the read: preserve alignment!
+	// the passed default argument should be stored in case of EOF
+	// aarch64 mandates 16-byte SP alignment at all times, might as well merge the stores
+	// push {x0, lr}
+	stp x0, lr, [sp, #-16]!
+	mov x1, sp
+	adr x0, .L._readc_str0
+	bl scanf
+	// pop {x0, lr}
+	ldp x0, lr, [sp], #16
+	ret
+"""
     def formatPrintLnFunction(): String = """
 // length of .L._println_str0
 	.word 0
