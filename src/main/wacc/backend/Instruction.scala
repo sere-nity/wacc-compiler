@@ -63,6 +63,7 @@ case class ReadFunction(types: List[SynType]) extends Instruction
 case class PrintLnFunction() extends Instruction
 case class Overflow() extends Instruction
 case class DivZeroError() extends Instruction
+case class BadChar() extends Instruction
 
 /* Opeation assembly instructions */
 sealed trait Operation extends Instruction
@@ -77,6 +78,8 @@ case class NegS(dest: Register, src: Operand) extends Operation
 case class SMul(dest: Register, src1: Register, src2: Operand) extends Operation
 case class StDiv(dest: Register, src1: Operand, src2: Operand) extends Operation
 case class MSub(des:Register, div: Register, src1: Operand, src2: Operand) extends Operation
+case class Test(dest: Register, against: Operand) extends Operation
+case class Csel(dest: Register, src1: Register, src2: Register, cond: Condition) extends Operation
 
 enum Condition extends Operand:
   case eq, ne, cs, cc, mi, pl, vs, vc, hi, ls, ge, lt, gt, le

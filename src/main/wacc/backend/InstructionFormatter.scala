@@ -34,6 +34,8 @@ object InstructionFormatter {
             case SMul(dest, src1, src2) => formatThreeOperand("smull", RegisterOperand(dest), RegisterOperand(src1), src2)
             case StDiv(dest, src1, src2) => formatThreeOperand("sdiv", RegisterOperand(dest), src1, src2)
             case MSub(dest, divReg, src1, src2) => formatFourOperand("msub", RegisterOperand(dest), RegisterOperand(divReg), src1, src2)
+            case Test(dest, against) => formatTwoOperand("tst", RegisterOperand(dest), against)
+            case Csel(dest, src1, src2, cond) => formatFourOperand("csel", RegisterOperand(dest), RegisterOperand(src1), RegisterOperand(src2), LabelOperand(cond.toString()))
             case BranchLink(label) => formatOneOperand("bl", LabelOperand(label))
             // hard coded change later
             case BranchConditional(cond, label) => s"\tb.${cond.toString()} $label"
@@ -43,6 +45,7 @@ object InstructionFormatter {
             case PrintLnFunction() => formatPrintLnFunction()
             case Overflow() => formatOverflow()
             case DivZeroError() => formatDivZeroError()
+            case BadChar() => formatBadChar()
         }
     
  
@@ -183,4 +186,5 @@ object InstructionFormatter {
     
     def formatOverflow(): String = overflowFunc
     def formatDivZeroError(): String = divZeroErrorFunc
+    def formatBadChar(): String = badCharFunc
 }

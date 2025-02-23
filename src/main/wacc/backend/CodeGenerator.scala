@@ -10,6 +10,7 @@ object CodeGenerator {
     private var isPrint = false
     private var isPrintLn = false
     private var overflowCheck = false
+    private var badChar = false
     private var divZero = false
     private var labels = 0
     private val data = mutable.ListBuffer[String]()
@@ -88,6 +89,11 @@ object CodeGenerator {
         if (divZero) {
             globalInstructions ++= List(
                 DivZeroError()
+            )
+        }
+        if (badChar) {
+            globalInstructions ++= List(
+                BadChar()
             )
         }
         globalInstructions.toList
@@ -233,7 +239,7 @@ object CodeGenerator {
             val reg2 = generateExpression(right)
             instructions ++= List(
                 Move64(reg2, RegisterOperand(W0)),
-                SubS(W8, reg2, RegisterOperand(reg1)),
+                SubS(W8, reg1, RegisterOperand(reg2)),
                 BranchConditional(Condition.vs, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
@@ -424,8 +430,21 @@ object CodeGenerator {
             )
             W8
         case Len(expr, _) => X0
-        case Ord(expr, _) => X0
-        case Chr(expr, _) => X0
+        case Ord(expr, _) =>
+            generateExpression(expr)
+        case Chr(expr, _) => 
+            badChar = true
+            val reg = generateExpression(expr)
+            instructions ++= List(
+                Move64(W8, RegisterOperand(reg)),
+                Test(W8, LabelOperand("#0xffffff80")),
+                Csel(X1, X8, X1, Condition.ne),
+                BranchConditional(Condition.ne, "_errBadChar"),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
+            W8
         case PairLiter(value) => X0
         case ArrayElem(ident, indices, _) => X0
     }
