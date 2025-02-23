@@ -60,12 +60,16 @@ case class LabelOperand(label: String) extends Operand
 case class PrintFunction(types: List[SemType]) extends Instruction
 case class ReadFunction(types: List[SynType]) extends Instruction
 case class PrintLnFunction() extends Instruction
+case class Overflow() extends Instruction
 
-// Add registers
+/* Opeation assembly instructions */
 sealed trait Operation extends Instruction
+//Add lower 12 bits (used in StrLiter)
 case class Add12(dest: Register, src1: Register, src2: Operand) extends Operation
 case class Compare(reg1: Register, src2: Operand) extends Operation
 case class CompareSet(dest: Register, invcond: Invcond) extends Operation
+case class AddS(dest: Register, src1: Register, src2: Operand) extends Operation
+case class SubS(dest: Register, src1: Register, src2: Operand) extends Operation
 
 enum Invcond extends Operand:
   case eq, ne, cs, cc, mi, pl, vs, vc, hi, ls, ge, lt, gt, le

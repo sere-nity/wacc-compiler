@@ -27,11 +27,14 @@ object InstructionFormatter {
             case Add12(dest, src1, src2) => formatThreeOperand("add", RegisterOperand(dest), RegisterOperand(src1), src2)
             case Compare(reg1, src2) => formatTwoOperand("cmp", RegisterOperand(reg1), src2)
             case CompareSet(dest, invcond) => formatTwoOperand("cset", RegisterOperand(dest), LabelOperand(invcond.toString()))
+            case AddS(dest, src1, src2) => formatThreeOperand("adds", RegisterOperand(dest), RegisterOperand(src1), src2)
+            case SubS(dest, src1, src2) => formatThreeOperand("subs", RegisterOperand(dest), RegisterOperand(src1), src2)
             case BranchLink(label) => formatOneOperand("bl", LabelOperand(label))
             case ReturnInstr() => formatNoOperand("ret")
             case PrintFunction(printTypes) => formatPrintFunction(printTypes)
             case ReadFunction(readTypes) => formatReadFunction(readTypes)
             case PrintLnFunction() => formatPrintLnFunction()
+            case Overflow() => formatOverflow()
         }
     
  
@@ -166,4 +169,6 @@ object InstructionFormatter {
             case SynChar => charRead
             case _ => "read can only be used for int and char"
         }.mkString("\n")
+    
+    def formatOverflow(): String = overflowFunc
 }

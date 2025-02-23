@@ -9,6 +9,7 @@ object CodeGenerator {
     private var isRead = false
     private var isPrint = false
     private var isPrintLn = false
+    private var overflowCheck = false
     private val data = mutable.ListBuffer[String]()
     private val printTypes = mutable.Set[SemType]()
     private val readTypes = mutable.Set[SynType]()
@@ -61,7 +62,12 @@ object CodeGenerator {
             LoadPair(FP, LR, SP, 16, writeBack = false, postIncrement = true),
             ReturnInstr()
         )
-
+        if (overflowCheck) {
+            globalInstructions ++= List(
+                Overflow()
+            )
+            isPrint = true
+        }
         if (isPrintLn) {
             globalInstructions ++= List(
                 PrintFunction(printTypes.toList),
@@ -156,6 +162,10 @@ object CodeGenerator {
 
     }
 
+    // Just noticed some flawed logic in the code. 
+    // It hardcodes W19 and W20, but it should be using 
+    // the registers allocated by the register allocator
+    // Urgent fix!!
     private def generateExpression(expr: Expr): Unit = expr match {
         case IntLiter(value) => 
             instructions ++= List(
@@ -187,7 +197,31 @@ object CodeGenerator {
             val (_, reg) = registerAllocator.getValTypeAndRegister(name)
             instructions += Move64(X0, RegisterOperand(reg))
         case Add(left, right, _) => 
+            overflowCheck = true
+            printTypes += StringType
+            generateExpression(left)
+            instructions += Move64(W19, RegisterOperand(W0))
+            generateExpression(right)
+            instructions ++= List(
+                Move64(W20, RegisterOperand(W0)),
+                AddS(W8, W19, RegisterOperand(W20)),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
         case Sub(left, right, _) =>
+            overflowCheck = true
+            printTypes += StringType
+            generateExpression(left)
+            instructions += Move64(W19, RegisterOperand(W0))
+            generateExpression(right)
+            instructions ++= List(
+                Move64(W20, RegisterOperand(W0)),
+                SubS(W8, W19, RegisterOperand(W20)),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
         case Mul(left, right, _) =>
         case Div(left, right, _) =>
         case Mod(left, right, _) =>
