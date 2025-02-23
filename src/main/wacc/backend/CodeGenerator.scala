@@ -10,6 +10,7 @@ object CodeGenerator {
     private var isPrint = false
     private var isPrintLn = false
     private var overflowCheck = false
+    private var divZero = false
     private val data = mutable.ListBuffer[String]()
     private val printTypes = mutable.Set[SemType]()
     private val readTypes = mutable.Set[SynType]()
@@ -83,7 +84,11 @@ object CodeGenerator {
                 ReadFunction(readTypes.toList)
             )
         }
-
+        if (divZero) {
+            globalInstructions ++= List(
+                DivZeroError()
+            )
+        }
         globalInstructions.toList
 
     }
@@ -234,9 +239,53 @@ object CodeGenerator {
                 Move64(W0, RegisterOperand(W8))
             )
             W8
-        case Mul(left, right, _) => X0
-        case Div(left, right, _) => X0
-        case Mod(left, right, _) => X0
+        case Mul(left, right, _) => 
+            overflowCheck = true
+            printTypes += StringType
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
+            instructions ++= List(
+                Move64(reg2, RegisterOperand(W0)),
+                SMul(X8, reg1, RegisterOperand(reg2)),
+                CompareForMul(X8, W8, LabelOperand("sxtw")),
+                BranchConditional(Condition.ne, "_errOverflow"),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
+            W8
+        case Div(left, right, _) => 
+            divZero = true
+            printTypes += StringType
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
+            instructions ++= List(
+                Compare(reg2, ImmediateValue(0)),
+                BranchConditional(Condition.eq, "_errDivZero"),
+                StDiv(W8, RegisterOperand(reg1), RegisterOperand(reg2)),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
+            W8
+        case Mod(left, right, _) => 
+            divZero = true
+            printTypes += StringType
+            val reg1 = generateExpression(left)
+            instructions += Move64(reg1, RegisterOperand(W0))
+            val reg2 = generateExpression(right)
+            instructions ++= List(
+                Compare(reg2, ImmediateValue(0)),
+                BranchConditional(Condition.eq, "_errDivZero"),
+                StDiv(W17, RegisterOperand(reg1), RegisterOperand(reg2)),
+                MSub(W8, W17, RegisterOperand(reg2), RegisterOperand(reg1)),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
+            W8
         case GT(left, right, _) =>
             val reg1 = generateExpression(left)
             instructions += Move64(reg1, RegisterOperand(W0))
@@ -321,13 +370,26 @@ object CodeGenerator {
             val reg = generateExpression(expr)
             instructions ++= List(
                 Move64(reg, RegisterOperand(W0)),
+                Compare(reg, ImmediateValue(1)),
                 CompareSet(W8, Condition.ne),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(W0, RegisterOperand(W8))
             )
             W8
-        case Neg(expr, _) => X0
+        case Neg(expr, _) => 
+            overflowCheck = true
+            printTypes += StringType
+            val reg = generateExpression(expr)
+            instructions ++= List(
+                Move64(reg, RegisterOperand(W0)),
+                NegS(W8, RegisterOperand(reg)),
+                BranchConditional(Condition.vs, "_errOverflow"),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move64(W0, RegisterOperand(W8))
+            )
+            W8
         case Len(expr, _) => X0
         case Ord(expr, _) => X0
         case Chr(expr, _) => X0

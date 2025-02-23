@@ -27,8 +27,13 @@ object InstructionFormatter {
             case Add12(dest, src1, src2) => formatThreeOperand("add", RegisterOperand(dest), RegisterOperand(src1), src2)
             case Compare(reg1, src2) => formatTwoOperand("cmp", RegisterOperand(reg1), src2)
             case CompareSet(dest, cond) => formatTwoOperand("cset", RegisterOperand(dest), LabelOperand(cond.toString()))
+            case CompareForMul(dest64, dest32, label) => formatThreeOperand("cmp", RegisterOperand(dest64), RegisterOperand(dest32), label)
             case AddS(dest, src1, src2) => formatThreeOperand("adds", RegisterOperand(dest), RegisterOperand(src1), src2)
             case SubS(dest, src1, src2) => formatThreeOperand("subs", RegisterOperand(dest), RegisterOperand(src1), src2)
+            case NegS(dest, src) => formatTwoOperand("negs", RegisterOperand(dest), src)
+            case SMul(dest, src1, src2) => formatThreeOperand("smull", RegisterOperand(dest), RegisterOperand(src1), src2)
+            case StDiv(dest, src1, src2) => formatThreeOperand("sdiv", RegisterOperand(dest), src1, src2)
+            case MSub(dest, divReg, src1, src2) => formatFourOperand("msub", RegisterOperand(dest), RegisterOperand(divReg), src1, src2)
             case BranchLink(label) => formatOneOperand("bl", LabelOperand(label))
             // hard coded change later
             case BranchConditional(cond, label) => s"\tb.${cond.toString()} $label"
@@ -37,6 +42,7 @@ object InstructionFormatter {
             case ReadFunction(readTypes) => formatReadFunction(readTypes)
             case PrintLnFunction() => formatPrintLnFunction()
             case Overflow() => formatOverflow()
+            case DivZeroError() => formatDivZeroError()
         }
     
  
@@ -146,6 +152,9 @@ object InstructionFormatter {
     def formatThreeOperand(ins: String, op1: Operand, op2: Operand, op3: Operand): String = {
         s"\t$ins ${formatOperand(op1)}, ${formatOperand(op2)}, ${formatOperand(op3)}"
     }
+    def formatFourOperand(ins: String, op1: Operand, op2: Operand, op3: Operand, op4: Operand): String = {
+        s"\t$ins ${formatOperand(op1)}, ${formatOperand(op2)}, ${formatOperand(op3)}, ${formatOperand(op4)}"
+    }
     def formatData(data: List[String]): String = {
         data.zipWithIndex.map { case (d, n) =>
             s"\n// length of .L.str$n" +
@@ -173,4 +182,5 @@ object InstructionFormatter {
         }.mkString("\n")
     
     def formatOverflow(): String = overflowFunc
+    def formatDivZeroError(): String = divZeroErrorFunc
 }
