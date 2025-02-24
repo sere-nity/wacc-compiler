@@ -50,6 +50,13 @@ object InstructionFormatter {
             case BadChar() => formatBadChar()
             case Comment(comment) => s"\t// $comment"
             case Malloc() => formatMalloc()
+            case ArrayOutOfBounds() => formatArrayOutOfBounds()
+            case IntArrStore() => intArrayStore
+            case CharBoolArrStore() => charBoolArrayStore
+            case StrArrStore() => strArrayStore
+            case IntArrLoad() => intArrayLoad
+            case CharBoolArrLoad() => charBoolArrayLoad
+            case StrArrLoad() => strArrayLoad
         }
     
  
@@ -192,4 +199,5 @@ object InstructionFormatter {
     def formatDivZeroError(): String = divZeroErrorFunc
     def formatBadChar(): String = badCharFunc
     def formatMalloc(): String = mallocFunc
+    def formatArrayOutOfBounds(): String = arrayOutOfBoundsFunc
 }

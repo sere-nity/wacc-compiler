@@ -69,6 +69,13 @@ case class Overflow() extends Instruction
 case class DivZeroError() extends Instruction
 case class BadChar() extends Instruction
 case class Malloc() extends Instruction
+case class ArrayOutOfBounds() extends Instruction
+case class IntArrStore() extends Instruction
+case class CharBoolArrStore() extends Instruction
+case class StrArrStore() extends Instruction
+case class IntArrLoad() extends Instruction
+case class CharBoolArrLoad() extends Instruction
+case class StrArrLoad() extends Instruction
 
 /* Opeation assembly instructions */
 sealed trait Operation extends Instruction

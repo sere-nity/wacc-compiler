@@ -14,6 +14,13 @@ object CodeGenerator {
     private var divZero = false
     private var labels = 0
     private var malloc = false
+    private var outOfBounds = false
+    private var intArrStore = false
+    private var charBoolArrStore = false
+    private var strArrStore = false
+    private var intArrLoad = false
+    private var charBoolArrLoad = false
+    private var strArrLoad = false
     private val data = mutable.ListBuffer[String]()
     private val printTypes = mutable.Set[SemType]()
     private val readTypes = mutable.Set[SynType]()
@@ -102,6 +109,41 @@ object CodeGenerator {
                 Malloc()
             )
         }
+        if (outOfBounds) {
+            globalInstructions ++= List(
+                ArrayOutOfBounds()
+            )
+        }
+        if (intArrStore) {
+            globalInstructions ++= List(
+                IntArrStore()
+            )
+        }
+        if (charBoolArrStore) {
+            globalInstructions ++= List(
+                CharBoolArrStore()
+            )
+        }
+        if (strArrStore) {
+            globalInstructions ++= List(
+                StrArrStore()
+            )
+        }
+        if (intArrLoad) {
+            globalInstructions ++= List(
+                IntArrLoad()
+            )
+        }
+        if (charBoolArrLoad) {
+            globalInstructions ++= List(
+                CharBoolArrLoad()
+            )
+        }
+        if (strArrLoad) {
+            globalInstructions ++= List(
+                StrArrLoad()
+            )
+        }
         globalInstructions.toList
 
     }
@@ -154,9 +196,31 @@ object CodeGenerator {
         case Assign(lhs, rhs, _) => 
             val (valType, reg) = identifyLValue(lhs)
             val fromReg = generateRValue(rhs)
-            if (valType == SynString || valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString)) then {
+            if (valType == SynString) then {
                 instructions += Move64(get64BitRegister(reg), RegisterOperand(get64BitRegister(fromReg)))
-            } else {
+            } else if valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString) then {
+                rhs match
+                    case PairElem(fst, snd, pos) => 
+                    case ExprR(expr) => 
+                        instructions += Move64(X7, RegisterOperand(get64BitRegister(reg)))
+                        expr match
+                            case IntLiter(value) => instructions+= BranchLink("_arrStore4")
+                            case BoolLiter(value) =>instructions+= BranchLink("_arrStore1")
+                            case CharLiter(value) => instructions+= BranchLink("_arrStore1")
+                            case StrLiter(value) => instructions+= BranchLink("_arrStore8")
+                            case Ident(name, _) => registerAllocator.getValTypeAndRegister(name)._1 match
+                                case SynInt => instructions+= BranchLink("_arrStore4")
+                                case SynBool => instructions+= BranchLink("_arrStore1")
+                                case SynChar => instructions+= BranchLink("_arrStore1")
+                                case SynString => instructions+= BranchLink("_arrStore8")
+                                case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
+                            case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
+                    case ArrayLiterR(elems, pos) => 
+                        instructions += Move64(get64BitRegister(reg), RegisterOperand(get64BitRegister(fromReg)))
+                    case NewPairR(fst, snd) =>
+                    case CallR(func, args, pos) =>
+            }
+            else {
                 instructions += Move64(reg, RegisterOperand(fromReg))
             }
         case Read(lval, _) =>
@@ -510,13 +574,59 @@ object CodeGenerator {
             )
             W8
         case PairLiter(value) => X0
-        case ArrayElem(ident, indices, _) => X0
+        case ArrayElem(ident, indices, _) => 
+            outOfBounds = true
+            var regW8: Register = W8
+            var regW7: Register = W7
+            val (valType, reg) = registerAllocator.getValTypeAndRegister(ident)
+            val elem = valType match {
+                case SynArray(elem) => elem
+                case _ => throw new RuntimeException("Not an array")
+            }
+            elem match {
+                case SynInt => 
+                    intArrLoad = true
+                case SynBool => 
+                    charBoolArrLoad = true
+                case SynString => 
+                    strArrLoad = true
+                    regW8 = get64BitRegister(regW8)
+                    regW7 = get64BitRegister(regW7)
+                case _ => // unreachable case; do nothing
+            }
+            val indexReg = generateExpression(indices.head)
+            instructions ++= List(
+                Move32(W17, RegisterOperand(indexReg)),
+                Move64(X7, RegisterOperand(get64BitRegister(reg))),
+                BranchLink("_arrLoad4"),
+                Move64(regW8, RegisterOperand(regW7)),
+                Move64(W0, RegisterOperand(W8))
+            )
+            W8
+
     }
 
     private def identifyLValue(lvalue: LValue): (SynType, Register) = lvalue match {
         case IdentL(name, _) => registerAllocator.getValTypeAndRegister(name)
+        case ArrayElemL(name, index, _) => 
+            outOfBounds = true
+            val (valType, reg) = registerAllocator.getValTypeAndRegister(name)
+            val elem = valType match {
+                case SynArray(elem) => elem
+                // unreachable case below
+                case _ => throw new RuntimeException("Not an array")
+            } 
+            elem match
+                case SynInt => intArrStore = true
+                case SynBool => charBoolArrStore = true
+                case SynChar => charBoolArrStore = true
+                case SynString => strArrStore = true
+                case _ => // unreachable case; do nothing
+            // this is wrong/hacky, but i need to see why index is a list..? - Tanish
+            val indexReg = generateExpression(index.head)
+            instructions += Move32(W17, RegisterOperand(indexReg))
+            (valType, reg)
         // TODO - Below cases are not implemented yet
-        case ArrayElemL(name, index, _) => (SynInt, X0)
         case PairElem(fst, snd, _) => (SynInt, X0)
     }
 
@@ -614,7 +724,27 @@ object CodeGenerator {
         case Chr(expr, _) =>
             printTypes += CharType
             instructions += BranchLink("_printc")
-        case ArrayElem(ident, indices, _) => // Actually dont think you can print arrays directly in WACC
+        case ArrayElem(ident, indices, _) => 
+            val (valType, _) = registerAllocator.variableMap(ident)
+            val elem = valType match {
+                case SynArray(elem) => elem
+                case _ => throw new RuntimeException("Not an array")
+            }
+            elem match {
+                case SynInt => 
+                    printTypes += IntType
+                    instructions += BranchLink("_printi")
+                case SynBool => 
+                    printTypes += BoolType
+                    instructions += BranchLink("_printb")
+                case SynChar => 
+                    printTypes += CharType
+                    instructions += BranchLink("_printc")
+                case SynString => 
+                    printTypes += StringType
+                    instructions += BranchLink("_prints")
+                case _ => // no other types supported in wacc
+            }
         case PairLiter(value) => 
     }
 

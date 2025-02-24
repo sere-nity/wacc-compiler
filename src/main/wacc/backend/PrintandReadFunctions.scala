@@ -242,3 +242,125 @@ _errOutOfMemory:
 	mov w0, #-1
 	bl exit
 """
+
+val arrayOutOfBoundsFunc = """
+// length of .L._errOutOfBounds_str0
+	.word 42
+.L._errOutOfBounds_str0:
+	.asciz "fatal error: array index %d out of bounds\n"
+.align 4
+_errOutOfBounds:
+	adr x0, .L._errOutOfBounds_str0
+	bl printf
+	mov x0, #0
+	bl fflush
+	mov w0, #-1
+	bl exit
+"""
+
+val intArrayStore = """
+_arrStore4:
+	// Special calling convention: array ptr passed in X7, index in X17, value to store in X8, LR (W30) is used as general register
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	cmp w17, #0
+	csel x1, x17, x1, lt // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.lt _errOutOfBounds
+	ldur w30, [x7, #-4]
+	cmp w17, w30
+	csel x1, x17, x1, ge // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.ge _errOutOfBounds
+	str w8, [x7, x17, lsl #2]
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+
+val strArrayStore = """
+_arrStore8:
+	// Special calling convention: array ptr passed in X7, index in X17, value to store in X8, LR (W30) is used as general register
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	cmp w17, #0
+	csel x1, x17, x1, lt // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.lt _errOutOfBounds
+	ldur w30, [x7, #-4]
+	cmp w17, w30
+	csel x1, x17, x1, ge // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.ge _errOutOfBounds
+	str x8, [x7, x17, lsl #3]
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+
+val charBoolArrayStore = """"
+_arrStore1:
+	// Special calling convention: array ptr passed in X7, index in X17, value to store in X8, LR (W30) is used as general register
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	cmp w17, #0
+	csel x1, x17, x1, lt // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.lt _errOutOfBounds
+	ldur w30, [x7, #-4]
+	cmp w17, w30
+	csel x1, x17, x1, ge // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.ge _errOutOfBounds
+	strb w8, [x7, x17]
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+
+val intArrayLoad = """
+_arrLoad4:
+	// Special calling convention: array ptr passed in X7, index in X17, LR (W30) is used as general register, and return into X7
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	cmp w17, #0
+	csel x1, x17, x1, lt // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.lt _errOutOfBounds
+	ldur w30, [x7, #-4]
+	cmp w17, w30
+	csel x1, x17, x1, ge // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.ge _errOutOfBounds
+	ldr w7, [x7, x17, lsl #2]
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+	"""
+
+val charBoolArrayLoad = """
+_arrLoad1:
+	// Special calling convention: array ptr passed in X7, index in X17, LR (W30) is used as general register, and return into X7
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	cmp w17, #0
+	csel x1, x17, x1, lt // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.lt _errOutOfBounds
+	ldur w30, [x7, #-4]
+	cmp w17, w30
+	csel x1, x17, x1, ge // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.ge _errOutOfBounds
+	ldrb w7, [x7, x17]
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+val strArrayLoad = """
+_arrLoad8:
+	// Special calling convention: array ptr passed in X7, index in X17, LR (W30) is used as general register, and return into X7
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	cmp w17, #0
+	csel x1, x17, x1, lt // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.lt _errOutOfBounds
+	ldur w30, [x7, #-4]
+	cmp w17, w30
+	csel x1, x17, x1, ge // this must be a 64-bit move so that it doesn't truncate if the move fails
+	b.ge _errOutOfBounds
+	ldr x7, [x7, x17, lsl #3]
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
