@@ -17,6 +17,7 @@ object InstructionFormatter {
                 => formatPairOp("stp", reg1, reg2, base, offset, writeBack, postIncrement)
             case LoadPair(reg1, reg2, base, offset, writeBack, postIncrement) 
                 => formatPairOp("ldp", reg1, reg2, base, offset, writeBack, postIncrement)
+            case Store(reg, base, offset) => formatUnscaledOp("str", reg, base, offset)
             case StoreUnscaled(reg, base, offset) =>
                 formatUnscaledOp("stur", reg, base, offset)
             case LoadUnscaled(reg, base, offset) =>
@@ -24,7 +25,7 @@ object InstructionFormatter {
             case Move32(dest, src) => formatTwoOperand("mov", RegisterOperand(dest), src)
             case Move64(dest, src) => formatTwoOperand("mov", RegisterOperand(dest), src)
             case SetAdrPC(dest, src) => formatTwoOperand("adrp", RegisterOperand(dest), src)
-            case Add12(dest, src1, src2) => formatThreeOperand("add", RegisterOperand(dest), RegisterOperand(src1), src2)
+            case AddInstr(dest, src1, src2) => formatThreeOperand("add", RegisterOperand(dest), RegisterOperand(src1), src2)
             case Compare(reg1, src2) => formatTwoOperand("cmp", RegisterOperand(reg1), src2)
             case CompareSet(dest, cond) => formatTwoOperand("cset", RegisterOperand(dest), LabelOperand(cond.toString()))
             case CompareForMul(dest64, dest32, label) => formatThreeOperand("cmp", RegisterOperand(dest64), RegisterOperand(dest32), label)
@@ -47,6 +48,8 @@ object InstructionFormatter {
             case Overflow() => formatOverflow()
             case DivZeroError() => formatDivZeroError()
             case BadChar() => formatBadChar()
+            case Comment(comment) => s"\t// $comment"
+            case Malloc() => formatMalloc()
         }
     
  
@@ -173,7 +176,7 @@ object InstructionFormatter {
             case CharType => charPrint
             case BoolType => boolPrint
             case StringType => stringPrint
-            case PairType(fst, snd) => "to be implemented"
+            case PairType(fst, snd) => pairPrint
             case ArrayType(elem) => "to be implemented"
             case UnknownType => "to be implemented"
         }.mkString("\n")
@@ -188,4 +191,5 @@ object InstructionFormatter {
     def formatOverflow(): String = overflowFunc
     def formatDivZeroError(): String = divZeroErrorFunc
     def formatBadChar(): String = badCharFunc
+    def formatMalloc(): String = mallocFunc
 }

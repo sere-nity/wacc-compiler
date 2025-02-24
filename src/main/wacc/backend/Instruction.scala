@@ -20,7 +20,9 @@ case class StorePair(
   writeBack: Boolean,    // For '!' suffix (pre-increment)
   postIncrement: Boolean // For post-increment
 ) extends Instruction
-// STUR 
+
+// Store Instructions
+case class Store(reg: Register, base: Register, offset: Int) extends Instruction
 case class StoreUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
 
 // LDP
@@ -66,11 +68,11 @@ case class PrintLnFunction() extends Instruction
 case class Overflow() extends Instruction
 case class DivZeroError() extends Instruction
 case class BadChar() extends Instruction
+case class Malloc() extends Instruction
 
 /* Opeation assembly instructions */
 sealed trait Operation extends Instruction
-//Add lower 12 bits (used in StrLiter)
-case class Add12(dest: Register, src1: Register, src2: Operand) extends Operation
+case class AddInstr(dest: Register, src1: Register, src2: Operand) extends Operation
 case class Compare(reg1: Register, src2: Operand) extends Operation
 case class CompareSet(dest: Register, cond: Condition) extends Operation
 case class CompareForMul(dest1: Register, dest2: Register, label: Operand) extends Operation
@@ -83,5 +85,8 @@ case class MSub(des:Register, div: Register, src1: Operand, src2: Operand) exten
 case class Test(dest: Register, against: Operand) extends Operation
 case class Csel(dest: Register, src1: Register, src2: Register, cond: Condition) extends Operation
 
+
 enum Condition extends Operand:
   case eq, ne, cs, cc, mi, pl, vs, vc, hi, ls, ge, lt, gt, le
+
+case class Comment(comment: String) extends Instruction

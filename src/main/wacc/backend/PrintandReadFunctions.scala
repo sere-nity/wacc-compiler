@@ -90,6 +90,26 @@ _prints:
 	ldp lr, xzr, [sp], #16
 	ret
 """
+
+	val pairPrint = """
+// length of .L._printp_str0
+	.word 2
+.L._printp_str0:
+	.asciz "%p"
+.align 4
+_printp:
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	mov x1, x0
+	adr x0, .L._printp_str0
+	bl printf
+	mov x0, #0
+	bl fflush
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+"""
+
     val intRead = """
 // length of .L._readi_str0
 	.word 2
@@ -187,4 +207,38 @@ _errBadChar:
 	bl fflush
 	mov w0, #-1
 	bl exit
-	"""
+"""
+val outOfMemory = """
+// length of .L._errOutOfMemory_str0
+	.word 27
+.L._errOutOfMemory_str0:
+	.asciz "fatal error: out of memory\n"
+.align 4
+_errOutOfMemory:
+	adr x0, .L._errOutOfMemory_str0
+	bl _prints
+	mov w0, #-1
+	bl exit
+ """
+
+val mallocFunc = """
+_malloc:
+	// push {lr}
+	stp lr, xzr, [sp, #-16]!
+	bl malloc
+	cbz x0, _errOutOfMemory
+	// pop {lr}
+	ldp lr, xzr, [sp], #16
+	ret
+
+// length of .L._errOutOfMemory_str0
+	.word 27
+.L._errOutOfMemory_str0:
+	.asciz "fatal error: out of memory\n"
+.align 4
+_errOutOfMemory:
+	adr x0, .L._errOutOfMemory_str0
+	bl _prints
+	mov w0, #-1
+	bl exit
+"""

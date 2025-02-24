@@ -13,6 +13,7 @@ object CodeGenerator {
     private var badChar = false
     private var divZero = false
     private var labels = 0
+    private var malloc = false
     private val data = mutable.ListBuffer[String]()
     private val printTypes = mutable.Set[SemType]()
     private val readTypes = mutable.Set[SynType]()
@@ -96,6 +97,11 @@ object CodeGenerator {
                 BadChar()
             )
         }
+        if (malloc) {
+            globalInstructions ++= List(
+                Malloc()
+            )
+        }
         globalInstructions.toList
 
     }
@@ -140,7 +146,7 @@ object CodeGenerator {
             // allocate register for the variable
             val reg = registerAllocator.allocateRegisterForVariable(name, valType)
             // move the result register to allocated register
-            if (valType == SynString) then {
+            if (valType == SynString || valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString)) then {
                 instructions += Move64(get64BitRegister(reg), RegisterOperand(X8))
             } else {
                 instructions += Move64(reg, RegisterOperand(W8))
@@ -148,7 +154,7 @@ object CodeGenerator {
         case Assign(lhs, rhs, _) => 
             val (valType, reg) = identifyLValue(lhs)
             val fromReg = generateRValue(rhs)
-            if (valType == SynString) then {
+            if (valType == SynString || valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString)) then {
                 instructions += Move64(get64BitRegister(reg), RegisterOperand(get64BitRegister(fromReg)))
             } else {
                 instructions += Move64(reg, RegisterOperand(fromReg))
@@ -206,6 +212,8 @@ object CodeGenerator {
             generateStatement(first)
             generateStatement(second)
         case Function(typex, name, params, body) => 
+        case Block(stmt) => 
+            
     }
 
     private def generateExpression(expr: Expr): Register = expr match {
@@ -232,15 +240,19 @@ object CodeGenerator {
             val label = s".L.str${data.length-1}"
             instructions ++= List(
                 SetAdrPC(X8, LabelOperand(label)),
-                Add12(X8, X8, LabelOperand(s":lo12:$label")),
+                AddInstr(X8, X8, LabelOperand(s":lo12:$label")),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move64(X0, RegisterOperand(X8))
             )
             X8
         case Ident(name, _) =>
-            val (_, reg) = registerAllocator.getValTypeAndRegister(name)
-            instructions += Move64(W0, RegisterOperand(reg))
+            val (valType, reg) = registerAllocator.getValTypeAndRegister(name)
+            if (valType == SynString || valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString)) then {
+                instructions += Move64(X0, RegisterOperand(get64BitRegister(reg)))
+            } else {
+                instructions += Move64(W0, RegisterOperand(reg))
+            }
             reg
 
         /* To whoever's refactoring: The move operation at the end 
@@ -536,7 +548,17 @@ object CodeGenerator {
                 case SynString => 
                     printTypes += StringType
                     instructions += BranchLink("_prints")
-                case _ => // TODO: array, pair and pair token types
+                case SynArray(elem) => elem match {
+                    case SynChar => 
+                        // Megamind moment - Array of chars is a string :mindblown:
+                        printTypes += StringType
+                        instructions += BranchLink("_prints")
+                    // This can only be bool, int, string, pair(?)
+                    case _ => 
+                        printTypes += PairType(UnknownType, UnknownType)
+                        instructions += BranchLink("_printp")
+                }
+                case _ => // TODO: pair and pair token types
             }
         case Add(left, right, _) => 
             printTypes += IntType
@@ -592,7 +614,7 @@ object CodeGenerator {
         case Chr(expr, _) =>
             printTypes += CharType
             instructions += BranchLink("_printc")
-        case ArrayElem(ident, indices, pos) => 
+        case ArrayElem(ident, indices, _) => // Actually dont think you can print arrays directly in WACC
         case PairLiter(value) => 
     }
 
@@ -609,7 +631,40 @@ object CodeGenerator {
 
     private def generateRValue(rvalue: RValue): Register = rvalue match {
         case ExprR(expr) => generateExpression(expr)
-        case ArrayLiterR(elems, _) => X0
+        case ArrayLiterR(elems, _) => 
+            malloc = true
+            isPrint = true
+            printTypes += StringType
+            val length = elems.length
+            val size = elems.headOption match {
+                case Some(value) => value match {
+                    case IntLiter(_) => 4
+                    case CharLiter(_) => 1
+                    case BoolLiter(_) => 1
+                    case StrLiter(_) => 4
+                    case _ => 0
+                }
+                case None => 0
+            }
+            instructions ++= List(
+                Comment(s"${length} element array"),
+                Move64(W0, ImmediateValue((length * size) + 4)),
+                BranchLink("_malloc"),
+                Move64(X16, RegisterOperand(X0)),
+                Comment("array pointers are shifted forwards by 4 bytes (to account for size)"),
+                AddInstr(X16, X16, ImmediateValue(4)),
+                Move64(W8, ImmediateValue(length)),
+                StoreUnscaled(W8, X16, -4),
+            )
+            for ((elem, i) <- elems.zipWithIndex) {
+                val reg = generateExpression(elem)
+                instructions ++= List(
+                    Move64(W8, RegisterOperand(reg)),
+                    Store(W8, X16, i * size)
+                )
+            }
+            instructions += Move64(X8, RegisterOperand(X16))
+            X8
         case NewPairR(fst, snd) => X0
         case PairElem(fst, snd, _) => X0
         case CallR(func, args, _) => X0
