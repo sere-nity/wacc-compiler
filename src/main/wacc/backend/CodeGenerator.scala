@@ -25,6 +25,7 @@ object CodeGenerator {
     private val printTypes = mutable.Set[SemType]()
     private val readTypes = mutable.Set[SynType]()
     private val registerAllocator = new RegisterAllocator()
+    private val functions = mutable.Map[String, mutable.ListBuffer[Instruction]]()
 
 
     def generate(program: Program): List[Instruction] = {
@@ -73,6 +74,23 @@ object CodeGenerator {
             LoadPair(FP, LR, SP, 16, writeBack = false, postIncrement = true),
             ReturnInstr()
         )
+
+        // Adding all functions
+        functions.foreach { 
+            case (name, instrs) =>
+                // Setup frame in function
+                globalInstructions ++= List(
+                    Label("wacc_"+name),
+                    StorePair(FP, LR, SP, -16, writeBack = true, postIncrement = false),
+                    Move64(FP, RegisterOperand(SP))
+                )
+                globalInstructions ++= instrs.toList
+
+                // Reset stack pointer, and do stack frame cleanup and return
+                globalInstructions ++= List(
+                    Comment("\'ere be dragons: this is 100% dead code, functions always end in returns!")
+                )
+        }
         if (overflowCheck) {
             globalInstructions ++= List(
                 Overflow()
@@ -231,6 +249,14 @@ object CodeGenerator {
             instructions += Move64(reg, RegisterOperand(W0))
         case Free(expr, _) => 
         case Return(expr, _) => 
+            val reg = generateExpression(expr)
+            instructions ++= List(
+                Move32(W0, RegisterOperand(reg)),
+                Comment("reset the stack pointer, undoing any pushes: this is often unnecessary, but is cheap"),
+                Move64(SP, RegisterOperand(FP)),
+                LoadPair(FP, LR, SP, 16, writeBack = false, postIncrement = true),
+                ReturnInstr()
+            )
         case Exit(expr, _) => 
             generateExpression(expr)
             instructions += BranchLink("exit")
@@ -276,6 +302,23 @@ object CodeGenerator {
             generateStatement(first)
             generateStatement(second)
         case Function(typex, name, params, body) => 
+            val funcInstructions = mutable.ListBuffer[Instruction]()
+            params.foreach { param =>
+                registerAllocator.allocateRegisterForVariable(param.name, param.typex)
+            }
+            val prevInstructions = instructions
+            instructions.clear()
+            // generate instructions for function body
+            body._1 match {
+                case Some(value) => generateStatement(value)
+                case None => // do nothhing
+            }
+            // generate instructions for return statement
+            generateStatement(body._2)
+            funcInstructions ++= instructions
+            instructions.clear()
+            instructions ++= prevInstructions
+            functions += (name -> funcInstructions)
         case Block(stmt) => 
             
     }
@@ -797,7 +840,13 @@ object CodeGenerator {
             X8
         case NewPairR(fst, snd) => X0
         case PairElem(fst, snd, _) => X0
-        case CallR(func, args, _) => X0
+        case CallR(funcName, args, _) => 
+            instructions ++= List(
+                BranchLink(s"wacc_$funcName"),
+                Move64(W16, RegisterOperand(W0)),
+                Move64(W0, RegisterOperand(W16))
+            )
+            W8
     }
 
 
