@@ -311,7 +311,7 @@ object CodeGenerator {
             // generate instructions for function body
             body._1 match {
                 case Some(value) => generateStatement(value)
-                case None => // do nothhing
+                case None => // do nothing
             }
             // generate instructions for return statement
             generateStatement(body._2)

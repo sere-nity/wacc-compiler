@@ -294,7 +294,7 @@ _arrStore8:
 	ret
 """
 
-val charBoolArrayStore = """"
+val charBoolArrayStore = """
 _arrStore1:
 	// Special calling convention: array ptr passed in X7, index in X17, value to store in X8, LR (W30) is used as general register
 	// push {lr}
