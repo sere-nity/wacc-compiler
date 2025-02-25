@@ -14,34 +14,34 @@ object InstructionFormatter {
             case Global(name) => s".global $name"
             case Label(name) => s"$name:"
             case StorePair(reg1, reg2, base, offset, writeBack, postIncrement) 
-                => formatPairOp("stp", reg1, reg2, base, offset, writeBack, postIncrement)
+                => formatPairOp(InsMnem.STP, reg1, reg2, base, offset, writeBack, postIncrement)
             case LoadPair(reg1, reg2, base, offset, writeBack, postIncrement) 
-                => formatPairOp("ldp", reg1, reg2, base, offset, writeBack, postIncrement)
-            case Store(reg, base, offset) => formatUnscaledOp("str", reg, base, offset)
+                => formatPairOp(InsMnem.LDP, reg1, reg2, base, offset, writeBack, postIncrement)
+            case Store(reg, base, offset) => formatUnscaledOp(InsMnem.STR, reg, base, offset)
             case StoreUnscaled(reg, base, offset) =>
-                formatUnscaledOp("stur", reg, base, offset)
+                formatUnscaledOp(InsMnem.STUR, reg, base, offset)
             case LoadUnscaled(reg, base, offset) =>
-                formatUnscaledOp("ldur", reg, base, offset)
-            case Move32(dest, src) => formatTwoOperand("mov", RegisterOperand(dest), src)
-            case Move64(dest, src) => formatTwoOperand("mov", RegisterOperand(dest), src)
-            case SetAdrPC(dest, src) => formatTwoOperand("adrp", RegisterOperand(dest), src)
-            case AddInstr(dest, src1, src2) => formatThreeOperand("add", RegisterOperand(dest), RegisterOperand(src1), src2)
-            case Compare(reg1, src2) => formatTwoOperand("cmp", RegisterOperand(reg1), src2)
-            case CompareSet(dest, cond) => formatTwoOperand("cset", RegisterOperand(dest), LabelOperand(cond.toString()))
-            case CompareForMul(dest64, dest32, label) => formatThreeOperand("cmp", RegisterOperand(dest64), RegisterOperand(dest32), label)
-            case AddS(dest, src1, src2) => formatThreeOperand("adds", RegisterOperand(dest), RegisterOperand(src1), src2)
-            case SubS(dest, src1, src2) => formatThreeOperand("subs", RegisterOperand(dest), RegisterOperand(src1), src2)
-            case NegS(dest, src) => formatTwoOperand("negs", RegisterOperand(dest), src)
-            case SMul(dest, src1, src2) => formatThreeOperand("smull", RegisterOperand(dest), RegisterOperand(src1), src2)
-            case StDiv(dest, src1, src2) => formatThreeOperand("sdiv", RegisterOperand(dest), src1, src2)
-            case MSub(dest, divReg, src1, src2) => formatFourOperand("msub", RegisterOperand(dest), RegisterOperand(divReg), src1, src2)
-            case Test(dest, against) => formatTwoOperand("tst", RegisterOperand(dest), against)
-            case Csel(dest, src1, src2, cond) => formatFourOperand("csel", RegisterOperand(dest), RegisterOperand(src1), RegisterOperand(src2), LabelOperand(cond.toString()))
-            case BranchLink(label) => formatOneOperand("bl", LabelOperand(label))
-            case Branch(label) => formatOneOperand("b", LabelOperand(label))
+                formatUnscaledOp(InsMnem.LDUR, reg, base, offset)
+            case Move32(dest, src) => formatTwoOperand(InsMnem.MOV, RegisterOperand(dest), src)
+            case Move64(dest, src) => formatTwoOperand(InsMnem.MOV, RegisterOperand(dest), src)
+            case SetAdrPC(dest, src) => formatTwoOperand(InsMnem.ADRP, RegisterOperand(dest), src)
+            case AddInstr(dest, src1, src2) => formatThreeOperand(InsMnem.ADD, RegisterOperand(dest), RegisterOperand(src1), src2)
+            case Compare(reg1, src2) => formatTwoOperand(InsMnem.CMP, RegisterOperand(reg1), src2)
+            case CompareSet(dest, cond) => formatTwoOperand(InsMnem.CSET, RegisterOperand(dest), LabelOperand(cond.toString()))
+            case CompareForMul(dest64, dest32, label) => formatThreeOperand(InsMnem.CMP, RegisterOperand(dest64), RegisterOperand(dest32), label)
+            case AddS(dest, src1, src2) => formatThreeOperand(InsMnem.ADDS, RegisterOperand(dest), RegisterOperand(src1), src2)
+            case SubS(dest, src1, src2) => formatThreeOperand(InsMnem.SUBS, RegisterOperand(dest), RegisterOperand(src1), src2)
+            case NegS(dest, src) => formatTwoOperand(InsMnem.NEGS, RegisterOperand(dest), src)
+            case SMul(dest, src1, src2) => formatThreeOperand(InsMnem.SMULL, RegisterOperand(dest), RegisterOperand(src1), src2)
+            case StDiv(dest, src1, src2) => formatThreeOperand(InsMnem.SDIV, RegisterOperand(dest), src1, src2)
+            case MSub(dest, divReg, src1, src2) => formatFourOperand(InsMnem.MSUB, RegisterOperand(dest), RegisterOperand(divReg), src1, src2)
+            case Test(dest, against) => formatTwoOperand(InsMnem.TST, RegisterOperand(dest), against)
+            case Csel(dest, src1, src2, cond) => formatFourOperand(InsMnem.CSEL, RegisterOperand(dest), RegisterOperand(src1), RegisterOperand(src2), LabelOperand(cond.toString()))
+            case BranchLink(label) => formatOneOperand(InsMnem.BL, LabelOperand(label))
+            case Branch(label) => formatOneOperand(InsMnem.B, LabelOperand(label))
             // hard coded change later
             case BranchConditional(cond, label) => s"\tb.${cond.toString()} $label"
-            case ReturnInstr() => formatNoOperand("ret")
+            case ReturnInstr() => formatNoOperand(InsMnem.RET)
             case PrintFunction(printTypes) => formatPrintFunction(printTypes)
             case ReadFunction(readTypes) => formatReadFunction(readTypes)
             case PrintLnFunction() => formatPrintLnFunction()
@@ -129,23 +129,22 @@ object InstructionFormatter {
         case XZR => "xzr"
     }  
 
-    def formatUnscaledOp(ins: String, reg: Register, base: Register, offset: Int): String = {
-        s"\t$ins ${formatReg(reg)}, [${formatReg(base)}, #$offset]"
+    def formatUnscaledOp(ins: InsMnem, reg: Register, base: Register, offset: Int): String = {
+        s"\t${InsMnem.toString(ins)} ${formatReg(reg)}, [${formatReg(base)}, #$offset]"
     }
 
-    def formatPairOp(ins: String, r1: Register, r2: Register, 
-                     base: Register, offset: Int, writeBack: Boolean, 
-                     postIncrement: Boolean): String = {
+    def formatPairOp(ins: InsMnem, r1: Register, r2: Register, 
+                    base: Register, offset: Int, writeBack: Boolean, 
+                    postIncrement: Boolean): String = {
         if (postIncrement) {
-            // Need to fix => fp, lr -> r1, r2 (if not xzr)
             s"\t// pop {$r1, $r2}\n" +
-            s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}," +
-            s" [${formatReg(base)}], #$offset"  // Post-increment
+            s"\t${InsMnem.toString(ins)} ${formatReg(r1)}, ${formatReg(r2)}," +
+            s" [${formatReg(base)}], #$offset"
         } else if (writeBack) {
             s"\t// push {$r1, $r2}\n" + 
-            s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]!" // Pre-increment
+            s"\t${InsMnem.toString(ins)} ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]!"
         } else {
-            s"\t$ins ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]"  // No increment
+            s"\t${InsMnem.toString(ins)} ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]"
         }
     }  
 
@@ -155,20 +154,24 @@ object InstructionFormatter {
         case LabelOperand(label) => s"$label"
     }
 
-    def formatNoOperand(mnemonic: String): String = 
-        s"\t$mnemonic"
-    def formatOneOperand(ins: String, op: Operand): String = 
-        s"\t$ins ${formatOperand(op)}"
+    def formatNoOperand(mnemonic: InsMnem): String = 
+        s"\t${InsMnem.toString(mnemonic)}"
 
-    def formatTwoOperand(ins: String, op1: Operand, op2: Operand): String = {
-        s"\t$ins ${formatOperand(op1)}, ${formatOperand(op2)}"
+    def formatOneOperand(ins: InsMnem, op: Operand): String = 
+    s"\t${InsMnem.toString(ins)} ${formatOperand(op)}"
+
+    def formatTwoOperand(ins: InsMnem, op1: Operand, op2: Operand): String = {
+        s"\t${InsMnem.toString(ins)} ${formatOperand(op1)}, ${formatOperand(op2)}"
     }
-    def formatThreeOperand(ins: String, op1: Operand, op2: Operand, op3: Operand): String = {
-        s"\t$ins ${formatOperand(op1)}, ${formatOperand(op2)}, ${formatOperand(op3)}"
+
+    def formatThreeOperand(ins: InsMnem, op1: Operand, op2: Operand, op3: Operand): String = {
+        s"\t${InsMnem.toString(ins)} ${formatOperand(op1)}, ${formatOperand(op2)}, ${formatOperand(op3)}"
     }
-    def formatFourOperand(ins: String, op1: Operand, op2: Operand, op3: Operand, op4: Operand): String = {
-        s"\t$ins ${formatOperand(op1)}, ${formatOperand(op2)}, ${formatOperand(op3)}, ${formatOperand(op4)}"
+
+    def formatFourOperand(ins: InsMnem, op1: Operand, op2: Operand, op3: Operand, op4: Operand): String = {
+        s"\t${InsMnem.toString(ins)} ${formatOperand(op1)}, ${formatOperand(op2)}, ${formatOperand(op3)}, ${formatOperand(op4)}"
     }
+
     def formatData(data: List[String]): String = {
         data.zipWithIndex.map { case (d, n) =>
             s"\n// length of .L.str$n" +
