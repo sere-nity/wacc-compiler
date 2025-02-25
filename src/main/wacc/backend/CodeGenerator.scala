@@ -315,6 +315,8 @@ object CodeGenerator {
             }
             // generate instructions for return statement
             generateStatement(body._2)
+
+            // I know this is terrible, thank your Mr/Ms Refactorer for fixing :) Good luck
             funcInstructions ++= instructions
             instructions.clear()
             instructions ++= prevInstructions
