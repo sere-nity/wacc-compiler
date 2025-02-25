@@ -13,6 +13,7 @@ object InstructionFormatter {
             case TextSection() => ".text"
             case Global(name) => s".global $name"
             case Label(name) => s"$name:"
+            // STORE LOAD INSTRUCTIONS
             case StorePair(reg1, reg2, base, offset, writeBack, postIncrement) 
                 => formatPairOp(InsMnem.STP, reg1, reg2, base, offset, writeBack, postIncrement)
             case LoadPair(reg1, reg2, base, offset, writeBack, postIncrement) 
@@ -22,13 +23,20 @@ object InstructionFormatter {
                 formatUnscaledOp(InsMnem.STUR, reg, base, offset)
             case LoadUnscaled(reg, base, offset) =>
                 formatUnscaledOp(InsMnem.LDUR, reg, base, offset)
-            case Move32(dest, src) => formatTwoOperand(InsMnem.MOV, RegisterOperand(dest), src)
-            case Move64(dest, src) => formatTwoOperand(InsMnem.MOV, RegisterOperand(dest), src)
+            case StoreByte(reg, base, offset) => formatUnscaledOp(InsMnem.STRB, reg, base, offset)
+            case StoreHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.STRH, reg, base, offset)
+            case LoadByte(reg, base, offset) => formatUnscaledOp(InsMnem.LDRB, reg, base, offset)
+            case LoadSignedByte(reg, base, offset) => formatUnscaledOp(InsMnem.LDRSB, reg, base, offset)
+            case LoadHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.LDRH, reg, base, offset)
+            case LoadSignedHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.LDRSH, reg, base, offset)
+            // MOV INSTRUCTIONS
+            case Move(dest, src) => formatTwoOperand(InsMnem.MOV, RegisterOperand(dest), src)
             case SetAdrPC(dest, src) => formatTwoOperand(InsMnem.ADRP, RegisterOperand(dest), src)
             case AddInstr(dest, src1, src2) => formatThreeOperand(InsMnem.ADD, RegisterOperand(dest), RegisterOperand(src1), src2)
             case Compare(reg1, src2) => formatTwoOperand(InsMnem.CMP, RegisterOperand(reg1), src2)
             case CompareSet(dest, cond) => formatTwoOperand(InsMnem.CSET, RegisterOperand(dest), LabelOperand(cond.toString()))
             case CompareForMul(dest64, dest32, label) => formatThreeOperand(InsMnem.CMP, RegisterOperand(dest64), RegisterOperand(dest32), label)
+            // ARITHMETIC INSTRUCTIONS
             case AddS(dest, src1, src2) => formatThreeOperand(InsMnem.ADDS, RegisterOperand(dest), RegisterOperand(src1), src2)
             case SubS(dest, src1, src2) => formatThreeOperand(InsMnem.SUBS, RegisterOperand(dest), RegisterOperand(src1), src2)
             case NegS(dest, src) => formatTwoOperand(InsMnem.NEGS, RegisterOperand(dest), src)
@@ -152,6 +160,7 @@ object InstructionFormatter {
         case ImmediateValue(value) => s"#$value"
         case RegisterOperand(reg) => formatReg(reg)
         case LabelOperand(label) => s"$label"
+        case _ => "" // conditions 
     }
 
     def formatNoOperand(mnemonic: InsMnem): String = 

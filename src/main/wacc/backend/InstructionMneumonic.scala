@@ -4,9 +4,16 @@ sealed trait InsMnem
 object InsMnem {
   case object STP extends InsMnem
   case object LDP extends InsMnem
-  case object STR extends InsMnem
-  case object STUR extends InsMnem
   case object LDUR extends InsMnem
+  case object STUR extends InsMnem
+  case object STRB extends InsMnem    
+  case object STRH extends InsMnem
+  case object STR extends InsMnem
+  case object LDRB extends InsMnem
+  case object LDRSB extends InsMnem
+  case object LDRH extends InsMnem
+  case object LDRSH extends InsMnem
+  case object LDR extends InsMnem
   case object MOV extends InsMnem
   case object ADRP extends InsMnem
   case object ADD extends InsMnem
@@ -31,6 +38,13 @@ object InsMnem {
     case STR => "str"
     case STUR => "stur"
     case LDUR => "ldur"
+    case STRB => "strb"
+    case STRH => "strh"
+    case LDR => "ldr"
+    case LDRB => "ldrb"
+    case LDRSB => "ldrsb"
+    case LDRH => "ldrh"
+    case LDRSH => "ldrsh"
     case MOV => "mov"
     case ADRP => "adrp"
     case ADD => "add"

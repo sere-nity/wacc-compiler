@@ -22,8 +22,14 @@ case class StorePair(
 ) extends Instruction
 
 // Store Instructions
+// Word Store (32-bit) - STR
 case class Store(reg: Register, base: Register, offset: Int) extends Instruction
+// STRUR
 case class StoreUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
+// Byte store (8-bit) - STRB
+case class StoreByte(reg: Register, base: Register, offset: Int) extends Instruction
+// Halfword store (16-bit) - STRH
+case class StoreHalfword(reg: Register, base: Register, offset: Int) extends Instruction
 
 // LDP
 case class LoadPair(
@@ -35,6 +41,15 @@ case class LoadPair(
   postIncrement: Boolean // For post-increment
 ) extends Instruction
 
+// Load Instructions
+// Byte load (8-bit) with zero extension - LDRB
+case class LoadByte(reg: Register, base: Register, offset: Int) extends Instruction
+// Byte load (8-bit) with sign extension - LDRSB
+case class LoadSignedByte(reg: Register, base: Register, offset: Int) extends Instruction
+// Halfword load (16-bit) with zero extension - LDRH
+case class LoadHalfword(reg: Register, base: Register, offset: Int) extends Instruction
+// Halfword load (16-bit) with sign extension - LDRSH
+case class LoadSignedHalfword(reg: Register, base: Register, offset: Int) extends Instruction
 // LDUR
 case class LoadUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
 
@@ -43,12 +58,11 @@ case class LoadUnscaled(reg: Register, base: Register, offset: Int) extends Inst
 // Printing - requires the value to be in X0 register
 
 // MOV
-sealed trait Move extends Instruction
-// Move32 or 64 is determined by the size of the DESTINATION register
-case class Move32(dest: Register, src: Operand) extends Move
-case class Move64(dest: Register, src: Operand) extends Move
 
-case class SetAdrPC(dest: Register, src: Operand) extends Move
+// Move32 or 64 is determined by the size of the DESTINATION register
+case class Move(dest: Register, src: Operand) extends Instruction
+
+case class SetAdrPC(dest: Register, src: Operand) extends Instruction
 
 // Branching
 case class Branch(label: String) extends Instruction
@@ -93,7 +107,7 @@ case class Test(dest: Register, against: Operand) extends Operation
 case class Csel(dest: Register, src1: Register, src2: Register, cond: Condition) extends Operation
 
 
-enum Condition extends Operand:
+enum Condition:
   case eq, ne, cs, cc, mi, pl, vs, vc, hi, ls, ge, lt, gt, le
 
 case class Comment(comment: String) extends Instruction

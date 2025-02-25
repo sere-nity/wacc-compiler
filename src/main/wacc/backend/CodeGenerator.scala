@@ -57,14 +57,14 @@ object CodeGenerator {
 
         // Set up frame pointer
         globalInstructions ++= List(
-            Move64(FP, RegisterOperand(SP))
+            Move(FP, RegisterOperand(SP))
         )
         
         // add main instructions
         globalInstructions ++= instructions.toList
 
         // Idk what this does. I think it just refreshes the result reg or something
-        globalInstructions += Move64(X0, ImmediateValue(0))
+        globalInstructions += Move(X0, ImmediateValue(0))
 
         // remove callee saved register IN REVERSE ORDER from the stack 
         generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false)
@@ -82,7 +82,7 @@ object CodeGenerator {
                 globalInstructions ++= List(
                     Label("wacc_"+name),
                     StorePair(FP, LR, SP, -16, writeBack = true, postIncrement = false),
-                    Move64(FP, RegisterOperand(SP))
+                    Move(FP, RegisterOperand(SP))
                 )
                 globalInstructions ++= instrs.toList
 
@@ -166,6 +166,28 @@ object CodeGenerator {
 
     }
 
+    //     // Type-based decision for register width
+    // def getRegisterForType(valType: SynType): Register = valType match {
+    //     case SynInt | SynBool | SynChar => W8  // 32-bit or smaller
+    //     case SynString | SynArray(_) => X8     // 64-bit pointer
+    //     case _ => W8  // Default
+    // }
+
+    // def generateStore(reg: Register, base: Register, offset: Int, valType: SynType): Instruction = valType match {
+    //     case SynChar | SynBool => StoreByte(reg, base, offset)
+    //     case SynInt => Store(reg, base, offset)
+    //     case SynString | SynArray(_) => Store(get64BitRegister(reg), base, offset)
+    //     case _ => Store(reg, base, offset)
+    // }
+
+    // def generateLoad(dest: Register, base: Register, offset: Int, valType: SynType): Instruction = valType match {
+    //     case SynChar => LoadByte(dest, base, offset)
+    //     case SynBool => LoadByte(dest, base, offset)
+    //     case SynInt => LoadUnscaled(dest, base, offset)
+    //     case SynString | SynArray(_) => LoadUnscaled(get64BitRegister(dest), base, offset)
+    //     case _ => LoadUnscaled(dest, base, offset)
+    // }
+
 
     private def generateRegisterPairLoadStore(registers: List[Register], isStore: Boolean): Unit = {
 
@@ -207,20 +229,20 @@ object CodeGenerator {
             val reg = registerAllocator.allocateRegisterForVariable(name, valType)
             // move the result register to allocated register
             if (valType == SynString || valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString)) then {
-                instructions += Move64(get64BitRegister(reg), RegisterOperand(X8))
+                instructions += Move(get64BitRegister(reg), RegisterOperand(X8))
             } else {
-                instructions += Move64(reg, RegisterOperand(W8))
+                instructions += Move(reg, RegisterOperand(W8))
             }
         case Assign(lhs, rhs, _) => 
             val (valType, reg) = identifyLValue(lhs)
             val fromReg = generateRValue(rhs)
             if (valType == SynString) then {
-                instructions += Move64(get64BitRegister(reg), RegisterOperand(get64BitRegister(fromReg)))
+                instructions += Move(get64BitRegister(reg), RegisterOperand(get64BitRegister(fromReg)))
             } else if valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString) then {
                 rhs match
                     case PairElem(fst, snd, pos) => 
                     case ExprR(expr) => 
-                        instructions += Move64(X7, RegisterOperand(get64BitRegister(reg)))
+                        instructions += Move(X7, RegisterOperand(get64BitRegister(reg)))
                         expr match
                             case IntLiter(value) => instructions+= BranchLink("_arrStore4")
                             case BoolLiter(value) =>instructions+= BranchLink("_arrStore1")
@@ -234,26 +256,26 @@ object CodeGenerator {
                                 case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
                             case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
                     case ArrayLiterR(elems, pos) => 
-                        instructions += Move64(get64BitRegister(reg), RegisterOperand(get64BitRegister(fromReg)))
+                        instructions += Move(get64BitRegister(reg), RegisterOperand(get64BitRegister(fromReg)))
                     case NewPairR(fst, snd) =>
                     case CallR(func, args, pos) =>
             }
             else {
-                instructions += Move64(reg, RegisterOperand(fromReg))
+                instructions += Move(reg, RegisterOperand(fromReg))
             }
         case Read(lval, _) =>
             isRead = true
             val (valType, reg) = identifyLValue(lval)
-            instructions += Move64(W0, RegisterOperand(reg))
+            instructions += Move(W0, RegisterOperand(reg))
             addReadType(valType)
-            instructions += Move64(reg, RegisterOperand(W0))
+            instructions += Move(reg, RegisterOperand(W0))
         case Free(expr, _) => 
         case Return(expr, _) => 
             val reg = generateExpression(expr)
             instructions ++= List(
-                Move32(W0, RegisterOperand(reg)),
+                Move(W0, RegisterOperand(reg)),
                 Comment("reset the stack pointer, undoing any pushes: this is often unnecessary, but is cheap"),
-                Move64(SP, RegisterOperand(FP)),
+                Move(SP, RegisterOperand(FP)),
                 LoadPair(FP, LR, SP, 16, writeBack = false, postIncrement = true),
                 ReturnInstr()
             )
@@ -275,7 +297,7 @@ object CodeGenerator {
             labels += 2
             val reg = generateExpression(cond)
             instructions ++= List(
-                Move64(reg, RegisterOperand(W8)),
+                Move(reg, RegisterOperand(W8)),
                 Compare(W8, ImmediateValue(0)),
                 BranchConditional(Condition.eq, elseLabel)
             )
@@ -291,7 +313,7 @@ object CodeGenerator {
             instructions += Label(startLabel)
             val reg = generateExpression(cond)
             instructions ++= List(
-                Move64(reg, RegisterOperand(W8)),
+                Move(reg, RegisterOperand(W8)),
                 Compare(W8, ImmediateValue(0)),
                 BranchConditional(Condition.eq, endLabel)
             )
@@ -328,20 +350,20 @@ object CodeGenerator {
     private def generateExpression(expr: Expr): Register = expr match {
         case IntLiter(value) => 
             instructions ++= List(
-                Move32(W8, ImmediateValue(value)),
-                Move64(W0, RegisterOperand(W8))
+                Move(W8, ImmediateValue(value)),
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case BoolLiter(value) => 
             instructions ++= List( 
-                Move32(W8, ImmediateValue(if (value) 1 else 0)),
-                Move32(W0, RegisterOperand(W8))
+                Move(W8, ImmediateValue(if (value) 1 else 0)),
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case CharLiter(value) =>
             instructions ++= List(
-                Move32(W8, ImmediateValue(value.toInt)),
-                Move64(W0, RegisterOperand(W8))
+                Move(W8, ImmediateValue(value.toInt)),
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case StrLiter(value) => 
@@ -352,15 +374,15 @@ object CodeGenerator {
                 AddInstr(X8, X8, LabelOperand(s":lo12:$label")),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(X0, RegisterOperand(X8))
+                Move(X0, RegisterOperand(X8))
             )
             X8
         case Ident(name, _) =>
             val (valType, reg) = registerAllocator.getValTypeAndRegister(name)
             if (valType == SynString || valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString)) then {
-                instructions += Move64(X0, RegisterOperand(get64BitRegister(reg)))
+                instructions += Move(X0, RegisterOperand(get64BitRegister(reg)))
             } else {
-                instructions += Move64(W0, RegisterOperand(reg))
+                instructions += Move(W0, RegisterOperand(reg))
             }
             reg
 
@@ -375,7 +397,7 @@ object CodeGenerator {
             printTypes += StringType
             val reg1 = generateExpression(left)
             instructions ++= List(
-                Move64(W9, RegisterOperand(reg1)),
+                Move(W9, RegisterOperand(reg1)),
                 StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
             )
             val reg2 = generateExpression(right)
@@ -385,7 +407,7 @@ object CodeGenerator {
                 BranchConditional(Condition.vs, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case Sub(left, right, _) =>
@@ -393,7 +415,7 @@ object CodeGenerator {
             printTypes += StringType
             val reg1 = generateExpression(left)
             instructions ++= List(
-                Move64(W9, RegisterOperand(reg1)),
+                Move(W9, RegisterOperand(reg1)),
                 StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
             )
             val reg2 = generateExpression(right)
@@ -404,7 +426,7 @@ object CodeGenerator {
                 BranchConditional(Condition.vs, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case Mul(left, right, _) => 
@@ -412,7 +434,7 @@ object CodeGenerator {
             printTypes += StringType
             val reg1 = generateExpression(left)
             instructions ++= List(
-                Move64(W9, RegisterOperand(reg1)),
+                Move(W9, RegisterOperand(reg1)),
                 StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
             )
             val reg2 = generateExpression(right)
@@ -424,7 +446,7 @@ object CodeGenerator {
                 BranchConditional(Condition.ne, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case Div(left, right, _) => 
@@ -432,7 +454,7 @@ object CodeGenerator {
             printTypes += StringType
             val reg1 = generateExpression(left)
             instructions ++= List(
-                Move64(W9, RegisterOperand(reg1)),
+                Move(W9, RegisterOperand(reg1)),
                 StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
             )
             val reg2 = generateExpression(right)
@@ -443,7 +465,7 @@ object CodeGenerator {
                 StDiv(W8, RegisterOperand(W9), RegisterOperand(reg2)),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case Mod(left, right, _) => 
@@ -451,7 +473,7 @@ object CodeGenerator {
             printTypes += StringType
             val reg1 = generateExpression(left)
             instructions ++= List(
-                Move64(W9, RegisterOperand(reg1)),
+                Move(W9, RegisterOperand(reg1)),
                 StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
             )
             val reg2 = generateExpression(right)
@@ -463,93 +485,93 @@ object CodeGenerator {
                 MSub(W8, W17, RegisterOperand(reg2), RegisterOperand(W9)),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case GT(left, right, _) =>
             val reg1 = generateExpression(left)
-            instructions += Move64(reg1, RegisterOperand(W0))
+            instructions += Move(reg1, RegisterOperand(W0))
             val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(reg2, RegisterOperand(W0)),
+                Move(reg2, RegisterOperand(W0)),
                 Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.gt),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case GTE(left, right, _) => 
             val reg1 = generateExpression(left)
-            instructions += Move64(reg1, RegisterOperand(W0))
+            instructions += Move(reg1, RegisterOperand(W0))
             val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(reg2, RegisterOperand(W0)),
+                Move(reg2, RegisterOperand(W0)),
                 Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.ge),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case LT(left, right, _) =>
             val reg1 = generateExpression(left)
-            instructions += Move64(reg1, RegisterOperand(W0))
+            instructions += Move(reg1, RegisterOperand(W0))
             val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(reg2, RegisterOperand(W0)),
+                Move(reg2, RegisterOperand(W0)),
                 Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.lt),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case LTE(left, right, _) =>
             val reg1 = generateExpression(left)
-            instructions += Move64(reg1, RegisterOperand(W0))
+            instructions += Move(reg1, RegisterOperand(W0))
             val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(reg2, RegisterOperand(W0)),
+                Move(reg2, RegisterOperand(W0)),
                 Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.le),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case EQ(left, right, _) =>
             val reg1 = generateExpression(left)
-            instructions += Move64(reg1, RegisterOperand(W0))
+            instructions += Move(reg1, RegisterOperand(W0))
             val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(reg2, RegisterOperand(W0)),
+                Move(reg2, RegisterOperand(W0)),
                 Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.eq),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case NEQ(left, right, _) =>
             val reg1 = generateExpression(left)
-            instructions += Move64(reg1, RegisterOperand(W0))
+            instructions += Move(reg1, RegisterOperand(W0))
             val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(reg2, RegisterOperand(W0)),
+                Move(reg2, RegisterOperand(W0)),
                 Compare(reg1, RegisterOperand(reg2)),
                 CompareSet(W8, Condition.ne),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case And(left, right, _) => 
             val reg1 = generateExpression(left)
-            instructions += Move64(reg1, RegisterOperand(W0))
+            instructions += Move(reg1, RegisterOperand(W0))
             val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(reg2, RegisterOperand(W0)),
+                Move(reg2, RegisterOperand(W0)),
                 Compare(reg1, ImmediateValue(1)),
                 BranchConditional(Condition.ne, s".L${labels}"),
                 Compare(reg2, ImmediateValue(1)),
@@ -557,16 +579,16 @@ object CodeGenerator {
                 CompareSet(W8, Condition.eq),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             labels += 1
             W8
         case Or(left, right, _) => 
             val reg1 = generateExpression(left)
-            instructions += Move64(reg1, RegisterOperand(W0))
+            instructions += Move(reg1, RegisterOperand(W0))
             val reg2 = generateExpression(right)
             instructions ++= List(
-                Move64(reg2, RegisterOperand(W0)),
+                Move(reg2, RegisterOperand(W0)),
                 Compare(reg1, ImmediateValue(1)),
                 BranchConditional(Condition.eq, s".L${labels}"),
                 Compare(reg2, ImmediateValue(1)),
@@ -574,19 +596,19 @@ object CodeGenerator {
                 CompareSet(W8, Condition.eq),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             labels += 1
             W8
         case Not(expr, _) => 
             val reg = generateExpression(expr)
             instructions ++= List(
-                Move64(reg, RegisterOperand(W0)),
+                Move(reg, RegisterOperand(W0)),
                 Compare(reg, ImmediateValue(1)),
                 CompareSet(W8, Condition.ne),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case Neg(expr, _) => 
@@ -594,12 +616,12 @@ object CodeGenerator {
             printTypes += StringType
             val reg = generateExpression(expr)
             instructions ++= List(
-                Move64(reg, RegisterOperand(W0)),
+                Move(reg, RegisterOperand(W0)),
                 NegS(W8, RegisterOperand(reg)),
                 BranchConditional(Condition.vs, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case Len(expr, _) =>
@@ -607,7 +629,7 @@ object CodeGenerator {
             // Assuming len can only be called on arrays (not even strings) 
             instructions ++= List(
                 LoadUnscaled(W8, get64BitRegister(generateExpression(expr)), -4),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case Ord(expr, _) =>
@@ -616,13 +638,13 @@ object CodeGenerator {
             badChar = true
             val reg = generateExpression(expr)
             instructions ++= List(
-                Move64(W8, RegisterOperand(reg)),
+                Move(W8, RegisterOperand(reg)),
                 Test(W8, LabelOperand("#0xffffff80")),
                 Csel(X1, X8, X1, Condition.ne),
                 BranchConditional(Condition.ne, "_errBadChar"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
-                Move64(W0, RegisterOperand(W8))
+                Move(W0, RegisterOperand(W8))
             )
             W8
         case PairLiter(value) => X0
@@ -648,11 +670,11 @@ object CodeGenerator {
             }
             val indexReg = generateExpression(indices.head)
             instructions ++= List(
-                Move32(W17, RegisterOperand(indexReg)),
-                Move64(X7, RegisterOperand(get64BitRegister(reg))),
+                Move(W17, RegisterOperand(indexReg)),
+                Move(X7, RegisterOperand(get64BitRegister(reg))),
                 BranchLink("_arrLoad4"),
-                Move64(regW8, RegisterOperand(regW7)),
-                Move64(W0, RegisterOperand(W8))
+                Move(regW8, RegisterOperand(regW7)),
+                Move(W0, RegisterOperand(W8))
             )
             W8
 
@@ -676,7 +698,7 @@ object CodeGenerator {
                 case _ => // unreachable case; do nothing
             // this is wrong/hacky, but i need to see why index is a list..? - Tanish
             val indexReg = generateExpression(index.head)
-            instructions += Move32(W17, RegisterOperand(indexReg))
+            instructions += Move(W17, RegisterOperand(indexReg))
             (valType, reg)
         // TODO - Below cases are not implemented yet
         case PairElem(fst, snd, _) => (SynInt, X0)
@@ -830,30 +852,30 @@ object CodeGenerator {
             }
             instructions ++= List(
                 Comment(s"${length} element array"),
-                Move64(W0, ImmediateValue((length * size) + 4)),
+                Move(W0, ImmediateValue((length * size) + 4)),
                 BranchLink("_malloc"),
-                Move64(X16, RegisterOperand(X0)),
+                Move(X16, RegisterOperand(X0)),
                 Comment("array pointers are shifted forwards by 4 bytes (to account for size)"),
                 AddInstr(X16, X16, ImmediateValue(4)),
-                Move64(W8, ImmediateValue(length)),
+                Move(W8, ImmediateValue(length)),
                 StoreUnscaled(W8, X16, -4),
             )
             for ((elem, i) <- elems.zipWithIndex) {
                 val reg = generateExpression(elem)
                 instructions ++= List(
-                    Move64(W8, RegisterOperand(reg)),
+                    Move(W8, RegisterOperand(reg)),
                     Store(W8, X16, i * size)
                 )
             }
-            instructions += Move64(X8, RegisterOperand(X16))
+            instructions += Move(X8, RegisterOperand(X16))
             X8
         case NewPairR(fst, snd) => X0
         case PairElem(fst, snd, _) => X0
         case CallR(funcName, args, _) => 
             instructions ++= List(
                 BranchLink(s"wacc_$funcName"),
-                Move64(W16, RegisterOperand(W0)),
-                Move64(W0, RegisterOperand(W16))
+                Move(W16, RegisterOperand(W0)),
+                Move(W0, RegisterOperand(W16))
             )
             W8
     }
