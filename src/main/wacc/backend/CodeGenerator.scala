@@ -4,8 +4,10 @@ import scala.collection.mutable
 
 // TODO: GET RID OF ALL MAGIC NUMBERS!!!!!!!
 object CodeGenerator {
-    private val instructions = mutable.ListBuffer[Instruction]()
+    // oh also he was like why are `instructions` global inside the whole thing? they should be function specific so we need to do that
+    private val instructions = mutable.ListBuffer[Instruction]() // use .empty here instead of dot brackets
     private val globalInstructions = mutable.ListBuffer[Instruction]()
+    // he was like use sets? or something like that I dont remember aaaaa
     private var isRead = false
     private var isPrint = false
     private var isPrintLn = false
@@ -244,6 +246,10 @@ object CodeGenerator {
                     case ExprR(expr) => 
                         instructions += Move(X7, RegisterOperand(get64BitRegister(reg)))
                         expr match
+                            // Remove duplication then abstract this code to something like
+                            // recongiseType
+                            // recogniseSize
+                            // "_arrStore" + size
                             case IntLiter(value) => instructions+= BranchLink("_arrStore4")
                             case BoolLiter(value) =>instructions+= BranchLink("_arrStore1")
                             case CharLiter(value) => instructions+= BranchLink("_arrStore1")
@@ -371,6 +377,7 @@ object CodeGenerator {
             val label = s".L.str${data.length-1}"
             instructions ++= List(
                 SetAdrPC(X8, LabelOperand(label)),
+                // Magic strings remove
                 AddInstr(X8, X8, LabelOperand(s":lo12:$label")),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
@@ -423,6 +430,7 @@ object CodeGenerator {
                 LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
                 // Move64(reg2, RegisterOperand(W0)),
                 SubS(W8, W9, RegisterOperand(reg2)),
+                // magic strings remove
                 BranchConditional(Condition.vs, "_errOverflow"),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
@@ -705,6 +713,7 @@ object CodeGenerator {
     }
 
     private def addPrintType(expr: Expr): Unit = expr match {
+        // of course abstract all this
         case IntLiter(_) => 
             printTypes += IntType
             instructions += BranchLink("_printi")
@@ -836,6 +845,7 @@ object CodeGenerator {
     private def generateRValue(rvalue: RValue): Register = rvalue match {
         case ExprR(expr) => generateExpression(expr)
         case ArrayLiterR(elems, _) => 
+            // uhhhhh again, I cant remember what Jamie said for thissss
             malloc = true
             isPrint = true
             printTypes += StringType

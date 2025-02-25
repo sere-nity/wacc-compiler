@@ -1,7 +1,7 @@
 package wacc    
     
 // Ugly code corner I'm sorry :(, fix later, extremely low priority
-
+// Change all of this to Actual Instructions
     val intPrint = """
 // length of .L._printi_str0
 	.word 2

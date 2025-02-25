@@ -22,6 +22,9 @@ case class StorePair(
 ) extends Instruction
 
 // Store Instructions
+// Jamie said that have a single store instruction that can handle all the different types of stores
+// by having a "size" parameter
+// Do for all other instructions where possible
 // Word Store (32-bit) - STR
 case class Store(reg: Register, base: Register, offset: Int) extends Instruction
 // STRUR
@@ -111,3 +114,10 @@ enum Condition:
   case eq, ne, cs, cc, mi, pl, vs, vc, hi, ls, ge, lt, gt, le
 
 case class Comment(comment: String) extends Instruction
+
+
+// Jamie also talked about how our Instructions should ensure that 
+// the operands theyre given are valid, for eg
+// Mov only allows 12 bit immediates, so we should check that instead of 
+// allowing the program to fault at assembly
+// Im not sure how important this whole thing is but can do if theres time
