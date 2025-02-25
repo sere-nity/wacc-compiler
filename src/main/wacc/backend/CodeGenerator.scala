@@ -602,7 +602,14 @@ object CodeGenerator {
                 Move64(W0, RegisterOperand(W8))
             )
             W8
-        case Len(expr, _) => X0
+        case Len(expr, _) =>
+            // Havent handled the len arr[0][0] kind of case
+            // Assuming len can only be called on arrays (not even strings) 
+            instructions ++= List(
+                LoadUnscaled(W8, get64BitRegister(generateExpression(expr)), -4),
+                Move64(W0, RegisterOperand(W8))
+            )
+            W8
         case Ord(expr, _) =>
             generateExpression(expr)
         case Chr(expr, _) => 
