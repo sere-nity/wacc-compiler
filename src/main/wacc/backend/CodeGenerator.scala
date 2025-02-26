@@ -1,3 +1,4 @@
+/*  
 package wacc
 
 import scala.collection.mutable
@@ -894,5 +895,4 @@ object CodeGenerator {
 
     
 }
-
-
+*/

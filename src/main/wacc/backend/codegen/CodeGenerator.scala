@@ -12,13 +12,14 @@ object CodeGenerator {
 
     private def generateProgram(program: Program, state: GeneratorState): Unit = {
         StatementGenerator.generateStatement(program.stmt, state)
-        generateProgramStructure(state)
+        generateInitialMainProgramStructure(state)
         state.globalInstructions ++= state.instructions.toList
         generateFunctionDefinitions(state)
+        generateExitMainProgramStructure(state)
         generateRuntimeSupport(state)
     }
 
-    private def generateProgramStructure(state: GeneratorState): Unit = {
+    private def generateInitialMainProgramStructure(state: GeneratorState): Unit = {
         state.globalInstructions.clear()
         
         // Get list of used registers that need to be saved
@@ -41,6 +42,11 @@ object CodeGenerator {
         state.globalInstructions ++= List(
             Move(FP, RegisterOperand(SP))
         )
+    }
+
+    private def generateExitMainProgramStructure(state: GeneratorState): Unit = {        
+        // Get list of used registers that need to be saved
+        val usedRegisters = state.registerAllocator.getUsedRegisters()
 
         // Reset result register
         state.globalInstructions += Move(X0, ImmediateValue(0))
