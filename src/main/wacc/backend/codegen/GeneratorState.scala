@@ -42,6 +42,10 @@ class GeneratorState {
         instructions += instr
     }
 
+    def addGlobalInstruction(instr: Instruction): Unit = {
+        globalInstructions += instr
+    }
+
     def addInstructions(instrs: List[Instruction]): Unit = {
         instructions ++= instrs
     }

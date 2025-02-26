@@ -143,10 +143,10 @@ object CodeGenerator {
 
             if (isStore) {
                 // Store pairs with pre-decrement
-                state.addInstruction(StorePair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, -16, writeBack = true, postIncrement = false))
+                state.addGlobalInstruction(StorePair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, -16, writeBack = true, postIncrement = false))
             } else {
                 // Load pairs with post-increment
-                state.addInstruction(LoadPair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, 16, writeBack = false, postIncrement = true))
+                state.addGlobalInstruction(LoadPair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, 16, writeBack = false, postIncrement = true))
             }
         }
     }
