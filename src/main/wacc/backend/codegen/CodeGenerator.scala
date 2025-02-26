@@ -78,7 +78,26 @@ object CodeGenerator {
     private def generateRuntimeSupport(state: GeneratorState): Unit = {
         if (state.config.overflowCheck) {
             state.globalInstructions ++= List(Overflow())
+            state.printTypes += StringType
             state.config = state.config.copy(isPrint = true)
+        }
+
+        if (state.config.isRead) {
+            state.globalInstructions ++= List(ReadFunction(state.readTypes.toList))
+        }
+        if (state.config.divZero) {
+            state.globalInstructions ++= List(DivZeroError())
+            state.printTypes += StringType
+            state.config = state.config.copy(isPrint = true)
+        }
+        if (state.config.badChar) {
+            state.globalInstructions ++= List(BadChar())
+        }
+        if (state.config.malloc) {
+            state.globalInstructions ++= List(Malloc())
+        }
+        if (state.config.outOfBounds) {
+            state.globalInstructions ++= List(ArrayOutOfBounds())
         }
         
         if (state.config.isPrintLn) {
@@ -90,22 +109,6 @@ object CodeGenerator {
             state.globalInstructions ++= List(
                 PrintFunction(state.printTypes.toList)
             )
-        }
-
-        if (state.config.isRead) {
-            state.globalInstructions ++= List(ReadFunction(state.readTypes.toList))
-        }
-        if (state.config.divZero) {
-            state.globalInstructions ++= List(DivZeroError())
-        }
-        if (state.config.badChar) {
-            state.globalInstructions ++= List(BadChar())
-        }
-        if (state.config.malloc) {
-            state.globalInstructions ++= List(Malloc())
-        }
-        if (state.config.outOfBounds) {
-            state.globalInstructions ++= List(ArrayOutOfBounds())
         }
         
         generateArrayOperations(state)
