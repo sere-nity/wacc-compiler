@@ -1,0 +1,291 @@
+package wacc.backend.codegen
+
+import wacc._
+import scala.collection.mutable
+object StatementGenerator {
+    def generateStatement(stmt: Stmt, state: GeneratorState): Unit = stmt match {
+        case Skip() => // Do nothing
+        case Create(valType, name, rval, _) => 
+            // generate code for right-hand value
+            generateRValue(rval, state)// result will be in W0/X0
+            // allocate register for the variable
+            val reg = state.registerAllocator.allocateRegisterForVariable(name, valType)
+            // move the result register to allocated register
+            if (valType == SynString || valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString)) then {
+                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(X8)))
+            } else {
+                state.addInstruction(Move(reg, RegisterOperand(W8)))
+            }
+
+        case Assign(lhs: LValue, rhs: RValue, _) => 
+            val (valType, reg) = identifyLValue(lhs, state)
+            val fromReg = generateRValue(rhs, state)
+            if (valType == SynString) then {
+                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(fromReg)))
+            } else if valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString) then {
+                rhs match {
+                    case PairElem(fst, snd, _) => 
+                    case ExprR(expr) => 
+                        state.addInstruction(Move(X7, RegisterOperand(reg)))
+                        expr match
+                            // Remove duplication then abstract this code to something like
+                            // recongiseType
+                            // recogniseSize
+                            // "_arrStore" + size   
+                            case IntLiter(value) => state.addInstruction(BranchLink("_arrStore4"))
+                            case BoolLiter(value) => state.addInstruction(BranchLink("_arrStore1"))
+                            case CharLiter(value) => state.addInstruction(BranchLink("_arrStore1"))
+                            case StrLiter(value) => state.addInstruction(BranchLink("_arrStore8"))
+                            case Ident(name, _) => 
+                                state.registerAllocator.getValTypeAndRegister(name)._1 match
+                                    case SynInt => state.addInstruction(BranchLink("_arrStore4"))
+                                    case SynBool => state.addInstruction(BranchLink("_arrStore1"))
+                                    case SynChar => state.addInstruction(BranchLink("_arrStore1"))
+                                    case SynString => state.addInstruction(BranchLink("_arrStore8"))
+                                    case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
+                            case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
+                    case ArrayLiterR(elems, _) => 
+                        state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(fromReg)))
+                    case NewPairR(fst, snd) =>
+                    case CallR(func, args, _) =>
+                }
+            }
+
+        case Read(lval: LValue, _) =>
+            state.config = state.config.copy(isRead = true)
+            val (valType, reg) = identifyLValue(lval, state)
+            state.addInstruction(Move(W0, RegisterOperand(reg)))
+            addReadType(valType, state)
+            state.addInstruction(Move(reg, RegisterOperand(W0)))
+
+        case Free(expr, _) => // TODO: check this
+            state.config = state.config.copy(malloc = true)
+            val reg = ExpressionGenerator.generateExpression(expr, state)
+            state.addInstructions(List(
+                Move(X0, RegisterOperand(state.get64BitRegister(reg))),
+                BranchLink("free")
+            ))
+
+        case Return(expr, _) =>
+            val reg = ExpressionGenerator.generateExpression(expr, state)
+            state.addInstructions(List(
+                Move(W0, RegisterOperand(reg)),
+                Comment("reset the stack pointer, undoing any pushes: this is often unnecessary, but is cheap"),
+                Move(SP, RegisterOperand(FP)),
+                LoadPair(FP, LR, SP, 16, writeBack = false, postIncrement = true),
+                ReturnInstr()
+            ))
+
+        case Exit(expr, _) =>
+            ExpressionGenerator.generateExpression(expr, state)
+            state.addInstruction(BranchLink("exit"))
+
+        case Print(expr) =>
+            state.config = state.config.copy(isPrint = true)
+            ExpressionGenerator.generateExpression(expr, state)
+            addPrintType(expr, state)
+
+        case Println(expr) =>
+            state.config = state.config.copy(isPrintLn = true)
+            ExpressionGenerator.generateExpression(expr, state)
+            addPrintType(expr, state)
+            state.addInstruction(BranchLink("_println"))
+
+        case If(cond, thenStmt: Stmt, elseStmt: Stmt, _) =>
+            val condReg = ExpressionGenerator.generateExpression(cond, state)
+            val elseLabel = state.nextLabel()
+            val endLabel = state.nextLabel()
+            
+            state.addInstructions(List(
+                Move(condReg, RegisterOperand(W8)),
+                Compare(W8, ImmediateValue(0)),
+                BranchConditional(Condition.eq, elseLabel)
+            ))
+            generateStatement(thenStmt, state)
+            state.addInstructions(List(
+                Branch(endLabel),
+                Label(elseLabel)
+            ))
+            generateStatement(elseStmt, state)
+            state.addInstruction(Label(endLabel))
+
+        case While(cond, body: Stmt, _) =>
+            val startLabel = state.nextLabel()
+            val endLabel = state.nextLabel()
+            
+            state.addInstruction(Label(startLabel))
+            
+            val condReg = ExpressionGenerator.generateExpression(cond, state)
+            state.addInstructions(List(
+                Move(condReg, RegisterOperand(W8)),
+                Compare(W8, ImmediateValue(0)),
+                BranchConditional(Condition.eq, endLabel)
+            ))
+            
+            generateStatement(body, state)
+            state.addInstructions(List(
+                Branch(startLabel),
+                Label(endLabel)
+            ))
+
+        case Sequence(stmt1: Stmt, stmt2: Stmt) =>
+            generateStatement(stmt1, state)
+            generateStatement(stmt2, state)
+
+        case Function(typex, name, params, body) =>
+            // Save current state
+            val prevInstructions = state.instructions.toList
+            state.instructions.clear()
+            
+            // Set up function parameters
+            params.foreach { param =>
+                state.registerAllocator.allocateRegisterForVariable(param.name, param.typex)
+            }
+            
+            // Generate function body
+            body._1.foreach(generateStatement(_, state))
+            generateStatement(body._2, state)  // Return statement
+            
+            // Store function instructions and restore state
+            val functionInstructions = mutable.ListBuffer[Instruction]()
+            functionInstructions ++= state.instructions
+            state.functions += (name -> functionInstructions)
+            state.instructions.clear()
+            state.instructions ++= prevInstructions
+
+        case Block(stmt: Stmt) =>
+            generateStatement(stmt, state)
+    }
+
+    private def identifyLValue(lval: LValue, state: GeneratorState): (SynType, Register) = lval match {
+        case IdentL(name, _) => state.registerAllocator.getValTypeAndRegister(name)
+        case ArrayElemL(name, index, _) => 
+            state.config = state.config.copy(outOfBounds = true)
+            val (valType, reg) = state.registerAllocator.getValTypeAndRegister(name)
+            val elem = valType match {
+                case SynArray(elem) => elem
+                // unreachable case below
+                case _ => throw new RuntimeException("Not an array")
+            } 
+            elem match
+                case SynInt => state.config = state.config.copy(intArrStore = true)
+                case SynBool => state.config = state.config.copy(charBoolArrStore = true)
+                case SynChar => state.config = state.config.copy(charBoolArrStore = true)
+                case SynString => state.config = state.config.copy(strArrStore = true)
+                case _ => // unreachable case; do nothing
+            // this is wrong/hacky, but i need to see why index is a list..? - Tanish
+            val indexReg = ExpressionGenerator.generateExpression(index.head, state)
+            state.addInstruction(Move(W17, RegisterOperand(indexReg)))
+            (valType, reg)
+        // TODO - Below cases are not implemented yet
+        case PairElem(fst, snd, _) => (SynInt, X0)
+    }
+
+    private def addIndividualPrintType(state: GeneratorState, typ: SemType, printStr: String): Unit = {
+        state.printTypes += typ
+        state.addInstruction(BranchLink(printStr))
+    }
+
+    private def addPrintType(expr: Expr, state: GeneratorState): Unit = expr match {
+        case IntLiter(_) => addIndividualPrintType(state, IntType, "_printi")
+        case BoolLiter(_) => addIndividualPrintType(state, BoolType, "_printb")
+        case CharLiter(_) => addIndividualPrintType(state, CharType, "_printc")
+        case StrLiter(_) => addIndividualPrintType(state, StringType, "_prints")
+        case Add(_, _, _) => addIndividualPrintType(state, IntType, "_printi")
+        case Sub(_, _, _) => addIndividualPrintType(state, IntType, "_printi")
+        case Mul(_, _, _) => addIndividualPrintType(state, IntType, "_printi")
+        case Div(_, _, _) => addIndividualPrintType(state, IntType, "_printi")
+        case Mod(_, _, _) => addIndividualPrintType(state, IntType, "_printi")
+        case GT(_, _, _) => addIndividualPrintType(state, BoolType, "_printb")
+        case GTE(_, _, _) => addIndividualPrintType(state, BoolType, "_printb")
+        case LT(_, _, _) => addIndividualPrintType(state, BoolType, "_printb")
+        case LTE(_, _, _) => addIndividualPrintType(state, BoolType, "_printb")
+        case EQ(_, _, _) => addIndividualPrintType(state, BoolType, "_printb")
+        case NEQ(_, _, _) => addIndividualPrintType(state, BoolType, "_printb")
+        case And(_, _, _) => addIndividualPrintType(state, BoolType, "_printb")
+        case Or(_, _, _) => addIndividualPrintType(state, BoolType, "_printb")
+        case Not(_, _) => addIndividualPrintType(state, BoolType, "_printb")
+        case Neg(_, _) => addIndividualPrintType(state, IntType, "_printi")
+        case Len(_, _) => addIndividualPrintType(state, IntType, "_printi")
+        case Ord(_, _) => addIndividualPrintType(state, IntType, "_printi")
+        case Chr(_, _) => addIndividualPrintType(state, CharType, "_printc")
+        case ArrayElem(ident, _, _) =>
+            val (valType, _) = state.registerAllocator.variableMap(ident)
+            valType match {
+                case SynInt => addIndividualPrintType(state, IntType, "_printi")
+                case SynBool => addIndividualPrintType(state, BoolType, "_printb")
+                case SynChar => addIndividualPrintType(state, CharType, "_printc")
+                case SynString => addIndividualPrintType(state, StringType, "_prints")
+            }
+        case Ident(name, _) => 
+            val (valType, _) = state.registerAllocator.variableMap(name)
+            valType match {
+                case SynInt => addIndividualPrintType(state, IntType, "_printi")
+                case SynBool => addIndividualPrintType(state, BoolType, "_printb")
+                case SynChar => addIndividualPrintType(state, CharType, "_printc")
+                case SynString => addIndividualPrintType(state, StringType, "_prints")
+                case SynArray(elem) => elem match {
+                    case SynChar => addIndividualPrintType(state, StringType, "_prints")
+                    case _ => addIndividualPrintType(state, PairType(UnknownType, UnknownType), "_printp")
+                }
+            }
+        case PairLiter(value) =>
+    }
+
+    private def addReadType(valType: SynType, state: GeneratorState): Unit = {
+        state.readTypes += valType
+        valType match {
+            case SynInt => state.addInstruction(BranchLink("_readi"))
+            case SynChar => state.addInstruction(BranchLink("_readc"))
+            case _ => // Read only supports int and char
+        }
+    }
+
+    private def generateRValue(rvalue: RValue, state: GeneratorState): Register = rvalue match {
+        case ExprR(expr) => ExpressionGenerator.generateExpression(expr, state)
+        case ArrayLiterR(elems, _) => 
+            // uhhhhh again, I cant remember what Jamie said for thissss
+            state.config = state.config.copy(malloc = true)
+            state.config = state.config.copy(isPrint = true)
+            state.printTypes += StringType
+            val length = elems.length
+            val size = elems.headOption match {
+                case Some(value) => value match {
+                    case IntLiter(_) => 4
+                    case CharLiter(_) => 1
+                    case BoolLiter(_) => 1
+                    case StrLiter(_) => 4
+                    case _ => 0
+                }
+                case None => 0
+            }
+            state.addInstructions(List(
+                Comment(s"${length} element array"),
+                Move(W0, ImmediateValue((length * size) + 4)),
+                BranchLink("_malloc"),
+                Move(X16, RegisterOperand(X0)),
+                Comment("array pointers are shifted forwards by 4 bytes (to account for size)"),
+                AddInstr(X16, X16, ImmediateValue(4)),
+                Move(W8, ImmediateValue(length)),
+                StoreUnscaled(W8, X16, -4),
+            ))
+            for ((elem, i) <- elems.zipWithIndex) {
+                val reg = ExpressionGenerator.generateExpression(elem, state)
+                state.addInstructions(List(
+                    Move(W8, RegisterOperand(reg)),
+                    Store(W8, X16, i * size)
+                ))
+            }
+            state.addInstruction(Move(X8, RegisterOperand(X16)))
+            X8
+        case NewPairR(fst, snd) => X0
+        case PairElem(fst, snd, _) => X0
+        case CallR(funcName, args, _) => 
+            state.addInstructions(List(
+                BranchLink(s"wacc_$funcName"),
+                Move(W16, RegisterOperand(W0)),
+                Move(W0, RegisterOperand(W16))
+            ))
+            W8
+    }
+} 

@@ -3,7 +3,7 @@ package wacc
 import parsley.{Success, Failure}
 import scala.collection.mutable
 import java.io.{File, PrintWriter}
-
+import wacc.backend.codegen.CodeGenerator
 
 
 def main(args: Array[String]): Unit = {
