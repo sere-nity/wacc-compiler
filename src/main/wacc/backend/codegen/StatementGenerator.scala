@@ -50,6 +50,9 @@ object StatementGenerator {
                     case CallR(func, args, _) =>
                 }
             }
+            else {
+                state.addInstruction(Move(reg, RegisterOperand(fromReg)))
+            }
 
         case Read(lval: LValue, _) =>
             state.config = state.config.copy(isRead = true)
