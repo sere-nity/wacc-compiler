@@ -47,6 +47,7 @@ object InstructionFormatter {
             case Csel(dest, src1, src2, cond) => formatFourOperand(InsMnem.CSEL, RegisterOperand(dest), RegisterOperand(src1), RegisterOperand(src2), LabelOperand(cond.toString()))
             case BranchLink(label) => formatOneOperand(InsMnem.BL, LabelOperand(label))
             case Branch(label) => formatOneOperand(InsMnem.B, LabelOperand(label))
+            case SubInstr(dest, src1, src2) => formatThreeOperand(InsMnem.SUB, RegisterOperand(dest), RegisterOperand(src1), src2)
             // hard coded change later
             case BranchConditional(cond, label) => s"\tb.${cond.toString()} $label"
             case ReturnInstr() => formatNoOperand(InsMnem.RET)

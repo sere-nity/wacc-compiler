@@ -4,21 +4,21 @@ import scala.collection.mutable
 import wacc._
 
 // Config for code generation
-case class Config(
-    isRead: Boolean = false,
-    isPrint: Boolean = false,
-    isPrintLn: Boolean = false,
-    overflowCheck: Boolean = false,
-    badChar: Boolean = false,
-    divZero: Boolean = false,
-    malloc: Boolean = false,
-    outOfBounds: Boolean = false,
-    intArrStore: Boolean = false,
-    charBoolArrStore: Boolean = false,
-    strArrStore: Boolean = false,
-    intArrLoad: Boolean = false,
-    charBoolArrLoad: Boolean = false,
-    strArrLoad: Boolean = false
+class Config(
+    var isRead: Boolean = false,
+    var isPrint: Boolean = false,
+    var isPrintLn: Boolean = false,
+    var overflowCheck: Boolean = false,
+    var badChar: Boolean = false,
+    var divZero: Boolean = false,
+    var malloc: Boolean = false,
+    var outOfBounds: Boolean = false,
+    var intArrStore: Boolean = false,
+    var charBoolArrStore: Boolean = false,
+    var strArrStore: Boolean = false,
+    var intArrLoad: Boolean = false,
+    var charBoolArrLoad: Boolean = false,
+    var strArrLoad: Boolean = false
 )
 
 // State management for code generation

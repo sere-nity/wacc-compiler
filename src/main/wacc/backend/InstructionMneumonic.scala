@@ -30,6 +30,7 @@ object InsMnem {
   case object BL extends InsMnem
   case object B extends InsMnem
   case object RET extends InsMnem
+  case object SUB extends InsMnem
   
   // Convert mnemonic to string representation
   def toString(mnemonic: InsMnem): String = mnemonic match {
@@ -61,5 +62,6 @@ object InsMnem {
     case BL => "bl"
     case B => "b"
     case RET => "ret"
+    case SUB => "sub"
   }
 }

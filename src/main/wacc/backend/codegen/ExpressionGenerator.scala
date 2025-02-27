@@ -4,7 +4,7 @@ import wacc._
 
 object ExpressionGenerator {
     private def generateBinaryArithmeticOp(left: Expr, right: Expr, state: GeneratorState, operation: (Register, Register, Operand) => Instruction): Register = {
-        state.config = state.config.copy(overflowCheck = true)
+        state.config.overflowCheck = true
         val reg1 = generateExpression(left, state)
         state.addInstructions(List(
             Move(W9, RegisterOperand(reg1)),
@@ -38,7 +38,7 @@ object ExpressionGenerator {
     }
 
     private def generateDivModOp(left: Expr, right: Expr, state: GeneratorState, divOperation: Boolean = true): Register = {
-        state.config = state.config.copy(divZero = true)
+        state.config.divZero = true
         val reg1 = generateExpression(left, state)
         state.addInstructions(List(
             Move(W9, RegisterOperand(reg1)),
@@ -130,7 +130,7 @@ object ExpressionGenerator {
         case Add(left, right, _) => generateBinaryArithmeticOp(left, right, state, AddS)
         case Sub(left, right, _) => generateBinaryArithmeticOp(left, right, state, SubS)
         case Mul(left, right, _) => 
-            state.config = state.config.copy(overflowCheck = true)
+            state.config.overflowCheck = true
             val reg1 = generateExpression(left, state)
             state.addInstructions(List(
                 Move(W9, RegisterOperand(reg1)),
@@ -174,7 +174,7 @@ object ExpressionGenerator {
             W8
 
         case Neg(expr, _) => 
-            state.config = state.config.copy(overflowCheck = true)
+            state.config.overflowCheck = true
             val reg = generateExpression(expr, state)
             state.addInstructions(List(
                 Move(reg, RegisterOperand(W0)),
@@ -196,7 +196,7 @@ object ExpressionGenerator {
         case Ord(expr, _) => generateExpression(expr, state)
 
         case Chr(expr, _) => 
-            state.config = state.config.copy(badChar = true)
+            state.config.badChar = true
             val reg = generateExpression(expr, state)
             state.addInstructions(List(
                 Move(W8, RegisterOperand(reg)),
@@ -212,7 +212,7 @@ object ExpressionGenerator {
         case PairLiter(_) => X0
 
         case ArrayElem(ident, indices, _) => 
-            state.config = state.config.copy(outOfBounds = true)
+            state.config.outOfBounds = true
             var regW8: Register = W8
             var regW7: Register = W7
             val (valType, reg) = state.registerAllocator.getValTypeAndRegister(ident)
@@ -221,15 +221,10 @@ object ExpressionGenerator {
                 case _ => throw new RuntimeException("Not an array")
             }
             elem match {
-                case SynInt => 
-                    state.config = state.config.copy(intArrLoad = true)
-                case SynBool | SynChar => 
-                    state.config = state.config.copy(charBoolArrLoad = true)
                 case SynString => 
-                    state.config = state.config.copy(strArrLoad = true)
                     regW8 = state.get64BitRegister(regW8)
                     regW7 = state.get64BitRegister(regW7)
-                case _ => // unreachable case; do nothing
+                case _ => setArrayLoadType(state, elem)
             }
             val indexReg = generateExpression(indices.head, state)
             state.addInstructions(List(
@@ -240,5 +235,14 @@ object ExpressionGenerator {
                 Move(W0, RegisterOperand(W8))
             ))
             W8
+    }
+
+    private def setArrayLoadType(state: GeneratorState, typ: SynType): Unit = typ match {
+        case SynInt => state.config.intArrLoad = true
+        case SynBool => state.config.charBoolArrLoad = true
+        case SynChar => state.config.charBoolArrLoad = true
+        case SynString => state.config.strArrLoad = true
+        case SynArray(innerType) => setArrayLoadType(state, innerType)
+        case _ => // Do nothing
     }
 } 

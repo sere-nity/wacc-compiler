@@ -108,6 +108,7 @@ case class StDiv(dest: Register, src1: Operand, src2: Operand) extends Operation
 case class MSub(des:Register, div: Register, src1: Operand, src2: Operand) extends Operation
 case class Test(dest: Register, against: Operand) extends Operation
 case class Csel(dest: Register, src1: Register, src2: Register, cond: Condition) extends Operation
+case class SubInstr(dest: Register, src1: Register, src2: Operand) extends Operation
 
 
 enum Condition:

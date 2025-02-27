@@ -79,7 +79,7 @@ object CodeGenerator {
         if (state.config.overflowCheck) {
             state.globalInstructions ++= List(Overflow())
             state.printTypes += StringType
-            state.config = state.config.copy(isPrint = true)
+            state.config.isPrint = true
         }
 
         if (state.config.isRead) {
@@ -88,7 +88,7 @@ object CodeGenerator {
         if (state.config.divZero) {
             state.globalInstructions ++= List(DivZeroError())
             state.printTypes += StringType
-            state.config = state.config.copy(isPrint = true)
+            state.config.isPrint = true
         }
         if (state.config.badChar) {
             state.globalInstructions ++= List(BadChar())
@@ -116,22 +116,22 @@ object CodeGenerator {
 
     private def generateArrayOperations(state: GeneratorState): Unit = {
         if (state.config.intArrStore) {
-            state.globalInstructions ++= List(IntArrStore())
+            state.globalInstructions += IntArrStore()
         }
         if (state.config.charBoolArrStore) {
-            state.globalInstructions ++= List(CharBoolArrStore())
+            state.globalInstructions += CharBoolArrStore()
         }
         if (state.config.strArrStore) {
-            state.globalInstructions ++= List(StrArrStore())
+            state.globalInstructions += StrArrStore()
         }
         if (state.config.intArrLoad) {
-            state.globalInstructions ++= List(IntArrLoad())
+            state.globalInstructions += IntArrLoad()
         }
         if (state.config.charBoolArrLoad) {
-            state.globalInstructions ++= List(CharBoolArrLoad())
+            state.globalInstructions += CharBoolArrLoad()
         }
         if (state.config.strArrLoad) {
-            state.globalInstructions ++= List(StrArrLoad())
+            state.globalInstructions += StrArrLoad()
         }
     }
 

@@ -26,7 +26,7 @@ object StatementGenerator {
                 rhs match {
                     case PairElem(fst, snd, _) => 
                     case ExprR(expr) => 
-                        state.addInstruction(Move(X7, RegisterOperand(reg)))
+                        state.addInstruction(Move(X7, RegisterOperand(get64BitRegister(reg))))
                         expr match
                             // Remove duplication then abstract this code to something like
                             // recongiseType
@@ -55,17 +55,21 @@ object StatementGenerator {
             }
 
         case Read(lval: LValue, _) =>
-            state.config = state.config.copy(isRead = true)
+            state.config.isRead = true
             val (valType, reg) = identifyLValue(lval, state)
             state.addInstruction(Move(W0, RegisterOperand(reg)))
             addReadType(valType, state)
             state.addInstruction(Move(reg, RegisterOperand(W0)))
 
         case Free(expr, _) => // TODO: check this
-            state.config = state.config.copy(malloc = true)
-            val reg = ExpressionGenerator.generateExpression(expr, state)
+            state.config.malloc = true
+            val reg = get64BitRegister(ExpressionGenerator.generateExpression(expr, state))
             state.addInstructions(List(
-                Move(X0, RegisterOperand(state.get64BitRegister(reg))),
+                Comment("array pointers are shifted forward by 4 bytes, so correct it back to original pointer before free"),
+                SubInstr(X8, reg, ImmediateValue(4)),
+                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                Move(X0, RegisterOperand(X8)),
                 BranchLink("free")
             ))
 
@@ -84,12 +88,12 @@ object StatementGenerator {
             state.addInstruction(BranchLink("exit"))
 
         case Print(expr) =>
-            state.config = state.config.copy(isPrint = true)
+            state.config.isPrint = true
             ExpressionGenerator.generateExpression(expr, state)
             addPrintType(expr, state)
 
         case Println(expr) =>
-            state.config = state.config.copy(isPrintLn = true)
+            state.config.isPrintLn = true
             ExpressionGenerator.generateExpression(expr, state)
             addPrintType(expr, state)
             state.addInstruction(BranchLink("_println"))
@@ -163,7 +167,7 @@ object StatementGenerator {
     private def identifyLValue(lval: LValue, state: GeneratorState): (SynType, Register) = lval match {
         case IdentL(name, _) => state.registerAllocator.getValTypeAndRegister(name)
         case ArrayElemL(name, index, _) => 
-            state.config = state.config.copy(outOfBounds = true)
+            state.config.outOfBounds = true
             val (valType, reg) = state.registerAllocator.getValTypeAndRegister(name)
             val elem = valType match {
                 case SynArray(elem) => elem
@@ -171,10 +175,10 @@ object StatementGenerator {
                 case _ => throw new RuntimeException("Not an array")
             } 
             elem match
-                case SynInt => state.config = state.config.copy(intArrStore = true)
-                case SynBool => state.config = state.config.copy(charBoolArrStore = true)
-                case SynChar => state.config = state.config.copy(charBoolArrStore = true)
-                case SynString => state.config = state.config.copy(strArrStore = true)
+                case SynInt => state.config.intArrStore = true
+                case SynBool => state.config.charBoolArrStore = true
+                case SynChar => state.config.charBoolArrStore = true
+                case SynString => state.config.strArrStore = true
                 case _ => // unreachable case; do nothing
             // this is wrong/hacky, but i need to see why index is a list..? - Tanish
             val indexReg = ExpressionGenerator.generateExpression(index.head, state)
@@ -214,12 +218,11 @@ object StatementGenerator {
         case Chr(_, _) => addIndividualPrintType(state, CharType, "_printc")
         case ArrayElem(ident, _, _) =>
             val (valType, _) = state.registerAllocator.variableMap(ident)
-            valType match {
-                case SynInt => addIndividualPrintType(state, IntType, "_printi")
-                case SynBool => addIndividualPrintType(state, BoolType, "_printb")
-                case SynChar => addIndividualPrintType(state, CharType, "_printc")
-                case SynString => addIndividualPrintType(state, StringType, "_prints")
+            val elem = valType match {
+                case SynArray(elem) => elem
+                case _ => throw new RuntimeException("Not an array")
             }
+            addSynPrintType(state, elem)
         case Ident(name, _) => 
             val (valType, _) = state.registerAllocator.variableMap(name)
             valType match {
@@ -235,6 +238,16 @@ object StatementGenerator {
         case PairLiter(value) =>
     }
 
+    private def addSynPrintType(state: GeneratorState, typ: SynType): Unit = typ match {
+        case SynInt => addIndividualPrintType(state, IntType, "_printi")
+        case SynBool => addIndividualPrintType(state, BoolType, "_printb")
+        case SynChar => addIndividualPrintType(state, CharType, "_printc")
+        case SynString => addIndividualPrintType(state, StringType, "_prints")
+        case SynArray(innerType) => addSynPrintType(state, innerType)
+        case SynPair(_, _) =>  // Haven't implemented pairs yet
+        case SynPairToken => // Haven't implemented pairs yet
+    }
+
     private def addReadType(valType: SynType, state: GeneratorState): Unit = {
         state.readTypes += valType
         valType match {
@@ -248,8 +261,8 @@ object StatementGenerator {
         case ExprR(expr) => ExpressionGenerator.generateExpression(expr, state)
         case ArrayLiterR(elems, _) => 
             // uhhhhh again, I cant remember what Jamie said for thissss
-            state.config = state.config.copy(malloc = true)
-            state.config = state.config.copy(isPrint = true)
+            state.config.malloc = true
+            state.config.isPrint = true
             state.printTypes += StringType
             val length = elems.length
             val size = elems.headOption match {
