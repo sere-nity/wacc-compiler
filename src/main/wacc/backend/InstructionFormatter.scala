@@ -32,6 +32,7 @@ object InstructionFormatter {
             // MOV INSTRUCTIONS
             case Move(dest, src) => formatTwoOperand(InsMnem.MOV, RegisterOperand(dest), src)
             case SetAdrPC(dest, src) => formatTwoOperand(InsMnem.ADRP, RegisterOperand(dest), src)
+            case SetAdr(dest, src) => formatTwoOperand(InsMnem.ADR, RegisterOperand(dest), src)
             case AddInstr(dest, src1, src2) => formatThreeOperand(InsMnem.ADD, RegisterOperand(dest), RegisterOperand(src1), src2)
             case Compare(reg1, src2) => formatTwoOperand(InsMnem.CMP, RegisterOperand(reg1), src2)
             case CompareSet(dest, cond) => formatTwoOperand(InsMnem.CSET, RegisterOperand(dest), LabelOperand(cond.toString()))
@@ -45,31 +46,34 @@ object InstructionFormatter {
             case MSub(dest, divReg, src1, src2) => formatFourOperand(InsMnem.MSUB, RegisterOperand(dest), RegisterOperand(divReg), src1, src2)
             case Test(dest, against) => formatTwoOperand(InsMnem.TST, RegisterOperand(dest), against)
             case Csel(dest, src1, src2, cond) => formatFourOperand(InsMnem.CSEL, RegisterOperand(dest), RegisterOperand(src1), RegisterOperand(src2), LabelOperand(cond.toString()))
-            case BranchLink(label) => formatOneOperand(InsMnem.BL, LabelOperand(label))
-            case Branch(label) => formatOneOperand(InsMnem.B, LabelOperand(label))
+            case BranchLink(label) => formatOneOperand(InsMnem.BL, label)
+            case Branch(label) => formatOneOperand(InsMnem.B, label)
             case SubInstr(dest, src1, src2) => formatThreeOperand(InsMnem.SUB, RegisterOperand(dest), RegisterOperand(src1), src2)
             // hard coded change later
-            case BranchConditional(cond, label) => s"\tb.${cond.toString()} $label"
+            case BranchConditional(cond, label) => s"\tb.${cond.toString()} ${label.label}"
+            case CompareAndBranchZero(r, lbl) => s"\tcbz ${formatReg(r)}, ${lbl.label}"
             case ReturnInstr() => formatNoOperand(InsMnem.RET)
             case PrintFunction(printTypes) => formatPrintFunction(printTypes)
             case ReadFunction(readTypes) => formatReadFunction(readTypes)
-            case PrintLnFunction() => formatPrintLnFunction()
+            case PrintLnFunction() => format(printLnFunction)
             case Overflow() => formatOverflow()
             case DivZeroError() => formatDivZeroError()
             case BadChar() => formatBadChar()
             case Comment(comment) => s"\t// $comment"
             case Malloc() => formatMalloc()
             case ArrayOutOfBounds() => formatArrayOutOfBounds()
-            case IntArrStore() => intArrayStore
-            case CharBoolArrStore() => charBoolArrayStore
-            case StrArrStore() => strArrayStore
-            case IntArrLoad() => intArrayLoad
-            case CharBoolArrLoad() => charBoolArrayLoad
-            case StrArrLoad() => strArrayLoad
-        }
+            case IntArrStore() => format(intArrayStore)
+            case CharBoolArrStore() => format(charBoolArrayStore)
+            case StrArrStore() => format(strArrayStore)
+            case IntArrLoad() => format(intArrayLoad)
+            case CharBoolArrLoad() => format(charBoolArrayLoad)
+            case StrArrLoad() => format(strArrayLoad)
+            case WordValue(n) => s"\t.word $n"
+            case AsciiValue(s) => s"\t.asciz \"$s\""
+       }
     
+
  
-        
 
     def formatReg(reg: Register): String = reg match {
         case X0 => "x0"
@@ -192,25 +196,25 @@ object InstructionFormatter {
     }
     def formatPrintFunction(valTypes: List[SemType]): String = 
         valTypes.map {
-            case IntType => intPrint
-            case CharType => charPrint
-            case BoolType => boolPrint
-            case StringType => stringPrint
-            case PairType(fst, snd) => pairPrint
+            case IntType => format(intPrint)
+            case CharType => format(charPrint)
+            case BoolType => format(boolPrint)
+            case StringType => format(stringPrint)
+            case PairType(fst, snd) => format(pairPrint)
             case ArrayType(elem) => "to be implemented"
             case UnknownType => "to be implemented"
         }.mkString("\n")
     
     def formatReadFunction(valTypes: List[SynType]): String = 
         valTypes.map {
-            case SynInt => intRead
-            case SynChar => charRead
+            case SynInt => format(intRead)
+            case SynChar => format(charRead)
             case _ => "read can only be used for int and char"
         }.mkString("\n")
     
-    def formatOverflow(): String = overflowFunc
-    def formatDivZeroError(): String = divZeroErrorFunc
-    def formatBadChar(): String = badCharFunc
-    def formatMalloc(): String = mallocFunc
-    def formatArrayOutOfBounds(): String = arrayOutOfBoundsFunc
+    def formatOverflow(): String = format(overflowFunc)
+    def formatDivZeroError(): String = format(divZeroErrorFunc)
+    def formatBadChar(): String = format(badCharFunc)
+    def formatMalloc(): String = format(mallocFunc)
+    def formatArrayOutOfBounds(): String = format(arrayOutOfBoundsFunc)
 }

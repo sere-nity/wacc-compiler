@@ -90,6 +90,9 @@ case object W26 extends Register
 case object W27 extends Register
 case object W28 extends Register
 
+// Purely for use in the array store functions
+case object W30 extends Register
+
 // ----- SPECIAL REGISTERS  ---------------------------
 /* FRAME POINTER */
 // provides a frame of reference for the current function

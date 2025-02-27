@@ -11,6 +11,9 @@ case class TextSection() extends Instruction
 case class Global(name: String) extends Instruction
 case class Label(name: String) extends Instruction
 
+case class WordValue(int: Int) extends Instruction
+case class AsciiValue(str: String) extends Instruction
+
 // STP
 case class StorePair(
   reg1: Register,
@@ -66,11 +69,14 @@ case class LoadUnscaled(reg: Register, base: Register, offset: Int) extends Inst
 case class Move(dest: Register, src: Operand) extends Instruction
 
 case class SetAdrPC(dest: Register, src: Operand) extends Instruction
+case class SetAdr(dest: Register, src: Operand) extends Instruction
 
 // Branching
-case class Branch(label: String) extends Instruction
-case class BranchLink(label: String) extends Instruction
-case class BranchConditional(cond: Condition, label: String) extends Instruction
+case class Branch(labelOp: LabelOperand) extends Instruction
+case class BranchLink(labelOp: LabelOperand) extends Instruction
+case class BranchConditional(cond: Condition, labelOp: LabelOperand) extends Instruction
+
+case class CompareAndBranchZero(reg: Register, labelOp: LabelOperand) extends Instruction
 
 case class ReturnInstr() extends Instruction
 

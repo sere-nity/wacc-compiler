@@ -14,7 +14,7 @@ object ExpressionGenerator {
         state.addInstructions(List(
             LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
             operation(W8, W9, RegisterOperand(reg2)),
-            BranchConditional(Condition.vs, "_errOverflow"),
+            BranchConditional(Condition.vs, LabelOperand("_errOverflow")),
             StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
             LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
             Move(W0, RegisterOperand(W8))
@@ -58,7 +58,7 @@ object ExpressionGenerator {
         }
         state.addInstructions(List(
             Compare(reg2, ImmediateValue(0)),
-            BranchConditional(Condition.eq, "_errDivZero"),
+            BranchConditional(Condition.eq, LabelOperand("_errDivZero")),
             LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true)
         ) ++ divInstr ++ List(
             StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
@@ -80,7 +80,7 @@ object ExpressionGenerator {
             Move(reg2, RegisterOperand(W0)),
             LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
             Compare(W9, ImmediateValue(1)),
-            BranchConditional(if (isAnd) Condition.ne else Condition.eq, label),
+            BranchConditional(if (isAnd) Condition.ne else Condition.eq, LabelOperand(label)),
             Compare(reg2, ImmediateValue(1)),
             Label(label),
             CompareSet(W8, Condition.eq),
@@ -148,7 +148,7 @@ object ExpressionGenerator {
                 LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
                 SMul(X8, W9, RegisterOperand(reg2)),
                 CompareForMul(X8, W8, LabelOperand("sxtw")),
-                BranchConditional(Condition.ne, "_errOverflow"),
+                BranchConditional(Condition.ne, LabelOperand("_errOverflow")),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move(W0, RegisterOperand(W8))
@@ -186,7 +186,7 @@ object ExpressionGenerator {
             state.addInstructions(List(
                 Move(reg, RegisterOperand(W0)),
                 NegS(W8, RegisterOperand(reg)),
-                BranchConditional(Condition.vs, "_errOverflow"),
+                BranchConditional(Condition.vs, LabelOperand("_errOverflow")),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move(W0, RegisterOperand(W8))
@@ -209,7 +209,7 @@ object ExpressionGenerator {
                 Move(W8, RegisterOperand(reg)),
                 Test(W8, LabelOperand("#0xffffff80")),
                 Csel(X1, X8, X1, Condition.ne),
-                BranchConditional(Condition.ne, "_errBadChar"),
+                BranchConditional(Condition.ne, LabelOperand("_errBadChar")),
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move(W0, RegisterOperand(W8))
@@ -237,7 +237,7 @@ object ExpressionGenerator {
             state.addInstructions(List(
                 Move(W17, RegisterOperand(indexReg)),
                 Move(X7, RegisterOperand(state.get64BitRegister(reg))),
-                BranchLink("_arrLoad4"),
+                BranchLink(LabelOperand("_arrLoad4")),
                 Move(regW8, RegisterOperand(regW7)),
                 Move(W0, RegisterOperand(W8))
             ))
