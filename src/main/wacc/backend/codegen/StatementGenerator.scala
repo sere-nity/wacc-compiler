@@ -63,7 +63,7 @@ object StatementGenerator {
             addReadType(valType, state)
             state.addInstruction(Move(reg, RegisterOperand(W0)))
 
-        case Free(expr, _) => // TODO: check this
+        case Free(expr, _) =>
             state.config.malloc = true
             val reg = get64BitRegister(ExpressionGenerator.generateExpression(expr, state))
             state.addInstructions(List(
@@ -340,7 +340,32 @@ object StatementGenerator {
             }
             state.addInstruction(Move(X8, RegisterOperand(X16)))
             X8
-        case NewPairR(fst, snd) => X0
+        case NewPairR(fst, snd) => 
+            state.config.malloc = true
+            state.addInstructions(
+                List(
+                    Move(W0, ImmediateValue(16)),
+                    BranchLink(LabelOperand("_malloc")),
+                    Move(X16, RegisterOperand(X0)),
+                    )
+                    
+                )
+                val reg1 = ExpressionGenerator.generateExpression(fst, state)
+                state.addInstructions(
+                    List(
+                        Move(W8, RegisterOperand(reg1)),
+                        StoreInstr(DoubleSize, W8, ImmOffset(X16, 0), unscaled = true)
+                    )
+                )
+                val reg2 = ExpressionGenerator.generateExpression(snd, state)
+                state.addInstructions(
+                    List(
+                        Move(W8, RegisterOperand(reg2)),
+                        StoreInstr(DoubleSize, W8, ImmOffset(X16, 8), unscaled = true),
+                        Move(X8, RegisterOperand(X16))
+                    )
+                )
+            X8
         case PairElem(fst, snd, _) => X0
         case CallR(funcName, args, _) => 
             args.foreach { arg =>
