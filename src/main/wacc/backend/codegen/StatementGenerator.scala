@@ -122,7 +122,7 @@ object StatementGenerator {
             }
             ExpressionGenerator.generateExpression(expr, state)
             addPrintType(expr, state)
-            state.addInstruction(BranchLink("_println"))
+            state.addInstruction(BranchLink(LabelOperand("_println")))
             if (state.config.inFunction) {
                 state.addInstruction(Comment("Exiting println statement in Function"))
                 state.generateRegisterPairLoadStore(state.registerAllocator.getUsedParamaterRegisters(), isStore = false, state, global = false)
