@@ -14,8 +14,8 @@ object CodeGenerator {
         StatementGenerator.generateStatement(program.stmt, state)
         generateInitialMainProgramStructure(state)
         state.globalInstructions ++= state.instructions.toList
-        generateFunctionDefinitions(state)
         generateExitMainProgramStructure(state)
+        generateFunctionDefinitions(state)
         generateRuntimeSupport(state)
     }
 
@@ -62,15 +62,15 @@ object CodeGenerator {
     }
 
     private def generateFunctionDefinitions(state: GeneratorState): Unit = {
-        state.functions.foreach { case (name, instrs) =>
+        state.functions.foreach { case (name, funcInstrs) =>
             state.globalInstructions ++= List(
                 Label(s"wacc_$name"),
                 StorePair(FP, LR, SP, -16, writeBack = true, postIncrement = false),
                 Move(FP, RegisterOperand(SP))
             )
-            state.globalInstructions ++= instrs.toList
+            state.globalInstructions ++= funcInstrs.toList
             state.globalInstructions ++= List(
-                Comment("Function return cleanup")
+                Comment("\'ere be dragons: this is 100% dead code, functions always end in returns!")
             )
         }
     }

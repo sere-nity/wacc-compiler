@@ -141,7 +141,7 @@ object StatementGenerator {
 
         case Function(typex, name, params, body) =>
             // Save current state
-            val prevInstructions = state.instructions.toList
+            val prevInstructions = state.instructions
             state.instructions.clear()
             
             // Set up function parameters
