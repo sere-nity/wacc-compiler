@@ -134,6 +134,7 @@ object InstructionFormatter {
         case W26 => "w26"
         case W27 => "w27"
         case W28 => "w28"
+        case W30 => "w30"
         case SP => "sp"
         case FP => "fp"
         case LR => "lr"
