@@ -24,11 +24,14 @@ object ExpressionGenerator {
 
     private def generateComparisonOp(left: Expr, right: Expr, state: GeneratorState, condition: Condition): Register = {
         val reg1 = generateExpression(left, state)
-        state.addInstruction(Move(reg1, RegisterOperand(W0)))
+        state.addInstructions(List(
+            Move(W9, RegisterOperand(reg1)),
+            StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+        ))
         val reg2 = generateExpression(right, state)
         state.addInstructions(List(
-            Move(reg2, RegisterOperand(W0)),
-            Compare(reg1, RegisterOperand(reg2)),
+            LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
+            Compare(W9, RegisterOperand(reg2)),
             CompareSet(W8, condition),
             StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
             LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
@@ -67,12 +70,16 @@ object ExpressionGenerator {
 
     private def generateLogicalOp(left: Expr, right: Expr, state: GeneratorState, isAnd: Boolean): Register = {
         val reg1 = generateExpression(left, state)
-        state.addInstruction(Move(reg1, RegisterOperand(W0)))
+        state.addInstructions(List(
+            Move(W9, RegisterOperand(reg1)),
+            StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+        ))
         val reg2 = generateExpression(right, state)
         val label = state.nextLabel()
         state.addInstructions(List(
             Move(reg2, RegisterOperand(W0)),
-            Compare(reg1, ImmediateValue(1)),
+            LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
+            Compare(W9, ImmediateValue(1)),
             BranchConditional(if (isAnd) Condition.ne else Condition.eq, label),
             Compare(reg2, ImmediateValue(1)),
             Label(label),

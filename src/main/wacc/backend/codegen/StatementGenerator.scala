@@ -117,22 +117,21 @@ object StatementGenerator {
             state.addInstruction(Label(endLabel))
 
         case While(cond, body: Stmt, _) =>
-            val startLabel = state.nextLabel()
-            val endLabel = state.nextLabel()
+            val condLabel = state.nextLabel()
+            val bodyLabel = state.nextLabel()
+            state.addInstruction(Branch(condLabel))
+
+            // Generate while body
+            state.addInstruction(Label(bodyLabel))
+            generateStatement(body, state)
             
-            state.addInstruction(Label(startLabel))
-            
+            // Generate while condition
+            state.addInstruction(Label(condLabel))
             val condReg = ExpressionGenerator.generateExpression(cond, state)
             state.addInstructions(List(
-                Move(condReg, RegisterOperand(W8)),
-                Compare(W8, ImmediateValue(0)),
-                BranchConditional(Condition.eq, endLabel)
-            ))
-            
-            generateStatement(body, state)
-            state.addInstructions(List(
-                Branch(startLabel),
-                Label(endLabel)
+                Move(W8, RegisterOperand(condReg)),
+                Compare(W8, ImmediateValue(1)),
+                BranchConditional(Condition.eq, bodyLabel)
             ))
 
         case Sequence(stmt1: Stmt, stmt2: Stmt) =>
