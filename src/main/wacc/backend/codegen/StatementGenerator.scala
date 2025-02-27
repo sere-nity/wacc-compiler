@@ -20,8 +20,9 @@ object StatementGenerator {
         case Assign(lhs: LValue, rhs: RValue, _) => 
             val (valType, reg) = identifyLValue(lhs, state)
             val fromReg = generateRValue(rhs, state)
-            if (valType == SynString) then {
-                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(fromReg)))
+            if (valType == SynString) then { // We are dealing with two addresses, so both registers should be 64-bit.
+                println("big chungus")
+                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(state.get64BitRegister(fromReg))))
             } else if valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString) then {
                 rhs match {
                     case PairElem(fst, snd, _) => 

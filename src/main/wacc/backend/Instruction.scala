@@ -103,6 +103,21 @@ case class LabelOperand(label: String) extends Operand
 
 // Move32 or 64 is determined by the size of the DESTINATION register
 case class Move(dest: Register, src: Operand) extends Instruction
+object Move {
+  def apply(destReg: Register, src: Operand) = {
+    src match {
+      case RegisterOperand(srcReg) => {
+        // If the two registers are not of the same type (i.e. one of them is 32-bit) cast them to 32-bit
+        if (is32Bit(destReg) != is32Bit(srcReg)) {
+          new Move(get32BitRegister(destReg), RegisterOperand(get32BitRegister(srcReg)))
+        } else {
+          new Move(destReg, src)
+        }
+      }
+      case _ => new Move(destReg, src)
+    }
+  }
+}
 
 case class SetAdrPC(dest: Register, src: Operand) extends Instruction
 case class SetAdr(dest: Register, src: Operand) extends Instruction
