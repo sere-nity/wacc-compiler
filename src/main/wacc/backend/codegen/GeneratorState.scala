@@ -18,7 +18,8 @@ class Config(
     var strArrStore: Boolean = false,
     var intArrLoad: Boolean = false,
     var charBoolArrLoad: Boolean = false,
-    var strArrLoad: Boolean = false
+    var strArrLoad: Boolean = false,
+    var inFunction: Boolean = false
 )
 
 // State management for code generation
@@ -51,4 +52,30 @@ class GeneratorState {
     }
 
     def get64BitRegister(reg: Register): Register = registersMap.getOrElse(reg, reg)
+
+
+    def generateRegisterPairLoadStore(registers: List[Register], isStore: Boolean, state: GeneratorState, global: Boolean): Unit = {
+        // Handle pairs of registers
+        registers.grouped(2).toList.foreach { pair =>
+            val (reg1, reg2) = pair match {
+                case List(r1, r2) => (r1, r2)
+                case List(r1) => (r1, XZR)
+                case _ => throw new RuntimeException("Invalid register pair")
+            }
+
+            if (isStore & global) {
+                // Store pairs with pre-decrement
+                state.addGlobalInstruction(StorePair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, -16, writeBack = true, postIncrement = false))
+            } else if (!isStore & global) {
+                // Load pairs with post-increment
+                state.addGlobalInstruction(LoadPair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, 16, writeBack = false, postIncrement = true))
+            } else if (!isStore & !global) {
+                // Load pairs with post-increment
+                state.addInstruction(LoadPair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, 16, writeBack = false, postIncrement = true))
+            } else if (isStore & !global) {
+                // Store pairs with pre-decrement
+                state.addInstruction(StorePair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, -16, writeBack = true, postIncrement = false))
+            }
+        }
+    }
 } 

@@ -1,6 +1,5 @@
 package wacc.backend.codegen
 
-import scala.collection.mutable
 import wacc._
 
 object CodeGenerator {
@@ -13,6 +12,7 @@ object CodeGenerator {
     private def generateProgram(program: Program, state: GeneratorState): Unit = {
         StatementGenerator.generateStatement(program.stmt, state)
         generateInitialMainProgramStructure(state)
+        state.addGlobalInstruction(Comment("Boilerplate main complete"))
         state.globalInstructions ++= state.instructions.toList
         generateExitMainProgramStructure(state)
         generateFunctionDefinitions(state)
@@ -36,7 +36,7 @@ object CodeGenerator {
         )
 
         // Save all used callee-saved registers
-        generateRegisterPairLoadStore(usedRegisters, isStore = true, state)
+        state.generateRegisterPairLoadStore(usedRegisters, isStore = true, state, global = true)
 
         // Set up frame pointer
         state.globalInstructions ++= List(
@@ -52,7 +52,7 @@ object CodeGenerator {
         state.globalInstructions += Move(X0, ImmediateValue(0))
 
         // Remove callee saved registers IN REVERSE ORDER
-        generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state)
+        state.generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
 
         // Stack frame cleanup and return
         state.globalInstructions ++= List(
@@ -132,25 +132,6 @@ object CodeGenerator {
         }
         if (state.config.strArrLoad) {
             state.globalInstructions += StrArrLoad()
-        }
-    }
-
-    private def generateRegisterPairLoadStore(registers: List[Register], isStore: Boolean, state: GeneratorState): Unit = {
-        // Handle pairs of registers
-        registers.grouped(2).toList.foreach { pair =>
-            val (reg1, reg2) = pair match {
-                case List(r1, r2) => (r1, r2)
-                case List(r1) => (r1, XZR)
-                case _ => throw new RuntimeException("Invalid register pair")
-            }
-
-            if (isStore) {
-                // Store pairs with pre-decrement
-                state.addGlobalInstruction(StorePair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, -16, writeBack = true, postIncrement = false))
-            } else {
-                // Load pairs with post-increment
-                state.addGlobalInstruction(LoadPair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, 16, writeBack = false, postIncrement = true))
-            }
         }
     }
 } 

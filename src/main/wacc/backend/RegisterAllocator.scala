@@ -6,7 +6,9 @@ import scala.collection.mutable
 class RegisterAllocator {
     // Callee-saved registers we can use for variables
     private val allRegisters = List(
-        W19, W20, W21, W22, W23, W24, W25, W26, W27, W28, W0, W1, W2, W3, W4, W5
+        W19, W20, W21, W22, W23, W24, W25, W26, W27, W28, 
+        // Not sure if these can be here as they are used for function calls primarily
+        // W0, W1, W2, W3, W4, W5
     )
 
      // Track which registers are in use
@@ -21,7 +23,7 @@ class RegisterAllocator {
         reg
     }
 
-    def allocateRegister(): Register = {
+    private def allocateRegister(): Register = {
         val tempReg = X18 // TEMPORARY SOLUTION
         allRegisters.find(reg => !usedRegisters.contains(reg)) match {
             case Some(reg) =>
@@ -34,9 +36,16 @@ class RegisterAllocator {
     }
 
     def getValTypeAndRegister(name: String): (SynType, Register) = {
-        variableMap.get(name) match {
+        println(functionParamterMap)
+        // Check if this is a function parameter
+        functionParamterMap.get(name) match {
             case Some(valType, reg) => (valType, reg)
-            case None => throw new RuntimeException(s"Variable $name not found")
+            case None => 
+                // If not a function paramater, check if it is a local variable??
+                variableMap.get(name) match {
+                    case Some(valType, reg) => (valType, reg)
+                    case None => throw new RuntimeException(s"Variable $name not found")
+                }
         }
     }
 
@@ -44,5 +53,44 @@ class RegisterAllocator {
         usedRegisters.toList
     }
 
-    
+    // Callee-saved registers we can use for variables
+    private val allFunctionRegisters = List(
+        W1, W2, W3, W4, W5, W6, W7
+    )
+
+    // symbol table for mapping variable names to their allocated registers
+    val functionParamterMap = mutable.Map[String, (SynType, Register)]()
+
+    // Track which registers are in use
+    private val usedParameterRegisters = mutable.Set[Register]()
+
+    def allocateParameterRegister(): Register = {
+        allFunctionRegisters.find(reg => !usedParameterRegisters.contains(reg)) match {
+            case Some(reg) =>
+                usedParameterRegisters += reg
+                reg
+            case None =>
+                // TODO: implement register spilling later on if needed
+                throw new RuntimeException("Out of registers")
+        }
+    }
+
+    def getUsedParamaterRegisters(): List[Register] = {
+        functionParamterMap.values.map(_._2).toList
+    }
+
+
+    def mapFunctionParametersToRegisters(params: List[Param]) = {
+        // functionParamterMap.clear()
+        // zip params with used parameter registers then insert into map
+        println(params.zip(allFunctionRegisters))
+        params.zip(allFunctionRegisters).foreach { case (param, reg) =>
+            functionParamterMap += (param.name -> (param.typex, reg))
+        }
+    }
+
+    def deleteParamMappingsOnFunctionExit() = {
+        functionParamterMap.clear()
+        usedParameterRegisters.clear()
+    }
 }
