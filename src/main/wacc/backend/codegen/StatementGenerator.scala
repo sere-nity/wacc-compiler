@@ -264,15 +264,15 @@ object StatementGenerator {
             state.config.isPrint = true
             state.printTypes += StringType
             val length = elems.length
-            val size = elems.headOption match {
+            val (elemSize, storeSize) = elems.headOption match {
                 case Some(value) => value match {
-                    case IntLiter(_) => 4
-                    case CharLiter(_) => 1
-                    case BoolLiter(_) => 1
-                    case StrLiter(_) => 4
-                    case _ => 0
+                    case IntLiter(_) => (4, WordSize)
+                    case CharLiter(_) => (1, ByteSize)
+                    case BoolLiter(_) => (1, ByteSize)
+                    case StrLiter(_) => (4, WordSize)
+                    case _ => (0, WordSize) // Default case
                 }
-                case None => 0
+                case None => (0, WordSize) // Default case for empty array
             }
             state.addInstructions(List(
                 Comment(s"${length} element array"),
@@ -282,13 +282,14 @@ object StatementGenerator {
                 Comment("array pointers are shifted forwards by 4 bytes (to account for size)"),
                 AddInstr(X16, X16, ImmediateValue(4)),
                 Move(W8, ImmediateValue(length)),
-                StoreUnscaled(W8, X16, -4),
+                //stur w8, [x16, #-4] - CHECK THIS
+                StoreInstr(WordSize, W8, ImmOffset(X16, -4), unscaled = true)
             ))
             for ((elem, i) <- elems.zipWithIndex) {
                 val reg = ExpressionGenerator.generateExpression(elem, state)
                 state.addInstructions(List(
                     Move(W8, RegisterOperand(reg)),
-                    Store(W8, X16, i * size)
+                    StoreInstr(storeSize, W8, ImmOffset(X16, i * size))
                 ))
             }
             state.addInstruction(Move(X8, RegisterOperand(X16)))

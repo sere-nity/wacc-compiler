@@ -18,16 +18,17 @@ object InstructionFormatter {
                 => formatPairOp(InsMnem.STP, reg1, reg2, base, offset, writeBack, postIncrement)
             case LoadPair(reg1, reg2, base, offset, writeBack, postIncrement) 
                 => formatPairOp(InsMnem.LDP, reg1, reg2, base, offset, writeBack, postIncrement)
-            case Store(reg, base, offset) => formatUnscaledOp(InsMnem.STR, reg, base, offset)
-            case StoreUnscaled(reg, base, offset) =>
-                formatUnscaledOp(InsMnem.STUR, reg, base, offset)
-            case LoadUnscaled(reg, base, offset) =>
-                formatUnscaledOp(InsMnem.LDUR, reg, base, offset)
-            case StoreByte(reg, base, offset) => formatUnscaledOp(InsMnem.STRB, reg, base, offset)
-            case StoreByteReg(src, base, index) => s"\t${InsMnem.STRB} ${formatReg(src)}, [${formatReg(base)}, ${formatReg(index)}]"
-            case StoreHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.STRH, reg, base, offset)
-            // TODO - ADD FORMAT OPERAND FUNCTION SPECIFICALLY FOR LSL STUFF 
-            case StoreScaled(src, base, index, shift) => s"\t${InsMnem.STR} ${formatReg(src)}, [${formatReg(base)}, ${formatReg(index)}, lsl #$shift]"
+            case StoreInstr(size, src, addr, unscaled) => formatStoreInstruction(size, src, addr, unscaled)
+            // case Store(reg, base, offset) => formatUnscaledOp(InsMnem.STR, reg, base, offset)
+            // case StoreUnscaled(reg, base, offset) =>
+            //     formatUnscaledOp(InsMnem.STUR, reg, base, offset)
+            // case LoadUnscaled(reg, base, offset) =>
+            //     formatUnscaledOp(InsMnem.LDUR, reg, base, offset)
+            // case StoreByte(reg, base, offset) => formatUnscaledOp(InsMnem.STRB, reg, base, offset)
+            // case StoreByteReg(src, base, index) => s"\t${InsMnem.STRB} ${formatReg(src)}, [${formatReg(base)}, ${formatReg(index)}]"
+            // case StoreHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.STRH, reg, base, offset)
+            // // TODO - ADD FORMAT OPERAND FUNCTION SPECIFICALLY FOR LSL STUFF 
+            // case StoreScaled(src, base, index, shift) => s"\t${InsMnem.STR} ${formatReg(src)}, [${formatReg(base)}, ${formatReg(index)}, lsl #$shift]"
             case LoadByte(reg, base, offset) => formatUnscaledOp(InsMnem.LDRB, reg, base, offset)
             case LoadByteReg(dest, base, index) => s"\t${InsMnem.LDRB} ${formatReg(dest)}, [${formatReg(base)}, ${formatReg(index)}]"
             case LoadSignedByte(reg, base, offset) => formatUnscaledOp(InsMnem.LDRSB, reg, base, offset)
@@ -199,6 +200,30 @@ object InstructionFormatter {
             s"\n.L.str$n:" +
             s"\n\t.asciz \"$d\""
         }.mkString
+    }
+
+    def formatStoreInstruction(size: StoreSize, src: Register, addr: MemoryOperand, unscaled: Boolean): String = {
+        val mnemonic = (size, unscaled) match {
+            // For unscaled instructions:
+            case (ByteSize, true)   => "sturb"
+            case (HalfSize, true)   => "sturh"
+            case (WordSize, true)   => "stur"  // 32-bit unscaled
+            case (DoubleSize, true) => "stur"  // 64-bit unscaled
+            // For normal instructions:
+            case (ByteSize, false)   => "strb"
+            case (HalfSize, false)   => "strh"
+            case (WordSize, false)   => "str"
+            case (DoubleSize, false) => "str"
+        }
+
+        // Then format the register and address operand as usual
+        val srcReg = formatReg(src)
+        val addrStr = addr match {
+            case ImmOffset(base, offset) => s"[${formatReg(base)}, #$offset]"
+            case RegOffset(base, ix, sh) => s"[${formatReg(base)}, ${formatReg(ix)}, lsl #$sh]"
+        }
+
+        s"\t$mnemonic $srcReg, $addrStr"
     }
     def formatPrintFunction(valTypes: List[SemType]): String = 
         valTypes.map {
