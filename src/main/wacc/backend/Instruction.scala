@@ -1,6 +1,16 @@
 package wacc
 
-// INTERNAL PROGRAM REPRESENTATION OF INSTRUCTIONS
+/* -- ARCHITECTURE SPECIFIC CONSTANTS -- */
+// In unscaled operations, there are 9-bits allocated to the immediate value field. 
+// Since this is signed, the range seems quite small. But this is just for small offsets
+val MIN_UNSCALED_OFFSET = -256
+val MAX_UNSCALED_OFFSET = 255
+// 12-bit immediate maximum value - in arm64 immediate offsets are encoded in a 12-bit field
+// the actual address range depends upon the data size (this is calculated below)
+val MAX_SCALED_IMM_MULTIPLIER = 4095  
+val MAX_16BIT_IMMEDIATE = 65535 // 0xFFFF, maximum value for 16-bit immediate
+
+/* -- INTERNAL PROGRAM REPRESENTATION OF INSTRUCTIONS -- */
 sealed trait Instruction
 
 case class DataSection(
@@ -30,8 +40,11 @@ case object DoubleSize extends StoreSize  // str xX - 64 bit
 
 case class StoreInstr(size: StoreSize, src: Register, address: MemoryOperand, unscaled: Boolean = false) extends Instruction {
   // VALIDATION
+  // check that the register is the correct size for the store
+  validateRegisterSize(src, size)
+  validateMemoryOperand(address, unscaled, size)
+  
 }
-
 
 // STP
 case class StorePair(
@@ -49,25 +62,11 @@ case class StorePair(
   }
 }
 
-// Store Instructions
-// Jamie said that have a single store instruction that can handle all the different types of stores
-// by having a "size" parameter
-// Do for all other instructions where possible
-
-
-// case class Store(reg: Register, base: Register, offset: Int) extends Instruction {
-// }
-// store with scaled index: str wREG, [xBASE, xINDEX, lsl #shift]
-// case class StoreScaled(src: Register, base: Register, index: Register, shift: Int) extends Instruction
-// // STRUB
-// case class StoreUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
-
-// // Byte store (8-bit) - STRB with immediate offset
-// case class StoreByte(reg: Register, base: Register, offset: Int) extends Instruction
-// case class StoreByteReg(src: Register, base: Register, index: Register) extends Instruction
-// // Halfword store (16-bit) - STRH
-// case class StoreHalfword(reg: Register, base: Register, offset: Int) extends Instruction
-
+case class LoadInstr(size: StoreSize, dest: Register, address: MemoryOperand, unscaled: Boolean = false) extends Instruction {
+  // VALIDATION
+  validateRegisterSize(dest, size)
+  validateMemoryOperand(address, unscaled, size)
+}
 // LDP
 case class LoadPair(
   reg1: Register,
@@ -78,11 +77,76 @@ case class LoadPair(
   postIncrement: Boolean // For post-increment
 ) extends Instruction
 
-case class LoadInstr(size: StoreSize, dest: Register, address: MemoryOperand, unscaled: Boolean = false) extends Instruction {
-  // VALIDATION
+private def validateRegisterSize(reg: Register, size: StoreSize): Unit = {
+  size match {
+    case ByteSize | HalfSize | WordSize =>
+      require(
+        reg.toString.startsWith("w"), 
+        s"StoreInstr($size) requires a W register, but got ${reg}"
+      )
+    case DoubleSize =>
+      require(
+        reg.toString.startsWith("x"), 
+        s"StoreInstr($size) requires an X register, but got ${reg}"
+      )
+  }
 }
 
+private def validateMemoryOperand(address: MemoryOperand, unscaled: Boolean, size: StoreSize): Unit = {
 
+
+  // Get the size of the operation in bytes
+  val sizeInBytes = size match {
+    case ByteSize => 1    
+    case HalfSize => 2   
+    case WordSize => 4    
+    case DoubleSize => 8  
+  }
+
+  address match {
+    // Case 1: Unscaled immediate offset (STUR/STURB/STURH)
+    // These instructions allow a small immediate offset in the range [-256..255]
+    case ImmOffset(base, offset) if unscaled =>
+      require(
+        offset >= MIN_UNSCALED_OFFSET && offset <= MAX_UNSCALED_OFFSET,
+        s"StoreInstr: unscaled offset $offset out of range [$MIN_UNSCALED_OFFSET..$MAX_UNSCALED_OFFSET]"
+      )
+
+    // Case 2: Register offset with optional shift (STR Wn, [Xm, Xk, LSL #shift])
+    // The shift amount is limited based on the data size
+    case RegOffset(base, ix, shift) =>
+      // Maximum allowed shift depends on operation size:
+      // - Byte: no shift allowed (LSL #0 only)
+      // - Halfword: can shift by 0 or 1 (multiply by 1 or 2)
+      // - Word: can shift by 0, 1, or 2 (multiply by 1, 2, or 4)
+      // - Doubleword: can shift by 0, 1, 2, or 3 (multiply by 1, 2, 4, or 8)
+      val maxShift = (math.log(sizeInBytes) / math.log(2)).toInt
+      
+      require(
+        shift >= 0 && shift <= maxShift,
+        s"StoreInstr: shift $shift out of range [0..$maxShift] for $size operations"
+      )
+
+    // Case 3: Scaled immediate offset (STR/STRB/STRH)
+    // These instructions allow larger offsets but with restrictions:
+    // 1. The offset must be within range [0..4095*size]
+    // 2. The offset must be a multiple of the data size
+    case ImmOffset(base, offset) if !unscaled =>
+      val maxOffset = MAX_SCALED_IMM_MULTIPLIER * sizeInBytes
+      
+      require(
+        offset >= 0 && offset <= maxOffset,
+        s"StoreInstr: scaled imm offset $offset out of range [0..$maxOffset]"
+      )
+      
+      require(
+        offset % sizeInBytes == 0,
+        s"StoreInstr: scaled imm offset $offset must be a multiple of $sizeInBytes"
+      )
+    case _ =>
+        throw new IllegalArgumentException(s"Unsupported memory operand: $address")
+  }
+}
 
 
 
@@ -105,10 +169,22 @@ object Move {
           new Move(destReg, src)
         }
       }
+      case ImmediateValue(value) => {
+         // Simple architecture-specific check: ARM64 MOV can only handle 16-bit immediates directly
+        require(
+          value >= 0 && value <= MAX_16BIT_IMMEDIATE,
+          s"Immediate value $value exceeds the maximum 16-bit value ($MAX_16BIT_IMMEDIATE) for direct MOV instruction"
+        )
+        new Move(destReg, src)
+      }
+     
       case _ => new Move(destReg, src)
     }
   }
 }
+
+
+
 
 case class SetAdrPC(dest: Register, src: Operand) extends Instruction
 case class SetAdr(dest: Register, src: Operand) extends Instruction
