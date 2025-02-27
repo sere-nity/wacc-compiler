@@ -176,13 +176,19 @@ object Move {
         }
       }
       case ImmediateValue(value) => {
-         // Simple architecture-specific check: ARM64 MOV can only handle 16-bit immediates directly
+        // Allow common values like -1 which can be encoded efficiently with movn
+        // For other values, check if they can be represented with a 16-bit value
+        val canBeEncodedEfficiently = value == -1 || 
+                                    (value >= 0 && value <= MAX_16BIT_IMMEDIATE) ||
+                                    (value & 0xFFFF) == value // Fits in 16 bits
+        
         require(
-          value >= 0 && value <= MAX_16BIT_IMMEDIATE,
-          s"Immediate value $value exceeds the maximum 16-bit value ($MAX_16BIT_IMMEDIATE) for direct MOV instruction"
+          canBeEncodedEfficiently,
+          s"Immediate value $value cannot be encoded efficiently for MOV instruction"
         )
         new Move(destReg, src)
       }
+
      
       case _ => new Move(destReg, src)
     }
