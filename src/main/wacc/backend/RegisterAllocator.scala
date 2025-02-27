@@ -21,7 +21,7 @@ class RegisterAllocator {
         reg
     }
 
-    def allocateRegister(): Register = {
+    private def allocateRegister(): Register = {
         val tempReg = X18 // TEMPORARY SOLUTION
         allRegisters.find(reg => !usedRegisters.contains(reg)) match {
             case Some(reg) =>
