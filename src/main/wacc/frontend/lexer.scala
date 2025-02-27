@@ -104,7 +104,7 @@ object lexer {
         }
     )
     val charLiter: Parsley[Char] = lexer.lexeme(atomic("'" ~> character <~ "'"))
-    val strLiter: Parsley[String] = lexer.lexeme(atomic('"' ~> many(character) <~ '"')).map(_.mkString)
+    val strLiter: Parsley[String] = lexer.lexeme(atomic('"' ~> many(character) <~ '"')).map(chars => chars.flatMap(c => reverseEscape.getOrElse(c, c.toString)).mkString)
     val character: Parsley[Char] =
         satisfy(
             c => c >= ' ' && c <= '~' // Graphic ASCII char
@@ -112,7 +112,19 @@ object lexer {
         ) |
         atomic('\\' ~> escapedChar) // Escaped character
     val escapedChar: Parsley[Char] =
-        satisfy(c => c == '0' || c == 'b' || c == 't' || c == 'n' || c == 'f' || c == 'r' || c == '"' || c == '\'' || c == '\\')
+        satisfy(c => escapeMappings.contains(c)).map(c => escapeMappings(c).toChar)
+    val escapeMappings = Map(
+        '0' -> 0x00,   
+        'b' -> 0x08,  
+        't' -> 0x09,
+        'n' -> 0x0A,  
+        'f' -> 0x0C,  
+        'r' -> 0x0D,
+        '"' -> 0x22,
+        '\'' -> 0x27,
+        '\\' -> 0x5C  
+    )
+    val reverseEscape = escapeMappings.map {case (k, v) => (v.toChar, s"\\$k")}  + (('"', "\\\""))
     val pairLiter: Parsley[String] = lexer.lexeme(atomic("null"))
     val ident: Parsley[String] = lexer.lexeme.names.identifier
 }
