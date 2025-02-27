@@ -441,3 +441,16 @@ val strArrayLoad: List[Instruction] = List(
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
 )
+
+val strErrorNull: List[Instruction] = List(
+  Comment("length of .L._errNull_str0"),
+  WordValue(45),
+  Label(".L._errNull_str0"),
+  AsciiValue("fatal error: null pointer dereferenced or freed\\n"),
+  Align(4),
+  Label("_errNull"),
+  SetAdr(X0, LabelOperand(".L._errNull_str0")),
+  BranchLink(LabelOperand("_prints")),
+  Move(W0, ImmediateValue(-1)),
+  BranchLink(LabelOperand("exit"))
+)
