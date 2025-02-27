@@ -282,13 +282,14 @@ object StatementGenerator {
                 Comment("array pointers are shifted forwards by 4 bytes (to account for size)"),
                 AddInstr(X16, X16, ImmediateValue(4)),
                 Move(W8, ImmediateValue(length)),
-                StoreUnscaled(W8, X16, -4),
+                //stur w8, [x16, #-4] - CHECK THIS
+                StoreInstr(WordSize, W8, ImmOffset(X16, -4), unscaled = true)
             ))
             for ((elem, i) <- elems.zipWithIndex) {
                 val reg = ExpressionGenerator.generateExpression(elem, state)
                 state.addInstructions(List(
                     Move(W8, RegisterOperand(reg)),
-                    Store(W8, X16, i * size)
+                    StoreInstr(WordSize, W8, ImmOffset(X16, i * size))
                 ))
             }
             state.addInstruction(Move(X8, RegisterOperand(X16)))

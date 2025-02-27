@@ -329,7 +329,8 @@ val intArrayStore: List[Instruction] = List(
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
   // str w8 [x7, x17, lsl #2]
-  StoreScaled(W8, X7, X17, 2),
+  StoreInstr(WordSize, W8, RegOffset(X7, X17, 2)),
+  // StoreScaled(W8, X7, X17, 2),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
@@ -351,7 +352,8 @@ val strArrayStore: List[Instruction] = List(
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
   // str x8, [x7, x17, lsl #3] -- see note on scaled addressing
-  StoreScaled(X8, X7, X17, 3),
+  StoreInstr(DoubleSize, X8, RegOffset(X7, X17, 3)),
+  // StoreScaled(X8, X7, X17, 3),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
@@ -372,7 +374,8 @@ val charBoolArrayStore: List[Instruction] = List(
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
   // strb w8, [x7, x17] -- see note on scaled addressing
-  StoreByteReg(W8, X7, X17),
+  StoreInstr(ByteSize, W8, RegOffset(X7, X17, 0)),
+  // StoreByteReg(W8, X7, X17),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
