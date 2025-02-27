@@ -277,7 +277,7 @@ object StatementGenerator {
             }
             state.addInstructions(List(
                 Comment(s"${length} element array"),
-                Move(W0, ImmediateValue((length * size) + 4)),
+                Move(W0, ImmediateValue((length * elemSize) + 4)),
                 BranchLink(LabelOperand("_malloc")),
                 Move(X16, RegisterOperand(X0)),
                 Comment("array pointers are shifted forwards by 4 bytes (to account for size)"),
@@ -290,7 +290,7 @@ object StatementGenerator {
                 val reg = ExpressionGenerator.generateExpression(elem, state)
                 state.addInstructions(List(
                     Move(W8, RegisterOperand(reg)),
-                    StoreInstr(storeSize, W8, ImmOffset(X16, i * size))
+                    StoreInstr(storeSize, W8, ImmOffset(X16, i * elemSize))
                 ))
             }
             state.addInstruction(Move(X8, RegisterOperand(X16)))
