@@ -1,14 +1,6 @@
 package wacc
 
-/* -- ARCHITECTURE SPECIFIC CONSTANTS -- */
-// In unscaled operations, there are 9-bits allocated to the immediate value field. 
-// Since this is signed, the range seems quite small. But this is just for small offsets
-val MIN_UNSCALED_OFFSET = -256
-val MAX_UNSCALED_OFFSET = 255
-// 12-bit immediate maximum value - in arm64 immediate offsets are encoded in a 12-bit field
-// the actual address range depends upon the data size (this is calculated below)
-val MAX_SCALED_IMM_MULTIPLIER = 4095  
-val MAX_16BIT_IMMEDIATE = 65535 // 0xFFFF, maximum value for 16-bit immediate
+
 
 /* -- INTERNAL PROGRAM REPRESENTATION OF INSTRUCTIONS -- */
 sealed trait Instruction
@@ -18,8 +10,10 @@ case class DataSection(
 ) extends Instruction
 case class Align(n: Int) extends Instruction {
   // check alignement is a power of 2 
-  require(n == 1 || n == 2 || n == 4 || n == 8 || n == 16,
-    s"Align($n) is unusual alignment—expected power of 2 up to 16.")
+  require(isPowerOfTwo(n) && n <= MAX_ALIGNMENT,
+    s"Align($n) is unusual alignment—expected power of 2 up to $MAX_ALIGNMENT.")
+  def isPowerOfTwo(n: Int): Boolean = 
+    n > 0 && (n & (n - 1)) == 0
 }
 case class TextSection() extends Instruction
 case class Global(name: String) extends Instruction
@@ -32,11 +26,28 @@ sealed trait MemoryOperand
 case class ImmOffset(base: Register, offset: Int) extends MemoryOperand
 case class RegOffset(base: Register, index: Register, shift: Int) extends MemoryOperand
 
-sealed trait StoreSize
-case object ByteSize   extends StoreSize  // strb - 8 bit
-case object HalfSize   extends StoreSize  // strh - 16 bit 
-case object WordSize   extends StoreSize  // str wX - 32 bit 
-case object DoubleSize extends StoreSize  // str xX - 64 bit
+// sealed trait StoreSize
+// case object ByteSize   extends StoreSize  // strb - 8 bit
+// case object HalfSize   extends StoreSize  // strh - 16 bit 
+// case object WordSize   extends StoreSize  // str wX - 32 bit 
+// case object DoubleSize extends StoreSize  // str xX - 64 bit
+
+sealed trait StoreSize {
+  def bytes: Int
+}
+case object ByteSize extends StoreSize {
+  val bytes: Int = 1
+}
+case object HalfSize extends StoreSize {
+  val bytes: Int = 2
+}
+case object WordSize extends StoreSize {
+  val bytes: Int = 4
+}
+case object DoubleSize extends StoreSize {
+  val bytes: Int = 8
+}
+
 
 case class StoreInstr(size: StoreSize, src: Register, address: MemoryOperand, unscaled: Boolean = false) extends Instruction {
   // VALIDATION
@@ -57,7 +68,7 @@ case class StorePair(
 ) extends Instruction {
     // if we do a push/pop with sp, offset must be multiple of 16
   if ((writeBack || postIncrement) && base == SP) {
-    require(offset % 16 == 0,
+    require(offset % STACK_ALIGNMENT == 0,
       s"StorePair offset must be multiple of 16 when writeBack/postIncrement with SP, got $offset")
   }
 }
@@ -96,12 +107,7 @@ private def validateMemoryOperand(address: MemoryOperand, unscaled: Boolean, siz
 
 
   // Get the size of the operation in bytes
-  val sizeInBytes = size match {
-    case ByteSize => 1    
-    case HalfSize => 2   
-    case WordSize => 4    
-    case DoubleSize => 8  
-  }
+  val sizeInBytes = size.bytes
 
   address match {
     // Case 1: Unscaled immediate offset (STUR/STURB/STURH)

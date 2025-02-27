@@ -69,8 +69,8 @@ object StatementGenerator {
             state.addInstructions(List(
                 Comment("array pointers are shifted forward by 4 bytes, so correct it back to original pointer before free"),
                 SubInstr(X8, reg, ImmediateValue(4)),
-                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
                 Move(X0, RegisterOperand(X8)),
                 BranchLink(LabelOperand("free"))
             ))
@@ -81,7 +81,7 @@ object StatementGenerator {
                 Move(W0, RegisterOperand(reg)),
                 Comment("reset the stack pointer, undoing any pushes: this is often unnecessary, but is cheap"),
                 Move(SP, RegisterOperand(FP)),
-                LoadPair(FP, LR, SP, 16, writeBack = false, postIncrement = true),
+                LoadPair(FP, LR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
                 ReturnInstr()
             ))
 
@@ -344,7 +344,7 @@ object StatementGenerator {
             state.config.malloc = true
             state.addInstructions(
                 List(
-                    Move(W0, ImmediateValue(16)),
+                    Move(W0, ImmediateValue(STACK_ALIGNMENT)),
                     BranchLink(LabelOperand("_malloc")),
                     Move(X16, RegisterOperand(X0)),
                     )
@@ -377,7 +377,7 @@ object StatementGenerator {
                 //     state.addInstructions(
                 //         List(
                 //             Move(W9, RegisterOperand(inReg)),
-                //             StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+                //             StorePair(X9, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false)
                 //         )
                 //     )
                 // }
@@ -386,7 +386,7 @@ object StatementGenerator {
             //     state.addInstructions(
             //         List(
             //             Move(W9, RegisterOperand(X9)),
-            //             StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+            //             StorePair(X9, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false)
             //         )
             //     )
             // }

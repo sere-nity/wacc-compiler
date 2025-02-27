@@ -2,21 +2,22 @@ package wacc.backend.codegen
 
 import wacc._
 
+
 object ExpressionGenerator {
     private def generateBinaryArithmeticOp(left: Expr, right: Expr, state: GeneratorState, operation: (Register, Register, Operand) => Instruction): Register = {
         state.config.overflowCheck = true
         val reg1 = generateExpression(left, state)
         state.addInstructions(List(
             Move(W9, RegisterOperand(reg1)),
-            StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+            StorePair(X9, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false)
         ))
         val reg2 = generateExpression(right, state)
         state.addInstructions(List(
-            LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
+            LoadPair(X9, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
             operation(W8, W9, RegisterOperand(reg2)),
             BranchConditional(Condition.vs, LabelOperand("_errOverflow")),
-            StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-            LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+            StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+            LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
             Move(W0, RegisterOperand(W8))
         ))
         W8
@@ -26,15 +27,15 @@ object ExpressionGenerator {
         val reg1 = generateExpression(left, state)
         state.addInstructions(List(
             Move(W9, RegisterOperand(reg1)),
-            StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+            StorePair(X9, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false)
         ))
         val reg2 = generateExpression(right, state)
         state.addInstructions(List(
-            LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
+            LoadPair(X9, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
             Compare(W9, RegisterOperand(reg2)),
             CompareSet(W8, condition),
-            StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-            LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+            StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+            LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
             Move(W0, RegisterOperand(W8))
         ))
         W8
@@ -45,7 +46,7 @@ object ExpressionGenerator {
         val reg1 = generateExpression(left, state)
         state.addInstructions(List(
             Move(W9, RegisterOperand(reg1)),
-            StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+            StorePair(X9, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false)
         ))
         val reg2 = generateExpression(right, state)
         val divInstr = if (divOperation) {
@@ -59,10 +60,10 @@ object ExpressionGenerator {
         state.addInstructions(List(
             Compare(reg2, ImmediateValue(0)),
             BranchConditional(Condition.eq, LabelOperand("_errDivZero")),
-            LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true)
+            LoadPair(X9, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true)
         ) ++ divInstr ++ List(
-            StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-            LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+            StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+            LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
             Move(W0, RegisterOperand(W8))
         ))
         W8
@@ -72,20 +73,20 @@ object ExpressionGenerator {
         val reg1 = generateExpression(left, state)
         state.addInstructions(List(
             Move(W9, RegisterOperand(reg1)),
-            StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+            StorePair(X9, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false)
         ))
         val reg2 = generateExpression(right, state)
         val label = state.nextLabel()
         state.addInstructions(List(
             Move(reg2, RegisterOperand(W0)),
-            LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
+            LoadPair(X9, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
             Compare(W9, ImmediateValue(1)),
             BranchConditional(if (isAnd) Condition.ne else Condition.eq, LabelOperand(label)),
             Compare(reg2, ImmediateValue(1)),
             Label(label),
             CompareSet(W8, Condition.eq),
-            StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-            LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+            StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+            LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
             Move(W0, RegisterOperand(W8))
         ))
         W8
@@ -119,8 +120,8 @@ object ExpressionGenerator {
             state.addInstructions(List(
                 SetAdrPC(X8, LabelOperand(label)),
                 AddInstr(X8, X8, LabelOperand(s":lo12:$label")),
-                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
                 Move(X0, RegisterOperand(X8))
             ))
             X8
@@ -141,16 +142,16 @@ object ExpressionGenerator {
             val reg1 = generateExpression(left, state)
             state.addInstructions(List(
                 Move(W9, RegisterOperand(reg1)),
-                StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+                StorePair(X9, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false)
             ))
             val reg2 = generateExpression(right, state)
             state.addInstructions(List(
-                LoadPair(X9, XZR, SP, 16, writeBack = false, postIncrement = true),
+                LoadPair(X9, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
                 SMul(X8, W9, RegisterOperand(reg2)),
                 CompareForMul(X8, W8, LabelOperand("sxtw")),
                 BranchConditional(Condition.ne, LabelOperand("_errOverflow")),
-                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
                 Move(W0, RegisterOperand(W8))
             ))
             W8
@@ -174,8 +175,8 @@ object ExpressionGenerator {
                 Move(reg, RegisterOperand(W0)),
                 Compare(reg, ImmediateValue(1)),
                 CompareSet(W8, Condition.ne),
-                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
                 Move(W0, RegisterOperand(W8))
             ))
             W8
@@ -187,8 +188,8 @@ object ExpressionGenerator {
                 Move(reg, RegisterOperand(W0)),
                 NegS(W8, RegisterOperand(reg)),
                 BranchConditional(Condition.vs, LabelOperand("_errOverflow")),
-                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
                 Move(W0, RegisterOperand(W8))
             ))
             W8
@@ -212,8 +213,8 @@ object ExpressionGenerator {
                 Test(W8, LabelOperand("#0xffffff80")),
                 Csel(X1, X8, X1, Condition.ne),
                 BranchConditional(Condition.ne, LabelOperand("_errBadChar")),
-                StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
-                LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
+                StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+                LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
                 Move(W0, RegisterOperand(W8))
             ))
             W8

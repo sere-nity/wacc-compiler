@@ -32,7 +32,7 @@ object CodeGenerator {
             TextSection(),
             Global("main"),
             Label("main"),
-            StorePair(FP, LR, SP, -16, writeBack = true, postIncrement = false)
+            StorePair(FP, LR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false)
         )
 
         // Save all used callee-saved registers
@@ -56,7 +56,7 @@ object CodeGenerator {
 
         // Stack frame cleanup and return
         state.globalInstructions ++= List(
-            LoadPair(FP, LR, SP, 16, writeBack = false, postIncrement = true),
+            LoadPair(FP, LR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
             ReturnInstr()
         )
     }
@@ -65,7 +65,7 @@ object CodeGenerator {
         state.functions.foreach { case (name, funcInstrs) =>
             state.globalInstructions ++= List(
                 Label(s"wacc_$name"),
-                StorePair(FP, LR, SP, -16, writeBack = true, postIncrement = false),
+                StorePair(FP, LR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
                 Move(FP, RegisterOperand(SP))
             )
             state.globalInstructions ++= funcInstrs.toList
