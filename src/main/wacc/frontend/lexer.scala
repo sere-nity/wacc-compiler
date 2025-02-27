@@ -108,7 +108,7 @@ object lexer {
     val character: Parsley[Char] =
         satisfy(
             c => c >= ' ' && c <= '~' // Graphic ASCII char
-            && c != '\'' && c != '"' // Exceptions
+            && c != '\\' && c != '\'' && c != '"' // Exceptions
         ) |
         atomic('\\' ~> escapedChar) // Escaped character
     val escapedChar: Parsley[Char] =
