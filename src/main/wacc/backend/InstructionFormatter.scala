@@ -19,6 +19,7 @@ object InstructionFormatter {
             case LoadPair(reg1, reg2, base, offset, writeBack, postIncrement) 
                 => formatPairOp(InsMnem.LDP, reg1, reg2, base, offset, writeBack, postIncrement)
             case StoreInstr(size, src, addr, unscaled) => formatStoreInstruction(size, src, addr, unscaled)
+            case LoadInstr(size, src, addr, unscaled) => formatLoadInstruction(size, src, addr, unscaled)
             // case Store(reg, base, offset) => formatUnscaledOp(InsMnem.STR, reg, base, offset)
             // case StoreUnscaled(reg, base, offset) =>
             //     formatUnscaledOp(InsMnem.STUR, reg, base, offset)
@@ -203,28 +204,51 @@ object InstructionFormatter {
     }
 
     def formatStoreInstruction(size: StoreSize, src: Register, addr: MemoryOperand, unscaled: Boolean): String = {
-        val mnemonic = (size, unscaled) match {
-            // For unscaled instructions:
-            case (ByteSize, true)   => "sturb"
-            case (HalfSize, true)   => "sturh"
-            case (WordSize, true)   => "stur"  // 32-bit unscaled
-            case (DoubleSize, true) => "stur"  // 64-bit unscaled
-            // For normal instructions:
-            case (ByteSize, false)   => "strb"
-            case (HalfSize, false)   => "strh"
-            case (WordSize, false)   => "str"
-            case (DoubleSize, false) => "str"
-        }
-
-        // Then format the register and address operand as usual
-        val srcReg = formatReg(src)
-        val addrStr = addr match {
-            case ImmOffset(base, offset) => s"[${formatReg(base)}, #$offset]"
-            case RegOffset(base, ix, sh) => s"[${formatReg(base)}, ${formatReg(ix)}, lsl #$sh]"
-        }
-
-        s"\t$mnemonic $srcReg, $addrStr"
+        val mnemonic = pickStoreMnemonic(size, unscaled)
+        val regStr   = formatReg(src)
+        val addrStr  = formatMemoryOperand(addr)
+        s"\t$mnemonic $regStr, $addrStr"
     }
+
+    def formatLoadInstruction(size: StoreSize, dest: Register, addr: MemoryOperand, unscaled: Boolean): String = {
+        val mnemonic = pickLoadMnemonic(size, unscaled)
+        val regStr   = formatReg(dest)
+        val addrStr  = formatMemoryOperand(addr)
+        s"\t$mnemonic $regStr, $addrStr"
+    }
+
+    private def formatMemoryOperand(addr: MemoryOperand): String = addr match {
+        case ImmOffset(base, offset) =>
+            s"[${formatReg(base)}, #$offset]"
+        case RegOffset(base, index, shift) =>
+            s"[${formatReg(base)}, ${formatReg(index)}, lsl #$shift]"
+    }
+
+    private def pickStoreMnemonic(size: StoreSize, unscaled: Boolean): String = (size, unscaled) match {
+        // unscaled => stur*, normal => str*
+        case (ByteSize,   true) => "sturb"
+        case (HalfSize,   true) => "sturh"
+        case (WordSize,   true) => "stur"
+        case (DoubleSize, true) => "stur"
+        case (ByteSize,   false) => "strb"
+        case (HalfSize,   false) => "strh"
+        case (WordSize,   false) => "str"
+        case (DoubleSize, false) => "str"
+    }
+
+    private def pickLoadMnemonic(size: StoreSize, unscaled: Boolean): String = (size, unscaled) match {
+        // unscaled => ldur*, normal => ldr*
+        case (ByteSize,   true) => "ldurb"
+        case (HalfSize,   true) => "ldurh"
+        case (WordSize,   true) => "ldur"
+        case (DoubleSize, true) => "ldur"
+        case (ByteSize,   false) => "ldrb"
+        case (HalfSize,   false) => "ldrh"
+        case (WordSize,   false) => "ldr"
+        case (DoubleSize, false) => "ldr"
+    }
+
+
     def formatPrintFunction(valTypes: List[SemType]): String = 
         valTypes.map {
             case IntType => format(intPrint)

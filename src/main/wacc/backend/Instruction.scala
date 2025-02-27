@@ -58,9 +58,9 @@ case class StorePair(
 // case class Store(reg: Register, base: Register, offset: Int) extends Instruction {
 // }
 // store with scaled index: str wREG, [xBASE, xINDEX, lsl #shift]
-case class StoreScaled(src: Register, base: Register, index: Register, shift: Int) extends Instruction
-// STRUB
-case class StoreUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
+// case class StoreScaled(src: Register, base: Register, index: Register, shift: Int) extends Instruction
+// // STRUB
+// case class StoreUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
 
 // // Byte store (8-bit) - STRB with immediate offset
 // case class StoreByte(reg: Register, base: Register, offset: Int) extends Instruction
@@ -78,20 +78,24 @@ case class LoadPair(
   postIncrement: Boolean // For post-increment
 ) extends Instruction
 
+case class LoadInstr(size: StoreSize, dest: Register, address: MemoryOperand, unscaled: Boolean = false) extends Instruction {
+  // VALIDATION
+}
+
 // Load Instructions
 // Word load (32-bit) - LDR
-case class LoadScaled(dest: Register, base: Register, index: Register, shift: Int) extends Instruction
-// Byte load (8-bit) with zero extension - LDRB
-case class LoadByte(reg: Register, base: Register, offset: Int) extends Instruction
-case class LoadByteReg(dest: Register, base: Register, index: Register) extends Instruction
-// Byte load (8-bit) with sign extension - LDRSB
-case class LoadSignedByte(reg: Register, base: Register, offset: Int) extends Instruction
-// Halfword load (16-bit) with zero extension - LDRH
-case class LoadHalfword(reg: Register, base: Register, offset: Int) extends Instruction
-// Halfword load (16-bit) with sign extension - LDRSH
-case class LoadSignedHalfword(reg: Register, base: Register, offset: Int) extends Instruction
-// LDUR
-case class LoadUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
+// case class LoadScaled(dest: Register, base: Register, index: Register, shift: Int) extends Instruction
+// // Byte load (8-bit) with zero extension - LDRB
+// case class LoadByte(reg: Register, base: Register, offset: Int) extends Instruction
+// case class LoadByteReg(dest: Register, base: Register, index: Register) extends Instruction
+// // Byte load (8-bit) with sign extension - LDRSB
+// case class LoadSignedByte(reg: Register, base: Register, offset: Int) extends Instruction
+// // Halfword load (16-bit) with zero extension - LDRH
+// case class LoadHalfword(reg: Register, base: Register, offset: Int) extends Instruction
+// // Halfword load (16-bit) with sign extension - LDRSH
+// case class LoadSignedHalfword(reg: Register, base: Register, offset: Int) extends Instruction
+// // LDUR
+// case class LoadUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
 
 
 
