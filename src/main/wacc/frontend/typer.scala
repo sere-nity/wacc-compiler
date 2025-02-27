@@ -99,7 +99,7 @@ final case class TypeCheckerCtx(
                 case _ => ()
             }
             case Exit(_, _) => // do nothing
-            case _ => println("... this really shouldn't happen.")
+            case _ => // in this case, there are no functions to be registered
         }
     }
 }

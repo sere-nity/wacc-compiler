@@ -23,8 +23,8 @@ object InstructionFormatter {
             // case Store(reg, base, offset) => formatUnscaledOp(InsMnem.STR, reg, base, offset)
             // case StoreUnscaled(reg, base, offset) =>
             //     formatUnscaledOp(InsMnem.STUR, reg, base, offset)
-            // case LoadUnscaled(reg, base, offset) =>
-            //     formatUnscaledOp(InsMnem.LDUR, reg, base, offset)
+            case LoadUnscaled(reg, base, offset) =>
+                formatUnscaledOp(InsMnem.LDUR, reg, base, offset)
             // case StoreByte(reg, base, offset) => formatUnscaledOp(InsMnem.STRB, reg, base, offset)
             // case StoreByteReg(src, base, index) => s"\t${InsMnem.STRB} ${formatReg(src)}, [${formatReg(base)}, ${formatReg(index)}]"
             // case StoreHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.STRH, reg, base, offset)
@@ -173,7 +173,6 @@ object InstructionFormatter {
         case ImmediateValue(value) => s"#$value"
         case RegisterOperand(reg) => formatReg(reg)
         case LabelOperand(label) => s"$label"
-        case _ => "" // conditions 
     }
 
     def formatNoOperand(mnemonic: InsMnem): String = 

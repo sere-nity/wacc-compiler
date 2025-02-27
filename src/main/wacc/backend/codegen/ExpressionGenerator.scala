@@ -134,8 +134,8 @@ object ExpressionGenerator {
             }
             reg
 
-        case Add(left, right, _) => generateBinaryArithmeticOp(left, right, state, AddS)
-        case Sub(left, right, _) => generateBinaryArithmeticOp(left, right, state, SubS)
+        case Add(left, right, _) => generateBinaryArithmeticOp(left, right, state, AddS.apply)
+        case Sub(left, right, _) => generateBinaryArithmeticOp(left, right, state, SubS.apply)
         case Mul(left, right, _) => 
             state.config.overflowCheck = true
             val reg1 = generateExpression(left, state)
@@ -225,7 +225,9 @@ object ExpressionGenerator {
             val (valType, reg) = state.registerAllocator.getValTypeAndRegister(ident)
             val elem = valType match {
                 case SynArray(innerType) => innerType
-                case _ => throw new RuntimeException("Not an array")
+                case _ => 
+                    println(s"Expected array, got $valType")
+                    throw new RuntimeException("Not an array")
             }
             elem match {
                 case SynString => 

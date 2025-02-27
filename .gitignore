@@ -12,3 +12,4 @@ coursier-cache/
 scala-cli-cache/
 *.s 
 EXEName
+.nfs*

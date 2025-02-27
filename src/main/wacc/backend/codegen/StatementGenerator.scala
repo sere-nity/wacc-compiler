@@ -20,8 +20,10 @@ object StatementGenerator {
         case Assign(lhs: LValue, rhs: RValue, _) => 
             val (valType, reg) = identifyLValue(lhs, state)
             val fromReg = generateRValue(rhs, state)
-            if (valType == SynString) then {
-                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(fromReg)))
+            state.addInstruction(Comment(s"Assigning $rhs to $lhs"))
+            if (valType == SynString) then { // We are dealing with two addresses, so both registers should be 64-bit.
+                println("big chungus")
+                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(state.get64BitRegister(fromReg))))
             } else if valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString) then {
                 rhs match {
                     case PairElem(fst, snd, _) => 
@@ -88,15 +90,43 @@ object StatementGenerator {
             state.addInstruction(BranchLink(LabelOperand("exit")))
 
         case Print(expr) =>
-            state.config.isPrint = true
+            state.config.isPrint = true 
+            if (state.config.inFunction) {
+                state.addInstruction(Comment("Entering print statement in Function"))
+                state.generateRegisterPairLoadStore(state.registerAllocator.getUsedParamaterRegisters(), isStore = true, state, global = false)
+                state.addInstructions(
+                    List(
+                        Comment("Set up X16 as a temporary second base pointer for the caller saved things"),
+                        Move(X16, RegisterOperand(SP)),
+                    )
+                )
+            }
             ExpressionGenerator.generateExpression(expr, state)
             addPrintType(expr, state)
+            if (state.config.inFunction) {
+                state.addInstruction(Comment("Exiting print statement in Function"))
+                state.generateRegisterPairLoadStore(state.registerAllocator.getUsedParamaterRegisters(), isStore = false, state, global = false)
+            }
 
         case Println(expr) =>
             state.config.isPrintLn = true
+            if (state.config.inFunction) {
+                state.addInstruction(Comment("Entering println statement in Function"))
+                state.generateRegisterPairLoadStore(state.registerAllocator.getUsedParamaterRegisters(), isStore = true, state, global = false)
+                state.addInstructions(
+                    List(
+                        Comment("Set up X16 as a temporary second base pointer for the caller saved things"),
+                        Move(X16, RegisterOperand(SP)),
+                    )
+                )
+            }
             ExpressionGenerator.generateExpression(expr, state)
             addPrintType(expr, state)
             state.addInstruction(BranchLink(LabelOperand("_println")))
+            if (state.config.inFunction) {
+                state.addInstruction(Comment("Exiting println statement in Function"))
+                state.generateRegisterPairLoadStore(state.registerAllocator.getUsedParamaterRegisters(), isStore = false, state, global = false)
+            }
 
         case If(cond, thenStmt: Stmt, elseStmt: Stmt, _) =>
             val condReg = ExpressionGenerator.generateExpression(cond, state)
@@ -142,22 +172,38 @@ object StatementGenerator {
             // Save current state
             val prevInstructions = state.instructions
             state.instructions.clear()
+            state.config.inFunction = true
             
             // Set up function parameters
-            params.foreach { param =>
-                state.registerAllocator.allocateRegisterForVariable(param.name, param.typex)
-            }
+            state.registerAllocator.mapFunctionParametersToRegisters(params)
             
             // Generate function body
-            body._1.foreach(generateStatement(_, state))
-            generateStatement(body._2, state)  // Return statement
+            body._1.foreach { case stmt =>
+                state.generateRegisterPairLoadStore(state.registerAllocator.getUsedParamaterRegisters(), isStore = true, state, global = false)
+                state.addInstructions(
+                    List(
+                        Comment("Set up X16 as a temporary second base pointer for the caller saved things"),
+                        Move(X16, RegisterOperand(SP)),
+                    )
+                )
+                generateStatement(stmt, state)
+                state.generateRegisterPairLoadStore(state.registerAllocator.getUsedParamaterRegisters(), isStore = false, state, global = false)
+            }
+
+
+            // Return statement
+            generateStatement(body._2, state)  
             
+            // Clearing function parameters upon function exit
+            state.registerAllocator.deleteParamMappingsOnFunctionExit()
+
             // Store function instructions and restore state
             val functionInstructions = mutable.ListBuffer[Instruction]()
             functionInstructions ++= state.instructions
             state.functions += (name -> functionInstructions)
             state.instructions.clear()
             state.instructions ++= prevInstructions
+            state.config.inFunction = false
 
         case Block(stmt: Stmt) =>
             generateStatement(stmt, state)
@@ -223,7 +269,7 @@ object StatementGenerator {
             }
             addSynPrintType(state, elem)
         case Ident(name, _) => 
-            val (valType, _) = state.registerAllocator.variableMap(name)
+            val (valType, _) = state.registerAllocator.getValTypeAndRegister(name)
             valType match {
                 case SynInt => addIndividualPrintType(state, IntType, "_printi")
                 case SynBool => addIndividualPrintType(state, BoolType, "_printb")
@@ -297,11 +343,34 @@ object StatementGenerator {
         case NewPairR(fst, snd) => X0
         case PairElem(fst, snd, _) => X0
         case CallR(funcName, args, _) => 
+            args.foreach { arg =>
+                val inReg = ExpressionGenerator.generateExpression(arg, state)
+                val toReg = state.registerAllocator.allocateParameterRegister()
+
+                state.addInstruction(Move(toReg, RegisterOperand(inReg)))
+                // if (arg == args.head) {
+                //     state.addInstructions(
+                //         List(
+                //             Move(W9, RegisterOperand(inReg)),
+                //             StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+                //         )
+                //     )
+                // }
+            }
+            // if (args != Nil) {
+            //     state.addInstructions(
+            //         List(
+            //             Move(W9, RegisterOperand(X9)),
+            //             StorePair(X9, XZR, SP, -16, writeBack = true, postIncrement = false)
+            //         )
+            //     )
+            // }
             state.addInstructions(List(
                 BranchLink(LabelOperand(s"wacc_$funcName")),
                 Move(W16, RegisterOperand(W0)),
                 Move(W0, RegisterOperand(W16))
             ))
+            state.registerAllocator.deleteParamMappingsOnFunctionExit()
             W8
     }
 } 
