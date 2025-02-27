@@ -328,7 +328,8 @@ val intArrayStore: List[Instruction] = List(
   // b.ge _errOutOfBounds
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
-  Comment("str w8, [x7, x17, lsl #2] -- see note on scaled addressing"),
+  // str w8 [x7, x17, lsl #2]
+  StoreScaled(W8, X7, X17, 2),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
@@ -349,7 +350,8 @@ val strArrayStore: List[Instruction] = List(
   Csel(X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
-  Comment("str x8, [x7, x17, lsl #3] -- see note on scaled addressing"),
+  // str x8, [x7, x17, lsl #3] -- see note on scaled addressing
+  StoreScaled(X8, X7, X17, 3),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
@@ -369,7 +371,8 @@ val charBoolArrayStore: List[Instruction] = List(
   Csel(X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
-  Comment("strb w8, [x7, x17] -- see note on scaled addressing"),
+  // strb w8, [x7, x17] -- see note on scaled addressing
+  StoreByteReg(W8, X7, X17),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
@@ -389,7 +392,7 @@ val intArrayLoad: List[Instruction] = List(
   Csel(X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
-  Comment("ldr w7, [x7, x17, lsl #2] => see note on scaled addressing"),
+  LoadScaled(W7, X7, X17, 2),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
@@ -408,8 +411,8 @@ val charBoolArrayLoad: List[Instruction] = List(
   Compare(W17, RegisterOperand(W30)),
   Csel(X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
-
-  Comment("ldrb w7, [x7, x17]"),
+  // ldrb w7, [x7, x17]
+  LoadByteReg(W7, X7, X17),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
@@ -428,7 +431,8 @@ val strArrayLoad: List[Instruction] = List(
   Csel(X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
-  Comment("ldr x7, [x7, x17, lsl #3] => see note on scaled addressing"),
+  // ldr x7, [x7, x17, lsl #3] => see note on scaled addressing
+  LoadScaled(X7, X7, X17, 3),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()

@@ -30,10 +30,14 @@ case class StorePair(
 // Do for all other instructions where possible
 // Word Store (32-bit) - STR
 case class Store(reg: Register, base: Register, offset: Int) extends Instruction
-// STRUR
+// store with scaled index: str wREG, [xBASE, xINDEX, lsl #shift]
+case class StoreScaled(src: Register, base: Register, index: Register, shift: Int) extends Instruction
+// STRUB
 case class StoreUnscaled(reg: Register, base: Register, offset: Int) extends Instruction
-// Byte store (8-bit) - STRB
+
+// Byte store (8-bit) - STRB with immediate offset
 case class StoreByte(reg: Register, base: Register, offset: Int) extends Instruction
+case class StoreByteReg(src: Register, base: Register, index: Register) extends Instruction
 // Halfword store (16-bit) - STRH
 case class StoreHalfword(reg: Register, base: Register, offset: Int) extends Instruction
 
@@ -48,8 +52,11 @@ case class LoadPair(
 ) extends Instruction
 
 // Load Instructions
+// Word load (32-bit) - LDR
+case class LoadScaled(dest: Register, base: Register, index: Register, shift: Int) extends Instruction
 // Byte load (8-bit) with zero extension - LDRB
 case class LoadByte(reg: Register, base: Register, offset: Int) extends Instruction
+case class LoadByteReg(dest: Register, base: Register, index: Register) extends Instruction
 // Byte load (8-bit) with sign extension - LDRSB
 case class LoadSignedByte(reg: Register, base: Register, offset: Int) extends Instruction
 // Halfword load (16-bit) with zero extension - LDRH
