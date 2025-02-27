@@ -92,12 +92,12 @@ private def validateRegisterSize(reg: Register, size: StoreSize): Unit = {
   size match {
     case ByteSize | HalfSize | WordSize =>
       require(
-        reg.toString.startsWith("w"), 
+        reg.toString.startsWith(BIT_REG_PREFIX_32), 
         s"StoreInstr($size) requires a W register, but got ${reg}"
       )
     case DoubleSize =>
       require(
-        reg.toString.startsWith("x"), 
+        reg.toString.startsWith(BIT_REG_PREFIX_64), 
         s"StoreInstr($size) requires an X register, but got ${reg}"
       )
   }

@@ -13,3 +13,6 @@ val MAX_16BIT_IMMEDIATE = 65535 // 0xFFFF, maximum value for 16-bit immediate
 
 // max number in the .align instruction
 val MAX_ALIGNMENT = 16 
+
+val BIT_REG_PREFIX_32 = "W"
+val BIT_REG_PREFIX_64 = "X"
