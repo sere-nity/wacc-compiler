@@ -147,6 +147,19 @@ val registersMap: HashMap[Register, Register] = HashMap(
     WLR -> LR
 )
 
+def is32Bit(register: Register): Boolean = {
+    registersMap.get(register) match {
+        case Some(_) => true
+        case None => false
+    }
+}
+
 def get64BitRegister(register: Register): Register = {
     registersMap.getOrElse(register, register)
+}
+
+def get32BitRegister(register: Register): Register = {
+    registersMap.filter(_._2 == register).map(_._1).headOption match
+        case None => register
+        case Some(value) => value
 }
