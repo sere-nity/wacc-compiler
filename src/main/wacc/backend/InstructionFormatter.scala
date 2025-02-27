@@ -18,20 +18,27 @@ object InstructionFormatter {
                 => formatPairOp(InsMnem.STP, reg1, reg2, base, offset, writeBack, postIncrement)
             case LoadPair(reg1, reg2, base, offset, writeBack, postIncrement) 
                 => formatPairOp(InsMnem.LDP, reg1, reg2, base, offset, writeBack, postIncrement)
-            case Store(reg, base, offset) => formatUnscaledOp(InsMnem.STR, reg, base, offset)
-            case StoreUnscaled(reg, base, offset) =>
-                formatUnscaledOp(InsMnem.STUR, reg, base, offset)
-            case LoadUnscaled(reg, base, offset) =>
-                formatUnscaledOp(InsMnem.LDUR, reg, base, offset)
-            case StoreByte(reg, base, offset) => formatUnscaledOp(InsMnem.STRB, reg, base, offset)
-            case StoreHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.STRH, reg, base, offset)
+            case StoreInstr(size, src, addr, unscaled) => formatStoreInstruction(size, src, addr, unscaled)
+            // case Store(reg, base, offset) => formatUnscaledOp(InsMnem.STR, reg, base, offset)
+            // case StoreUnscaled(reg, base, offset) =>
+            //     formatUnscaledOp(InsMnem.STUR, reg, base, offset)
+            // case LoadUnscaled(reg, base, offset) =>
+            //     formatUnscaledOp(InsMnem.LDUR, reg, base, offset)
+            // case StoreByte(reg, base, offset) => formatUnscaledOp(InsMnem.STRB, reg, base, offset)
+            // case StoreByteReg(src, base, index) => s"\t${InsMnem.STRB} ${formatReg(src)}, [${formatReg(base)}, ${formatReg(index)}]"
+            // case StoreHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.STRH, reg, base, offset)
+            // // TODO - ADD FORMAT OPERAND FUNCTION SPECIFICALLY FOR LSL STUFF 
+            // case StoreScaled(src, base, index, shift) => s"\t${InsMnem.STR} ${formatReg(src)}, [${formatReg(base)}, ${formatReg(index)}, lsl #$shift]"
             case LoadByte(reg, base, offset) => formatUnscaledOp(InsMnem.LDRB, reg, base, offset)
+            case LoadByteReg(dest, base, index) => s"\t${InsMnem.LDRB} ${formatReg(dest)}, [${formatReg(base)}, ${formatReg(index)}]"
             case LoadSignedByte(reg, base, offset) => formatUnscaledOp(InsMnem.LDRSB, reg, base, offset)
             case LoadHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.LDRH, reg, base, offset)
             case LoadSignedHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.LDRSH, reg, base, offset)
+            case LoadScaled(dest, base, index, shift) => s"\t${InsMnem.LDR} ${formatReg(dest)}, [${formatReg(base)}, ${formatReg(index)}, lsl #$shift]"
             // MOV INSTRUCTIONS
             case Move(dest, src) => formatTwoOperand(InsMnem.MOV, RegisterOperand(dest), src)
             case SetAdrPC(dest, src) => formatTwoOperand(InsMnem.ADRP, RegisterOperand(dest), src)
+            case SetAdr(dest, src) => formatTwoOperand(InsMnem.ADR, RegisterOperand(dest), src)
             case AddInstr(dest, src1, src2) => formatThreeOperand(InsMnem.ADD, RegisterOperand(dest), RegisterOperand(src1), src2)
             case Compare(reg1, src2) => formatTwoOperand(InsMnem.CMP, RegisterOperand(reg1), src2)
             case CompareSet(dest, cond) => formatTwoOperand(InsMnem.CSET, RegisterOperand(dest), LabelOperand(cond.toString()))
@@ -45,31 +52,34 @@ object InstructionFormatter {
             case MSub(dest, divReg, src1, src2) => formatFourOperand(InsMnem.MSUB, RegisterOperand(dest), RegisterOperand(divReg), src1, src2)
             case Test(dest, against) => formatTwoOperand(InsMnem.TST, RegisterOperand(dest), against)
             case Csel(dest, src1, src2, cond) => formatFourOperand(InsMnem.CSEL, RegisterOperand(dest), RegisterOperand(src1), RegisterOperand(src2), LabelOperand(cond.toString()))
-            case BranchLink(label) => formatOneOperand(InsMnem.BL, LabelOperand(label))
-            case Branch(label) => formatOneOperand(InsMnem.B, LabelOperand(label))
+            case BranchLink(label) => formatOneOperand(InsMnem.BL, label)
+            case Branch(label) => formatOneOperand(InsMnem.B, label)
             case SubInstr(dest, src1, src2) => formatThreeOperand(InsMnem.SUB, RegisterOperand(dest), RegisterOperand(src1), src2)
             // hard coded change later
-            case BranchConditional(cond, label) => s"\tb.${cond.toString()} $label"
+            case BranchConditional(cond, label) => s"\tb.${cond.toString()} ${label.label}"
+            case CompareAndBranchZero(r, lbl) => s"\tcbz ${formatReg(r)}, ${lbl.label}"
             case ReturnInstr() => formatNoOperand(InsMnem.RET)
             case PrintFunction(printTypes) => formatPrintFunction(printTypes)
             case ReadFunction(readTypes) => formatReadFunction(readTypes)
-            case PrintLnFunction() => formatPrintLnFunction()
+            case PrintLnFunction() => format(printLnFunction)
             case Overflow() => formatOverflow()
             case DivZeroError() => formatDivZeroError()
             case BadChar() => formatBadChar()
             case Comment(comment) => s"\t// $comment"
             case Malloc() => formatMalloc()
             case ArrayOutOfBounds() => formatArrayOutOfBounds()
-            case IntArrStore() => intArrayStore
-            case CharBoolArrStore() => charBoolArrayStore
-            case StrArrStore() => strArrayStore
-            case IntArrLoad() => intArrayLoad
-            case CharBoolArrLoad() => charBoolArrayLoad
-            case StrArrLoad() => strArrayLoad
-        }
+            case IntArrStore() => format(intArrayStore)
+            case CharBoolArrStore() => format(charBoolArrayStore)
+            case StrArrStore() => format(strArrayStore)
+            case IntArrLoad() => format(intArrayLoad)
+            case CharBoolArrLoad() => format(charBoolArrayLoad)
+            case StrArrLoad() => format(strArrayLoad)
+            case WordValue(n) => s"\t.word $n"
+            case AsciiValue(s) => s"\t.asciz \"$s\""
+       }
     
+
  
-        
 
     def formatReg(reg: Register): String = reg match {
         case X0 => "x0"
@@ -130,6 +140,7 @@ object InstructionFormatter {
         case W26 => "w26"
         case W27 => "w27"
         case W28 => "w28"
+        case W30 => "w30"
         case SP => "sp"
         case FP => "fp"
         case LR => "lr"
@@ -189,27 +200,51 @@ object InstructionFormatter {
             s"\n\t.asciz \"$d\""
         }.mkString
     }
+
+    def formatStoreInstruction(size: StoreSize, src: Register, addr: MemoryOperand, unscaled: Boolean): String = {
+        val mnemonic = (size, unscaled) match {
+            // For unscaled instructions:
+            case (ByteSize, true)   => "sturb"
+            case (HalfSize, true)   => "sturh"
+            case (WordSize, true)   => "stur"  // 32-bit unscaled
+            case (DoubleSize, true) => "stur"  // 64-bit unscaled
+            // For normal instructions:
+            case (ByteSize, false)   => "strb"
+            case (HalfSize, false)   => "strh"
+            case (WordSize, false)   => "str"
+            case (DoubleSize, false) => "str"
+        }
+
+        // Then format the register and address operand as usual
+        val srcReg = formatReg(src)
+        val addrStr = addr match {
+            case ImmOffset(base, offset) => s"[${formatReg(base)}, #$offset]"
+            case RegOffset(base, ix, sh) => s"[${formatReg(base)}, ${formatReg(ix)}, lsl #$sh]"
+        }
+
+        s"\t$mnemonic $srcReg, $addrStr"
+    }
     def formatPrintFunction(valTypes: List[SemType]): String = 
         valTypes.map {
-            case IntType => intPrint
-            case CharType => charPrint
-            case BoolType => boolPrint
-            case StringType => stringPrint
-            case PairType(fst, snd) => pairPrint
+            case IntType => format(intPrint)
+            case CharType => format(charPrint)
+            case BoolType => format(boolPrint)
+            case StringType => format(stringPrint)
+            case PairType(fst, snd) => format(pairPrint)
             case ArrayType(elem) => "to be implemented"
             case UnknownType => "to be implemented"
         }.mkString("\n")
     
     def formatReadFunction(valTypes: List[SynType]): String = 
         valTypes.map {
-            case SynInt => intRead
-            case SynChar => charRead
+            case SynInt => format(intRead)
+            case SynChar => format(charRead)
             case _ => "read can only be used for int and char"
         }.mkString("\n")
     
-    def formatOverflow(): String = overflowFunc
-    def formatDivZeroError(): String = divZeroErrorFunc
-    def formatBadChar(): String = badCharFunc
-    def formatMalloc(): String = mallocFunc
-    def formatArrayOutOfBounds(): String = arrayOutOfBoundsFunc
+    def formatOverflow(): String = format(overflowFunc)
+    def formatDivZeroError(): String = format(divZeroErrorFunc)
+    def formatBadChar(): String = format(badCharFunc)
+    def formatMalloc(): String = format(mallocFunc)
+    def formatArrayOutOfBounds(): String = format(arrayOutOfBoundsFunc)
 }

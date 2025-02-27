@@ -21,8 +21,9 @@ object StatementGenerator {
             val (valType, reg) = identifyLValue(lhs, state)
             val fromReg = generateRValue(rhs, state)
             state.addInstruction(Comment(s"Assigning $rhs to $lhs"))
-            if (valType == SynString) then {
-                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(fromReg)))
+            if (valType == SynString) then { // We are dealing with two addresses, so both registers should be 64-bit.
+                println("big chungus")
+                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(state.get64BitRegister(fromReg))))
             } else if valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString) then {
                 rhs match {
                     case PairElem(fst, snd, _) => 
@@ -33,16 +34,16 @@ object StatementGenerator {
                             // recongiseType
                             // recogniseSize
                             // "_arrStore" + size   
-                            case IntLiter(value) => state.addInstruction(BranchLink("_arrStore4"))
-                            case BoolLiter(value) => state.addInstruction(BranchLink("_arrStore1"))
-                            case CharLiter(value) => state.addInstruction(BranchLink("_arrStore1"))
-                            case StrLiter(value) => state.addInstruction(BranchLink("_arrStore8"))
+                            case IntLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore4")))
+                            case BoolLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
+                            case CharLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
+                            case StrLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore8")))
                             case Ident(name, _) => 
                                 state.registerAllocator.getValTypeAndRegister(name)._1 match
-                                    case SynInt => state.addInstruction(BranchLink("_arrStore4"))
-                                    case SynBool => state.addInstruction(BranchLink("_arrStore1"))
-                                    case SynChar => state.addInstruction(BranchLink("_arrStore1"))
-                                    case SynString => state.addInstruction(BranchLink("_arrStore8"))
+                                    case SynInt => state.addInstruction(BranchLink(LabelOperand("_arrStore4")))
+                                    case SynBool => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
+                                    case SynChar => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
+                                    case SynString => state.addInstruction(BranchLink(LabelOperand("_arrStore8")))
                                     case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
                             case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
                     case ArrayLiterR(elems, _) => 
@@ -71,7 +72,7 @@ object StatementGenerator {
                 StorePair(X8, XZR, SP, -16, writeBack = true, postIncrement = false),
                 LoadPair(X8, XZR, SP, 16, writeBack = false, postIncrement = true),
                 Move(X0, RegisterOperand(X8)),
-                BranchLink("free")
+                BranchLink(LabelOperand("free"))
             ))
 
         case Return(expr, _) =>
@@ -86,7 +87,7 @@ object StatementGenerator {
 
         case Exit(expr, _) =>
             ExpressionGenerator.generateExpression(expr, state)
-            state.addInstruction(BranchLink("exit"))
+            state.addInstruction(BranchLink(LabelOperand("exit")))
 
         case Print(expr) =>
             state.config.isPrint = true 
@@ -135,11 +136,11 @@ object StatementGenerator {
             state.addInstructions(List(
                 Move(condReg, RegisterOperand(W8)),
                 Compare(W8, ImmediateValue(0)),
-                BranchConditional(Condition.eq, elseLabel)
+                BranchConditional(Condition.eq, LabelOperand(elseLabel))
             ))
             generateStatement(thenStmt, state)
             state.addInstructions(List(
-                Branch(endLabel),
+                Branch(LabelOperand(endLabel)),
                 Label(elseLabel)
             ))
             generateStatement(elseStmt, state)
@@ -148,7 +149,7 @@ object StatementGenerator {
         case While(cond, body: Stmt, _) =>
             val condLabel = state.nextLabel()
             val bodyLabel = state.nextLabel()
-            state.addInstruction(Branch(condLabel))
+            state.addInstruction(Branch(LabelOperand(condLabel)))
 
             // Generate while body
             state.addInstruction(Label(bodyLabel))
@@ -160,7 +161,7 @@ object StatementGenerator {
             state.addInstructions(List(
                 Move(W8, RegisterOperand(condReg)),
                 Compare(W8, ImmediateValue(1)),
-                BranchConditional(Condition.eq, bodyLabel)
+                BranchConditional(Condition.eq, LabelOperand(bodyLabel))
             ))
 
         case Sequence(stmt1: Stmt, stmt2: Stmt) =>
@@ -234,7 +235,7 @@ object StatementGenerator {
 
     private def addIndividualPrintType(state: GeneratorState, typ: SemType, printStr: String): Unit = {
         state.printTypes += typ
-        state.addInstruction(BranchLink(printStr))
+        state.addInstruction(BranchLink(LabelOperand(printStr)))
     }
 
     private def addPrintType(expr: Expr, state: GeneratorState): Unit = expr match {
@@ -295,8 +296,8 @@ object StatementGenerator {
     private def addReadType(valType: SynType, state: GeneratorState): Unit = {
         state.readTypes += valType
         valType match {
-            case SynInt => state.addInstruction(BranchLink("_readi"))
-            case SynChar => state.addInstruction(BranchLink("_readc"))
+            case SynInt => state.addInstruction(BranchLink(LabelOperand("_readi")))
+            case SynChar => state.addInstruction(BranchLink(LabelOperand("_readc")))
             case _ => // Read only supports int and char
         }
     }
@@ -309,31 +310,32 @@ object StatementGenerator {
             state.config.isPrint = true
             state.printTypes += StringType
             val length = elems.length
-            val size = elems.headOption match {
+            val (elemSize, storeSize) = elems.headOption match {
                 case Some(value) => value match {
-                    case IntLiter(_) => 4
-                    case CharLiter(_) => 1
-                    case BoolLiter(_) => 1
-                    case StrLiter(_) => 4
-                    case _ => 0
+                    case IntLiter(_) => (4, WordSize)
+                    case CharLiter(_) => (1, ByteSize)
+                    case BoolLiter(_) => (1, ByteSize)
+                    case StrLiter(_) => (4, WordSize)
+                    case _ => (0, WordSize) // Default case
                 }
-                case None => 0
+                case None => (0, WordSize) // Default case for empty array
             }
             state.addInstructions(List(
                 Comment(s"${length} element array"),
-                Move(W0, ImmediateValue((length * size) + 4)),
-                BranchLink("_malloc"),
+                Move(W0, ImmediateValue((length * elemSize) + 4)),
+                BranchLink(LabelOperand("_malloc")),
                 Move(X16, RegisterOperand(X0)),
                 Comment("array pointers are shifted forwards by 4 bytes (to account for size)"),
                 AddInstr(X16, X16, ImmediateValue(4)),
                 Move(W8, ImmediateValue(length)),
-                StoreUnscaled(W8, X16, -4),
+                //stur w8, [x16, #-4] - CHECK THIS
+                StoreInstr(WordSize, W8, ImmOffset(X16, -4), unscaled = true)
             ))
             for ((elem, i) <- elems.zipWithIndex) {
                 val reg = ExpressionGenerator.generateExpression(elem, state)
                 state.addInstructions(List(
                     Move(W8, RegisterOperand(reg)),
-                    Store(W8, X16, i * size)
+                    StoreInstr(storeSize, W8, ImmOffset(X16, i * elemSize))
                 ))
             }
             state.addInstruction(Move(X8, RegisterOperand(X16)))
@@ -364,7 +366,7 @@ object StatementGenerator {
             //     )
             // }
             state.addInstructions(List(
-                BranchLink(s"wacc_$funcName"),
+                BranchLink(LabelOperand(s"wacc_$funcName")),
                 Move(W16, RegisterOperand(W0)),
                 Move(W0, RegisterOperand(W16))
             ))

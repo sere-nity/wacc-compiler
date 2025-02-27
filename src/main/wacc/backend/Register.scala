@@ -90,6 +90,9 @@ case object W26 extends Register
 case object W27 extends Register
 case object W28 extends Register
 
+// Purely for use in the array store functions
+case object W30 extends Register
+
 // ----- SPECIAL REGISTERS  ---------------------------
 /* FRAME POINTER */
 // provides a frame of reference for the current function
@@ -144,6 +147,19 @@ val registersMap: HashMap[Register, Register] = HashMap(
     WLR -> LR
 )
 
+def is32Bit(register: Register): Boolean = {
+    registersMap.get(register) match {
+        case Some(_) => true
+        case None => false
+    }
+}
+
 def get64BitRegister(register: Register): Register = {
     registersMap.getOrElse(register, register)
+}
+
+def get32BitRegister(register: Register): Register = {
+    registersMap.filter(_._2 == register).map(_._1).headOption match
+        case None => register
+        case Some(value) => value
 }
