@@ -20,22 +20,6 @@ object InstructionFormatter {
                 => formatPairOp(InsMnem.LDP, reg1, reg2, base, offset, writeBack, postIncrement)
             case StoreInstr(size, src, addr, unscaled) => formatStoreInstruction(size, src, addr, unscaled)
             case LoadInstr(size, src, addr, unscaled) => formatLoadInstruction(size, src, addr, unscaled)
-            // case Store(reg, base, offset) => formatUnscaledOp(InsMnem.STR, reg, base, offset)
-            // case StoreUnscaled(reg, base, offset) =>
-            //     formatUnscaledOp(InsMnem.STUR, reg, base, offset)
-            case LoadUnscaled(reg, base, offset) =>
-                formatUnscaledOp(InsMnem.LDUR, reg, base, offset)
-            // case StoreByte(reg, base, offset) => formatUnscaledOp(InsMnem.STRB, reg, base, offset)
-            // case StoreByteReg(src, base, index) => s"\t${InsMnem.STRB} ${formatReg(src)}, [${formatReg(base)}, ${formatReg(index)}]"
-            // case StoreHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.STRH, reg, base, offset)
-            // // TODO - ADD FORMAT OPERAND FUNCTION SPECIFICALLY FOR LSL STUFF 
-            // case StoreScaled(src, base, index, shift) => s"\t${InsMnem.STR} ${formatReg(src)}, [${formatReg(base)}, ${formatReg(index)}, lsl #$shift]"
-            case LoadByte(reg, base, offset) => formatUnscaledOp(InsMnem.LDRB, reg, base, offset)
-            case LoadByteReg(dest, base, index) => s"\t${InsMnem.LDRB} ${formatReg(dest)}, [${formatReg(base)}, ${formatReg(index)}]"
-            case LoadSignedByte(reg, base, offset) => formatUnscaledOp(InsMnem.LDRSB, reg, base, offset)
-            case LoadHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.LDRH, reg, base, offset)
-            case LoadSignedHalfword(reg, base, offset) => formatUnscaledOp(InsMnem.LDRSH, reg, base, offset)
-            case LoadScaled(dest, base, index, shift) => s"\t${InsMnem.LDR} ${formatReg(dest)}, [${formatReg(base)}, ${formatReg(index)}, lsl #$shift]"
             // MOV INSTRUCTIONS
             case Move(dest, src) => formatTwoOperand(InsMnem.MOV, RegisterOperand(dest), src)
             case SetAdrPC(dest, src) => formatTwoOperand(InsMnem.ADRP, RegisterOperand(dest), src)

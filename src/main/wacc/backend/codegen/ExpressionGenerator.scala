@@ -194,8 +194,10 @@ object ExpressionGenerator {
             W8
 
         case Len(expr, _) =>
+            val arrayReg = state.get64BitRegister(generateExpression(expr, state))
             state.addInstructions(List(
-                LoadUnscaled(W8, state.get64BitRegister(generateExpression(expr, state)), -4),
+                // We use WordSize (32-bit) because array lengths are integers
+                LoadInstr(WordSize, W8, ImmOffset(arrayReg, -4), unscaled = true),
                 Move(W0, RegisterOperand(W8))
             ))
             W8
