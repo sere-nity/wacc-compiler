@@ -87,7 +87,8 @@ register-unit-test:
     - chmod +x runTestsBackend
   rules:
     - if: $RUN_CATEGORY == "true"
-  allow_failure: false
+      when: always
+    - when: never
 
 advanced-backend-test:
   <<: *backend-test-template
