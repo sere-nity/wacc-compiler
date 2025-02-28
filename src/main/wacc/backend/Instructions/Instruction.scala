@@ -240,7 +240,7 @@ case class Csel(dest: Register, src1: Register, src2: Register, cond: Condition)
 case class SubInstr(dest: Register, src1: Register, src2: Operand) extends Operation
 
 
-enum Condition:
+enum Condition extends Operand:
   case eq, ne, cs, cc, mi, pl, vs, vc, hi, ls, ge, lt, gt, le
 
 case class Comment(comment: String) extends Instruction
