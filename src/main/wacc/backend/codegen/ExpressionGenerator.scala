@@ -269,7 +269,6 @@ object ExpressionGenerator {
 } 
 
 private def generateMoveInstructions(dest: Register, value: Int, is64Bit: Boolean): List[Instruction] = {
-  val MAX_16BIT_IMMEDIATE = 0xFFFF // Maximum value for a 16-bit unsigned integer
   val maxShifts = if (is64Bit) List(0, 16, 32, 48) else List(0, 16) // Valid shifts based on register size
 
   if (value >= 0 && value <= MAX_16BIT_IMMEDIATE) {
