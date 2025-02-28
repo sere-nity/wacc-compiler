@@ -175,14 +175,14 @@ object Move {
           new Move(destReg, src)
         }
       }
-      case ImmediateValue(value) => {
-         // Simple architecture-specific check: ARM64 MOV can only handle 16-bit immediates directly
-        require(
-          value >= -MAX_16BIT_IMMEDIATE && value <= MAX_16BIT_IMMEDIATE,
-          s"Immediate value $value exceeds the maximum 16-bit value ($MAX_16BIT_IMMEDIATE) for direct MOV instruction"
-        )
-        new Move(destReg, src)
-      }
+      // case ImmediateValue(value) => {
+      //    // Simple architecture-specific check: ARM64 MOV can only handle 16-bit immediates directly
+      //   require(
+      //     value >= -MAX_16BIT_IMMEDIATE && value <= MAX_16BIT_IMMEDIATE,
+      //     s"Immediate value $value exceeds the maximum 16-bit value ($MAX_16BIT_IMMEDIATE) for direct MOV instruction"
+      //   )
+      //   new Move(destReg, src)
+      // }
      
       case _ => new Move(destReg, src)
     }
