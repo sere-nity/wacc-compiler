@@ -94,17 +94,22 @@ object ExpressionGenerator {
 
     def generateExpression(expr: Expr, state: GeneratorState): Register = expr match {
         case IntLiter(v) =>
+            // Split larger immediates into smaller moves by taking continually
+            // skimming the 16 least significant digits and moving them into
+            // the relevant register
             var value = v
             var skim = value % (MAX_16BIT_IMMEDIATE + 1)
-            value = value >> 16
-            state.addInstruction(Movz(W8, ImmediateValue(skim)))
-            while (value > 0) {
+            value = value >>> 16
+            var timesShifted = 1
+            state.addInstruction(Movz(X8, ImmediateValue(skim)))
+            while (value != 0) {
                 skim = value % (MAX_16BIT_IMMEDIATE + 1)
-                value = value >> 16
-                state.addInstruction(Movk(W8, ImmediateValue(skim), 16))
+                value = value >>> 16
+                state.addInstruction(Movk(X8, ImmediateValue(skim), 16 * timesShifted))
+                timesShifted += 1
             }
-            state.addInstruction(Move(W0, RegisterOperand(W8)))
-            W8
+            state.addInstruction(Move(W0, RegisterOperand(X8)))
+            X8
 
         case BoolLiter(value) => 
             state.addInstructions(List( 
