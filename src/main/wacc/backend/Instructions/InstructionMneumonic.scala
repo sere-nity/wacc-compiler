@@ -71,7 +71,5 @@ object InsMnem {
     case B => "b"
     case RET => "ret"
     case SUB => "sub"
-    case MOVZ => "movz"
-    case MOVK => "movk"
   }
 }

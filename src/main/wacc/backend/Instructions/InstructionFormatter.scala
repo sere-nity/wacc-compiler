@@ -169,6 +169,7 @@ object InstructionFormatter {
         case ImmediateValue(value) => s"#$value"
         case RegisterOperand(reg) => formatReg(reg)
         case LabelOperand(label) => s"$label"
+        case _ => ""
     }
 
     def formatNoOperand(mnemonic: InsMnem): String = 
