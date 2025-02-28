@@ -167,7 +167,7 @@ case class Move(dest: Register, src: Operand) extends Instruction
 case class Movz(dest: Register, src: Operand) extends Instruction
 case class Movk(dest: Register, src: Operand, lsl: Integer) extends Instruction
 object Move {
-  def apply(destReg: Register, src: Operand): Instruction = {
+  def apply(destReg: Register, src: Operand) = {
     src match {
       case RegisterOperand(srcReg) => {
         // If the two registers are not of the same type (i.e. one of them is 32-bit) cast them to 32-bit
@@ -177,28 +177,21 @@ object Move {
           new Move(destReg, src)
         }
       }
-      case ImmediateValue(value) => 
-        // Simple architecture-specific check: ARM64 MOV can only handle 16-bit immediates directly
-        if (value >= -MAX_16BIT_IMMEDIATE && value <= MAX_16BIT_IMMEDIATE) {
-          new Movz(destReg, ImmediateValue(value))
-        } else {
-          // If the immediate is too large, split it into 16-bit chunks
-          val chunks = splitImmediate(value)
-          val moves = chunks.zipWithIndex.map { case (chunk, i) =>
-            new Movk(destReg, ImmediateValue(chunk), i * 16)
-          }
-          moves.head // Assuming you want to return the first Movk instruction
-        }
+      // case ImmediateValue(value) => {
+      //    // Simple architecture-specific check: ARM64 MOV can only handle 16-bit immediates directly
+      //   require(
+      //     value >= -MAX_16BIT_IMMEDIATE && value <= MAX_16BIT_IMMEDIATE,
+      //     s"Immediate value $value exceeds the maximum 16-bit value ($MAX_16BIT_IMMEDIATE) for direct MOV instruction"
+      //   )
+      //   new Move(destReg, src)
+      // }
+     
       case _ => new Move(destReg, src)
     }
   }
 }
 
-def splitImmediate(value: Int): List[Int] = {
-  val mask = 0xFFFF
-  val chunks = List.tabulate(4)(i => (value >> (i * 16)) & mask)
-  chunks
-}
+
 
 
 case class SetAdrPC(dest: Register, src: Operand) extends Instruction
