@@ -12,7 +12,7 @@ if [ "$#" -eq 1 ]; then
   all_passed=true
   total_tests=0
   passed_tests=0
-  for test_file in src/test/scala/valid/$1/*.wacc; do
+  for test_file in $(find src/test/scala/valid/$1 -name "*.wacc"); do
     total_tests=$((total_tests + 1))
     scala run . -- "$test_file" > /dev/null 2>&1
     expected_output=$(sed -n '/# Output:/,/^# Program:/p' "$test_file" | sed '1d;$d;s/^# //;s/[[:space:]]*$//;s/^#//')

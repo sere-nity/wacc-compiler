@@ -130,7 +130,8 @@ function-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
-    - ./runTestsBackend function
+    - ./runTestsBackend function/nested_function
+    - ./runTestsBackend function/simple_function
   rules:
     - if: '$RUN_FUNCTION == "true"'
       when: on_success
@@ -151,6 +152,8 @@ io-backend-test:
   stage: backend-test
   script:
     - ./runTestsBackend IO
+    - ./runTestsBackend IO/print
+    - ./runTestsBackend IO/read
   rules:
     - if: '$RUN_IO == "true"'
       when: on_success
@@ -170,7 +173,11 @@ runtimeErr-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
-    - ./runTestsBackend runtimeErr
+    - ./runTestsBackend runtimeErr/arrayOutOfBounds
+    - ./runTestsBackend runtimeErr/badChar
+    - ./runTestsBackend runtimeErr/divideByZero
+    - ./runTestsBackend runtimeErr/integerOverflow
+    - ./runTestsBackend runtimeErr/nullDereference
   rules:
     - if: '$RUN_RUNTIMEERR == "true"'
       when: on_success
