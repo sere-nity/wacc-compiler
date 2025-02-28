@@ -93,11 +93,17 @@ object ExpressionGenerator {
     }
 
     def generateExpression(expr: Expr, state: GeneratorState): Register = expr match {
-        case IntLiter(value) => 
-            state.addInstructions(List(
-                Move(W8, ImmediateValue(value)),
-                Move(W0, RegisterOperand(W8))
-            ))
+        case IntLiter(v) =>
+            var value = v
+            var skim = value % (MAX_16BIT_IMMEDIATE + 1)
+            value = value >> 16
+            state.addInstruction(Movz(W8, ImmediateValue(skim)))
+            while (value > 0) {
+                skim = value % (MAX_16BIT_IMMEDIATE + 1)
+                value = value >> 16
+                state.addInstruction(Movk(W8, ImmediateValue(skim), 16))
+            }
+            state.addInstruction(Move(W0, RegisterOperand(W8)))
             W8
 
         case BoolLiter(value) => 
