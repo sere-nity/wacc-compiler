@@ -85,111 +85,140 @@ register-unit-test:
 .backend-test-template: &backend-test-template
   before_script:
     - chmod +x runTestsBackend
-  rules:
-    - if: $RUN_CATEGORY == "true"
-      when: always
-    - when: never
 
 advanced-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend advanced
-  variables:
-    RUN_CATEGORY: $RUN_ADVANCED
+  rules:
+    - if: '$RUN_ADVANCED == "true"'
+      when: on_success
+    - when: never
 
 array-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend array
-  variables:
-    RUN_CATEGORY: $RUN_ARRAY
+  rules:
+    - if: '$RUN_ARRAY == "true"'
+      when: on_success
+    - when: never
 
 basic-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend basic
-  variables:
-    RUN_CATEGORY: $RUN_BASIC
+  rules:
+    - if: '$RUN_BASIC == "true"'
+      when: on_success
+    - when: never
 
 expressions-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend expressions
-  variables:
-    RUN_CATEGORY: $RUN_EXPRESSIONS
+  rules:
+    - if: '$RUN_EXPRESSIONS == "true"'
+      when: on_success
+    - when: never
 
 function-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
-    - ./runTestsBackend function
-  variables:
-    RUN_CATEGORY: $RUN_FUNCTION
+    - ./runTestsBackend function/nested_function
+    - ./runTestsBackend function/simple_function
+  rules:
+    - if: '$RUN_FUNCTION == "true"'
+      when: on_success
+    - when: never
 
 if-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend if
-  variables:
-    RUN_CATEGORY: $RUN_IF
+  rules:
+    - if: '$RUN_IF == "true"'
+      when: on_success
+    - when: never
 
 io-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend IO
-  variables:
-    RUN_CATEGORY: $RUN_IO
+    - ./runTestsBackend IO/print
+    - ./runTestsBackend IO/read
+  rules:
+    - if: '$RUN_IO == "true"'
+      when: on_success
+    - when: never
 
 pairs-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend pairs
-  variables:
-    RUN_CATEGORY: $RUN_PAIRS
+  rules:
+    - if: '$RUN_PAIRS == "true"'
+      when: on_success
+    - when: never
 
 runtimeErr-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
-    - ./runTestsBackend runtimeErr
-  variables:
-    RUN_CATEGORY: $RUN_RUNTIMEERR
+    - ./runTestsBackend runtimeErr/arrayOutOfBounds
+    - ./runTestsBackend runtimeErr/badChar
+    - ./runTestsBackend runtimeErr/divideByZero
+    - ./runTestsBackend runtimeErr/integerOverflow
+    - ./runTestsBackend runtimeErr/nullDereference
+  rules:
+    - if: '$RUN_RUNTIMEERR == "true"'
+      when: on_success
+    - when: never
 
 scope-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend scope
-  variables:
-    RUN_CATEGORY: $RUN_SCOPE
+  rules:
+    - if: '$RUN_SCOPE == "true"'
+      when: on_success
+    - when: never
 
 sequence-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend sequence
-  variables:
-    RUN_CATEGORY: $RUN_SEQUENCE
+  rules:
+    - if: '$RUN_SEQUENCE == "true"'
+      when: on_success
+    - when: never
 
 variables-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend variables
-  variables:
-    RUN_CATEGORY: $RUN_VARIABLES
+  rules:
+    - if: '$RUN_VARIABLES == "true"'
+      when: on_success
+    - when: never
 
 while-backend-test:
   <<: *backend-test-template
   stage: backend-test
   script:
     - ./runTestsBackend while
-  variables:
-    RUN_CATEGORY: $RUN_WHILE
+  rules:
+    - if: '$RUN_WHILE == "true"'
+      when: on_success
+    - when: never
