@@ -99,17 +99,20 @@ object ExpressionGenerator {
             // the relevant register
             var value = v
             var skim = value % (MAX_16BIT_IMMEDIATE + 1)
-            value = value >>> 16
+            value = value >>> 16 // >>> zeroes the leading digit; >> doesn't
             var timesShifted = 1
-            state.addInstruction(Movz(X8, ImmediateValue(skim)))
+            state.addInstruction(Movz(W8, ImmediateValue(skim)))
+
+            // Yes, this construction is a little overkill given that they're all 32-bit registers.
+            // This can handle up to 64-bit immediates if that ever becomes necessary.
             while (value != 0) {
                 skim = value % (MAX_16BIT_IMMEDIATE + 1)
                 value = value >>> 16
-                state.addInstruction(Movk(X8, ImmediateValue(skim), 16 * timesShifted))
+                state.addInstruction(Movk(W8, ImmediateValue(skim), 16 * timesShifted))
                 timesShifted += 1
             }
-            state.addInstruction(Move(W0, RegisterOperand(X8)))
-            X8
+            state.addInstruction(Move(W0, RegisterOperand(W8)))
+            W8
 
         case BoolLiter(value) => 
             state.addInstructions(List( 
