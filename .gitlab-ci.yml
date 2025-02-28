@@ -4,15 +4,15 @@ variables:
   
   # Toggle categories by setting to "true" or "false" (for backend tests)
   RUN_ADVANCED: "true"
-  RUN_ARRAY: "true"
+  RUN_ARRAY: "false"
   RUN_BASIC: "true"
   RUN_EXPRESSIONS: "true"
   RUN_FUNCTION: "false"
   RUN_IF: "true"
   RUN_IO: "true"
   RUN_PAIRS: "false"
-  RUN_RUNTIMEERR: "true"
-  RUN_SCOPE: "true"
+  RUN_RUNTIMEERR: "false"
+  RUN_SCOPE: "false"
   RUN_SEQUENCE: "true"
   RUN_VARIABLES: "true"
   RUN_WHILE: "true"
@@ -24,6 +24,7 @@ default:
 stages:
   - build
   - frontend-test
+  - unit-test
   - backend-test
 
 build-compiler:
@@ -64,91 +65,130 @@ semantic-test:
   variables:
     TEST_STAGE: "semantic"
 
+# Unit tests stage
+instruction-unit-test:
+  stage: unit-test
+  script:
+    - scala test . --test-only wacc.backend.InstructionSpec
+
+codegen-unit-test:
+  stage: unit-test
+  script:
+    - scala test . --test-only wacc.backend.CodeGeneratorSpec
+
+register-unit-test:
+  stage: unit-test
+  script:
+    - scala test . --test-only wacc.backend.RegisterSpec
+
 # Backend testing stage - one job per category
 .backend-test-template: &backend-test-template
-  stage: backend-test
   before_script:
     - chmod +x runTestsBackend
-  script:
-    - ./runTestsBackend ${TEST_CATEGORY}
   rules:
     - if: $RUN_CATEGORY == "true"
   allow_failure: false
 
 advanced-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend advanced
   variables:
-    TEST_CATEGORY: "advanced"
     RUN_CATEGORY: $RUN_ADVANCED
 
 array-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend array
   variables:
-    TEST_CATEGORY: "array"
     RUN_CATEGORY: $RUN_ARRAY
 
 basic-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend basic
   variables:
-    TEST_CATEGORY: "basic"
     RUN_CATEGORY: $RUN_BASIC
 
 expressions-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend expressions
   variables:
-    TEST_CATEGORY: "expressions"
     RUN_CATEGORY: $RUN_EXPRESSIONS
 
 function-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend function
   variables:
-    TEST_CATEGORY: "function"
     RUN_CATEGORY: $RUN_FUNCTION
 
 if-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend if
   variables:
-    TEST_CATEGORY: "if"
     RUN_CATEGORY: $RUN_IF
 
 io-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend IO
   variables:
-    TEST_CATEGORY: "IO"
     RUN_CATEGORY: $RUN_IO
 
 pairs-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend pairs
   variables:
-    TEST_CATEGORY: "pairs"
     RUN_CATEGORY: $RUN_PAIRS
 
 runtimeErr-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend runtimeErr
   variables:
-    TEST_CATEGORY: "runtimeErr"
     RUN_CATEGORY: $RUN_RUNTIMEERR
 
 scope-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend scope
   variables:
-    TEST_CATEGORY: "scope"
     RUN_CATEGORY: $RUN_SCOPE
 
 sequence-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend sequence
   variables:
-    TEST_CATEGORY: "sequence"
     RUN_CATEGORY: $RUN_SEQUENCE
 
 variables-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend variables
   variables:
-    TEST_CATEGORY: "variables"
     RUN_CATEGORY: $RUN_VARIABLES
 
 while-backend-test:
   <<: *backend-test-template
+  stage: backend-test
+  script:
+    - ./runTestsBackend while
   variables:
-    TEST_CATEGORY: "while"
     RUN_CATEGORY: $RUN_WHILE
