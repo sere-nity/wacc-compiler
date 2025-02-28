@@ -219,7 +219,16 @@ object ExpressionGenerator {
             ))
             W8
 
-        case PairLiter(_) => X0
+        case PairLiter(name) =>
+            name match {
+                case "null" => 
+                    state.addInstructions(List(
+                        Move(W8, ImmediateValue(0)),
+                        Move(W0, RegisterOperand(W8))
+                    ))
+                case _ =>
+            }
+            W8
 
         case ArrayElem(ident, indices, _) => 
             state.config.outOfBounds = true

@@ -128,7 +128,6 @@ object StatementGenerator {
         case Println(expr) =>
             state.config.isPrintLn = true
             if (state.config.inFunction) {
-                state.addInstruction(Comment("Entering println statement in Function"))
                 state.generateRegisterPairLoadStore(state.registerAllocator.getUsedParamaterRegisters(), isStore = true, state, global = false)
                 state.addInstructions(
                     List(
@@ -141,7 +140,6 @@ object StatementGenerator {
             addPrintType(expr, state)
             state.addInstruction(BranchLink(LabelOperand("_println")))
             if (state.config.inFunction) {
-                state.addInstruction(Comment("Exiting println statement in Function"))
                 state.generateRegisterPairLoadStore(state.registerAllocator.getUsedParamaterRegisters(), isStore = false, state, global = false)
             }
 
@@ -298,7 +296,7 @@ object StatementGenerator {
                 }   
                 case SynPair(_, _) => addIndividualPrintType(state, PairType(UnknownType, UnknownType), "_printp") 
             }
-        case PairLiter(value) =>
+        case PairLiter(value) =>  addIndividualPrintType(state, PairType(UnknownType, UnknownType), "_printp") 
     }
 
     private def addSynPrintType(state: GeneratorState, typ: SynType): Unit = typ match {
