@@ -19,7 +19,9 @@ class Config(
     var intArrLoad: Boolean = false,
     var charBoolArrLoad: Boolean = false,
     var strArrLoad: Boolean = false,
-    var inFunction: Boolean = false
+    var inFunction: Boolean = false,
+    var errNull: Boolean = false,
+    var freePair: Boolean = false
 )
 
 // State management for code generation

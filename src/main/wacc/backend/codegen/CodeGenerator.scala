@@ -76,6 +76,15 @@ object CodeGenerator {
     }
 
     private def generateRuntimeSupport(state: GeneratorState): Unit = {
+        if (state.config.freePair) {
+            state.globalInstructions ++= List(PairFree())
+            state.config.errNull = true
+        }
+        if (state.config.errNull) {
+            state.globalInstructions ++= List(NullErr())
+            state.printTypes += StringType
+            state.config.isPrint = true
+        }
         if (state.config.overflowCheck) {
             state.globalInstructions ++= List(Overflow())
             state.printTypes += StringType

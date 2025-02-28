@@ -16,10 +16,12 @@ class RegisterAllocator {
 
     // symbol table for mapping variable names to their allocated registers
     val variableMap = mutable.Map[String, (SynType, Register)]()
+    val registerMap = mutable.Map[Register, SynType]()
 
     def allocateRegisterForVariable(varName: String, valType: SynType): Register = {
         val reg = allocateRegister()
         variableMap += (varName -> (valType, reg))
+        registerMap += (reg -> valType)
         reg
     }
 
@@ -47,6 +49,10 @@ class RegisterAllocator {
                     case None => throw new RuntimeException(s"Variable $name not found")
                 }
         }
+    }
+
+    def getValTypeFromRegister(reg: Register): SynType = {
+        registerMap(reg)
     }
 
     def getUsedRegisters(): List[Register] = {

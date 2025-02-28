@@ -11,10 +11,15 @@ object StatementGenerator {
             // allocate register for the variable
             val reg = state.registerAllocator.allocateRegisterForVariable(name, valType)
             // move the result register to allocated register
-            if (valType == SynString || valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString)) then {
-                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(X8)))
-            } else {
-                state.addInstruction(Move(reg, RegisterOperand(W8)))
+            valType match {
+                case SynString => 
+                    state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(X8)))
+                case SynArray(_) => 
+                    state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(X8)))
+                case SynPair(_, _) => 
+                    state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(X8)))
+                case _ =>
+                    state.addInstruction(Move(reg, RegisterOperand(W8)))
             }
 
         case Assign(lhs: LValue, rhs: RValue, _) => 
@@ -66,14 +71,26 @@ object StatementGenerator {
         case Free(expr, _) =>
             state.config.malloc = true
             val reg = get64BitRegister(ExpressionGenerator.generateExpression(expr, state))
-            state.addInstructions(List(
-                Comment("array pointers are shifted forward by 4 bytes, so correct it back to original pointer before free"),
-                SubInstr(X8, reg, ImmediateValue(4)),
-                StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
-                LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
-                Move(X0, RegisterOperand(X8)),
-                BranchLink(LabelOperand("free"))
-            ))
+            val valType = state.registerAllocator.getValTypeFromRegister(get32BitRegister(reg))
+            valType match {
+                case SynArray(elem) => 
+                    state.addInstructions(List(
+                        Comment("array pointers are shifted forward by 4 bytes, so correct it back to original pointer before free"),
+                        SubInstr(X8, reg, ImmediateValue(4)),
+                        StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+                        LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
+                        Move(X0, RegisterOperand(X8)),
+                        BranchLink(LabelOperand("free"))
+                    ))
+                case SynPair(_, _) => 
+                    state.config.freePair = true
+                    state.addInstructions(List(
+                        Move(X0, RegisterOperand(get64BitRegister(reg))),
+                        Comment("statement primitives do not return results (but will clobber r0/rax)"),
+                        BranchLink(LabelOperand("_freepair"))
+                    ))
+                case _ => throw RuntimeException("Invalid free type")
+            }
 
         case Return(expr, _) =>
             val reg = ExpressionGenerator.generateExpression(expr, state)
@@ -278,7 +295,8 @@ object StatementGenerator {
                 case SynArray(elem) => elem match {
                     case SynChar => addIndividualPrintType(state, StringType, "_prints")
                     case _ => addIndividualPrintType(state, PairType(UnknownType, UnknownType), "_printp")
-                }
+                }   
+                case SynPair(_, _) => addIndividualPrintType(state, PairType(UnknownType, UnknownType), "_printp") 
             }
         case PairLiter(value) =>
     }
@@ -305,7 +323,6 @@ object StatementGenerator {
     private def generateRValue(rvalue: RValue, state: GeneratorState): Register = rvalue match {
         case ExprR(expr) => ExpressionGenerator.generateExpression(expr, state)
         case ArrayLiterR(elems, _) => 
-            // uhhhhh again, I cant remember what Jamie said for thissss
             state.config.malloc = true
             state.config.isPrint = true
             state.printTypes += StringType
@@ -342,6 +359,8 @@ object StatementGenerator {
             X8
         case NewPairR(fst, snd) => 
             state.config.malloc = true
+            state.config.isPrint = true
+            state.printTypes += StringType
             state.addInstructions(
                 List(
                     Move(W0, ImmediateValue(STACK_ALIGNMENT)),
@@ -354,19 +373,37 @@ object StatementGenerator {
                 state.addInstructions(
                     List(
                         Move(W8, RegisterOperand(reg1)),
-                        StoreInstr(DoubleSize, W8, ImmOffset(X16, 0), unscaled = true)
+                        StoreInstr(DoubleSize, X8, ImmOffset(X16, 0), unscaled = true)
                     )
                 )
                 val reg2 = ExpressionGenerator.generateExpression(snd, state)
                 state.addInstructions(
                     List(
                         Move(W8, RegisterOperand(reg2)),
-                        StoreInstr(DoubleSize, W8, ImmOffset(X16, 8), unscaled = true),
+                        StoreInstr(DoubleSize, X8, ImmOffset(X16, 8), unscaled = true),
                         Move(X8, RegisterOperand(X16))
                     )
                 )
             X8
-        case PairElem(fst, snd, _) => X0
+        case PairElem(operator, pair, _) => 
+            val reg = identifyLValue(pair, state)._2
+            var offset: Int = 0
+            operator match {
+                case "fst" => 
+                    offset = 0
+                case "snd" => 
+                    offset = 8
+                case _ => throw new RuntimeException("Invalid pair operator")
+            }
+            state.config.errNull = true
+            state.addInstructions(
+                List(
+                    Compare(reg, ImmediateValue(0)),
+                    BranchConditional(Condition.eq, LabelOperand("_errNull")),
+                    LoadInstr(DoubleSize, X8, ImmOffset(get64BitRegister(reg), offset), unscaled = true)
+                )
+            )
+            W8
         case CallR(funcName, args, _) => 
             args.foreach { arg =>
                 val inReg = ExpressionGenerator.generateExpression(arg, state)
