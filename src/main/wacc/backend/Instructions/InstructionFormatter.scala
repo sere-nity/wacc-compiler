@@ -29,6 +29,8 @@ object InstructionFormatter {
             case LoadInstr(size, src, addr, unscaled) => formatLoadInstruction(size, src, addr, unscaled)
             // MOV INSTRUCTIONS
             case Move(dest, src) => formatTwoOperand(InsMnem.MOV, RegisterOperand(dest), src)
+            case Movk(dest, src, lsl) => formatThreeOperand(InsMnem.MOVK, RegisterOperand(dest), src, LabelOperand(s"lsl $lsl"))
+            case Movz(dest, src) => formatTwoOperand(InsMnem.MOVZ, RegisterOperand(dest), src)
             case SetAdrPC(dest, src) => formatTwoOperand(InsMnem.ADRP, RegisterOperand(dest), src)
             case SetAdr(dest, src) => formatTwoOperand(InsMnem.ADR, RegisterOperand(dest), src)
             case AddInstr(dest, src1, src2) => formatThreeOperand(InsMnem.ADD, RegisterOperand(dest), RegisterOperand(src1), src2)

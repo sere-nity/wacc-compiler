@@ -164,6 +164,8 @@ case class LabelOperand(label: String) extends Operand
 
 // Move32 or 64 is determined by the size of the DESTINATION register
 case class Move(dest: Register, src: Operand) extends Instruction
+case class Movz(dest: Register, src: Operand) extends Instruction
+case class Movk(dest: Register, src: Operand, lsl: Integer) extends Instruction
 object Move {
   def apply(destReg: Register, src: Operand) = {
     src match {
