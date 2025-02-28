@@ -38,7 +38,6 @@ class RegisterAllocator {
     }
 
     def getValTypeAndRegister(name: String): (SynType, Register) = {
-        println(functionParamterMap)
         // Check if this is a function parameter
         functionParamterMap.get(name) match {
             case Some(valType, reg) => (valType, reg)
@@ -89,7 +88,6 @@ class RegisterAllocator {
     def mapFunctionParametersToRegisters(params: List[Param]) = {
         // functionParamterMap.clear()
         // zip params with used parameter registers then insert into map
-        println(params.zip(allFunctionRegisters))
         params.zip(allFunctionRegisters).foreach { case (param, reg) =>
             functionParamterMap += (param.name -> (param.typex, reg))
         }

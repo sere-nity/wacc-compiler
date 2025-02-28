@@ -47,7 +47,6 @@ object StatementGenerator {
             valType match {
                 case SynString =>
                     // We are dealing with two addresses, so both registers should be 64-bit.
-                    println("big chungus")
                     state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(state.get64BitRegister(fromReg))))
                 case SynArray(_) =>
                     rhs match {
