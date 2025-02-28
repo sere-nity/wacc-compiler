@@ -266,6 +266,7 @@ object InstructionFormatter {
         valTypes.map {
             case SynInt => format(intRead)
             case SynChar => format(charRead)
+            case SynPair(_, _) => format(intRead)
             case _ => "read can only be used for int and char"
         }.mkString("\n")
     

@@ -23,7 +23,7 @@ object StatementGenerator {
             }
 
         case Assign(lhs: LValue, rhs: RValue, _) => 
-            val (valType, reg) = identifyLValue(lhs, state)
+            val ((valType, reg), offset) = identifyLValue(lhs, state)
             val fromReg = generateRValue(rhs, state)
             state.addInstruction(Comment(s"Assigning $rhs to $lhs"))
             lhs match {
@@ -86,7 +86,12 @@ object StatementGenerator {
 
         case Read(lval: LValue, _) =>
             state.config.isRead = true
-            val (valType, reg) = identifyLValue(lval, state)
+            val ((valType, reg), offset) = identifyLValue(lval, state)
+            valType match {
+                case SynPair(_, _) => 
+                    LoadInstr(DoubleSize, X8, ImmOffset(get64BitRegister(reg), offset))
+                case _ => // Do nothing
+            }
             state.addInstruction(Move(W0, RegisterOperand(reg)))
             addReadType(valType, state)
             state.addInstruction(Move(reg, RegisterOperand(W0)))
@@ -247,8 +252,8 @@ object StatementGenerator {
             generateStatement(stmt, state)
     }
 
-    private def identifyLValue(lval: LValue, state: GeneratorState): (SynType, Register) = lval match {
-        case IdentL(name, _) => state.registerAllocator.getValTypeAndRegister(name)
+    private def identifyLValue(lval: LValue, state: GeneratorState): ((SynType, Register), Int) = lval match {
+        case IdentL(name, _) => (state.registerAllocator.getValTypeAndRegister(name), 0)
         case ArrayElemL(name, index, _) => 
             state.config.outOfBounds = true
             val (valType, reg) = state.registerAllocator.getValTypeAndRegister(name)
@@ -266,9 +271,9 @@ object StatementGenerator {
             // this is wrong/hacky, but i need to see why index is a list..? - Tanish
             val indexReg = ExpressionGenerator.generateExpression(index.head, state)
             state.addInstruction(Move(W17, RegisterOperand(indexReg)))
-            (valType, reg)
+            ((valType, reg), 0)
         case PairElem(operator, pair, _) => 
-            val (valType, reg) = identifyLValue(pair, state)
+            val ((valType, reg), _) = identifyLValue(pair, state)
             var offset: Int = 0
             operator match {
                 case "fst" => 
@@ -284,7 +289,7 @@ object StatementGenerator {
                     BranchConditional(Condition.eq, LabelOperand("_errNull"))
                 )
             )
-            (valType, reg)
+            ((valType, reg), offset)
     }
 
     private def addIndividualPrintType(state: GeneratorState, typ: SemType, printStr: String): Unit = {
@@ -357,7 +362,8 @@ object StatementGenerator {
         valType match {
             case SynInt => state.addInstruction(BranchLink(LabelOperand("_readi")))
             case SynChar => state.addInstruction(BranchLink(LabelOperand("_readc")))
-            case _ => // Read only supports int and char
+            case SynPair(_, _) => state.addInstruction(BranchLink(LabelOperand("_readi")))
+            case _ => // Read only supports int and char and print too
         }
     }
 
@@ -414,20 +420,20 @@ object StatementGenerator {
                 state.addInstructions(
                     List(
                         Move(W8, RegisterOperand(reg1)),
-                        StoreInstr(DoubleSize, X8, ImmOffset(X16, 0), unscaled = true)
+                        StoreInstr(DoubleSize, X8, ImmOffset(X16, 0))
                     )
                 )
                 val reg2 = ExpressionGenerator.generateExpression(snd, state)
                 state.addInstructions(
                     List(
                         Move(W8, RegisterOperand(reg2)),
-                        StoreInstr(DoubleSize, X8, ImmOffset(X16, 8), unscaled = true),
+                        StoreInstr(DoubleSize, X8, ImmOffset(X16, 8)),
                         Move(X8, RegisterOperand(X16))
                     )
                 )
             X8
         case PairElem(operator, pair, _) => 
-            val reg = identifyLValue(pair, state)._2
+            val reg = identifyLValue(pair, state)._1._2
             var offset: Int = 0
             operator match {
                 case "fst" => 
