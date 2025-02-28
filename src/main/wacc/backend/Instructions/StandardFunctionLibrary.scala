@@ -454,3 +454,15 @@ val strErrorNull: List[Instruction] = List(
   Move(W0, ImmediateValue(-1)),
   BranchLink(LabelOperand("exit"))
 )
+
+val freePair: List[Instruction] = List(
+  Label("_freepair"),
+  Comment("push {lr}"),
+  StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
+  CompareAndBranchZero(X0, LabelOperand("_errNull")),
+  BranchLink(LabelOperand("free")),
+  Comment("pop {lr}"),
+  LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
+  ReturnInstr()
+)
+
