@@ -164,34 +164,6 @@ case class LabelOperand(label: String) extends Operand
 
 // Move32 or 64 is determined by the size of the DESTINATION register
 case class Move(dest: Register, src: Operand) extends Instruction
-case class Movz(dest: Register, src: Operand) extends Instruction
-case class Movk(dest: Register, src: Operand, lsl: Integer) extends Instruction
-object Move {
-  def apply(destReg: Register, src: Operand) = {
-    src match {
-      case RegisterOperand(srcReg) => {
-        // If the two registers are not of the same type (i.e. one of them is 32-bit) cast them to 32-bit
-        if (is32Bit(destReg) != is32Bit(srcReg)) {
-          new Move(get32BitRegister(destReg), RegisterOperand(get32BitRegister(srcReg)))
-        } else {
-          new Move(destReg, src)
-        }
-      }
-      // case ImmediateValue(value) => {
-      //    // Simple architecture-specific check: ARM64 MOV can only handle 16-bit immediates directly
-      //   require(
-      //     value >= -MAX_16BIT_IMMEDIATE && value <= MAX_16BIT_IMMEDIATE,
-      //     s"Immediate value $value exceeds the maximum 16-bit value ($MAX_16BIT_IMMEDIATE) for direct MOV instruction"
-      //   )
-      //   new Move(destReg, src)
-      // }
-     
-      case _ => new Move(destReg, src)
-    }
-  }
-}
-
-
 
 
 case class SetAdrPC(dest: Register, src: Operand) extends Instruction
@@ -240,6 +212,8 @@ case class MSub(des:Register, div: Register, src1: Operand, src2: Operand) exten
 case class Test(dest: Register, against: Operand) extends Operation
 case class Csel(dest: Register, src1: Register, src2: Register, cond: Condition) extends Operation
 case class SubInstr(dest: Register, src1: Register, src2: Operand) extends Operation
+case class Movz(dest: Register, src: Operand) extends Instruction
+case class Movk(dest: Register, src: Operand, lsl: Integer) extends Instruction
 
 
 enum Condition extends Operand:

@@ -93,25 +93,11 @@ object ExpressionGenerator {
     }
 
     def generateExpression(expr: Expr, state: GeneratorState): Register = expr match {
-        case IntLiter(v) =>
-            // Split larger immediates into smaller moves by taking continually
-            // skimming the 16 least significant digits and moving them into
-            // the relevant register
-            var value = v
-            var skim = value % (MAX_16BIT_IMMEDIATE + 1)
-            value = value >>> 16 // >>> zeroes the leading digit; >> doesn't
-            var timesShifted = 1
-            state.addInstruction(Movz(W8, ImmediateValue(skim)))
-
-            // Yes, this construction is a little overkill given that they're all 32-bit registers.
-            // This can handle up to 64-bit immediates if that ever becomes necessary.
-            while (value != 0) {
-                skim = value % (MAX_16BIT_IMMEDIATE + 1)
-                value = value >>> 16
-                state.addInstruction(Movk(W8, ImmediateValue(skim), 16 * timesShifted))
-                timesShifted += 1
-            }
-            state.addInstruction(Move(W0, RegisterOperand(W8)))
+        case IntLiter(value) =>
+            // Generate instructions to load the value into W8
+            val instructions = generateMoveInstructions(W8, value, is64Bit = false)
+            // Add the generated instructions to the state, followed by moving W8 to W0
+            state.addInstructions(instructions :+ Move(W0, RegisterOperand(W8)))
             W8
 
         case BoolLiter(value) => 
@@ -281,3 +267,38 @@ object ExpressionGenerator {
         case _ => // Do nothing
     }
 } 
+
+private def generateMoveInstructions(dest: Register, value: Int, is64Bit: Boolean): List[Instruction] = {
+  val MAX_16BIT_IMMEDIATE = 0xFFFF // Maximum value for a 16-bit unsigned integer
+  val maxShifts = if (is64Bit) List(0, 16, 32, 48) else List(0, 16) // Valid shifts based on register size
+
+  if (value >= 0 && value <= MAX_16BIT_IMMEDIATE) {
+    // If the value fits in a single 16-bit immediate, use MOVZ
+    List(Movz(dest, ImmediateValue(value)))
+  } else {
+    // Split the value into valid chunks based on maxShifts
+    val chunks = splitImmediate(value, maxShifts)
+    chunks.zipWithIndex.flatMap {
+      case (chunk, index) =>
+        if (index == 0) List(Movz(dest, ImmediateValue(chunk))) // First chunk uses MOVZ
+        else List(Movk(dest, ImmediateValue(chunk), maxShifts(index))) // Subsequent chunks use MOVK
+    }
+  }
+}
+
+
+private def splitImmediate(value: Int, validShifts: List[Int]): List[Int] = {
+  val mask = 0xFFFF
+  var remainingValue = value
+  val chunks = scala.collection.mutable.ListBuffer[Int]()
+
+  validShifts.foreach { shift =>
+    if (remainingValue != 0) {
+      val chunk = remainingValue & mask // Extract lower 16 bits
+      chunks += chunk                   // Add chunk to list
+      remainingValue = remainingValue >>> 16 // Shift right by 16 bits
+    }
+  }
+
+  chunks.toList
+}
