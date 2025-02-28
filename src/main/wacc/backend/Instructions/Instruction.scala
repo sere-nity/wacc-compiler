@@ -238,6 +238,8 @@ case class MSub(des:Register, div: Register, src1: Operand, src2: Operand) exten
 case class Test(dest: Register, against: Operand) extends Operation
 case class Csel(dest: Register, src1: Register, src2: Register, cond: Condition) extends Operation
 case class SubInstr(dest: Register, src1: Register, src2: Operand) extends Operation
+case class Movz(dest: Register, src: Operand) extends Instruction
+case class Movk(dest: Register, src: Operand, lsl: Integer) extends Instruction
 
 
 enum Condition extends Operand:

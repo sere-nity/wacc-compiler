@@ -15,6 +15,8 @@ object InsMnem {
   case object LDRSH extends InsMnem
   case object LDR extends InsMnem
   case object MOV extends InsMnem
+  case object MOVZ extends InsMnem
+  case object MOVK extends InsMnem
   case object ADRP extends InsMnem
   case object ADR extends InsMnem
   case object ADD extends InsMnem
@@ -67,5 +69,7 @@ object InsMnem {
     case B => "b"
     case RET => "ret"
     case SUB => "sub"
+    case MOVZ => "movz"
+    case MOVK => "movk"
   }
 }
