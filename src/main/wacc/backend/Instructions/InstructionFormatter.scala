@@ -59,6 +59,8 @@ object InstructionFormatter {
             case IntArrLoad() => format(intArrayLoad)
             case CharBoolArrLoad() => format(charBoolArrayLoad)
             case StrArrLoad() => format(strArrayLoad)
+            case NullErr() => format(strErrorNull)
+            case PairFree() => format(freePair)
             case WordValue(n) => s"\t.word $n"
             case AsciiValue(s) => s"\t.asciz \"$s\""
        }

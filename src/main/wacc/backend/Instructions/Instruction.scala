@@ -220,6 +220,8 @@ case class StrArrStore() extends Instruction
 case class IntArrLoad() extends Instruction
 case class CharBoolArrLoad() extends Instruction
 case class StrArrLoad() extends Instruction
+case class NullErr() extends Instruction
+case class PairFree() extends Instruction
 
 /* Opeation assembly instructions */
 sealed trait Operation extends Instruction
