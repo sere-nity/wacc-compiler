@@ -26,39 +26,62 @@ object StatementGenerator {
             val (valType, reg) = identifyLValue(lhs, state)
             val fromReg = generateRValue(rhs, state)
             state.addInstruction(Comment(s"Assigning $rhs to $lhs"))
-            if (valType == SynString) then { // We are dealing with two addresses, so both registers should be 64-bit.
-                println("big chungus")
-                state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(state.get64BitRegister(fromReg))))
-            } else if valType == SynArray(SynInt) || valType == SynArray(SynChar) || valType == SynArray(SynBool) || valType == SynArray(SynString) then {
-                rhs match {
-                    case PairElem(fst, snd, _) => 
-                    case ExprR(expr) => 
-                        state.addInstruction(Move(X7, RegisterOperand(get64BitRegister(reg))))
-                        expr match
-                            // Remove duplication then abstract this code to something like
-                            // recongiseType
-                            // recogniseSize
-                            // "_arrStore" + size   
-                            case IntLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore4")))
-                            case BoolLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
-                            case CharLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
-                            case StrLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore8")))
-                            case Ident(name, _) => 
-                                state.registerAllocator.getValTypeAndRegister(name)._1 match
-                                    case SynInt => state.addInstruction(BranchLink(LabelOperand("_arrStore4")))
-                                    case SynBool => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
-                                    case SynChar => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
-                                    case SynString => state.addInstruction(BranchLink(LabelOperand("_arrStore8")))
-                                    case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
-                            case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
-                    case ArrayLiterR(elems, _) => 
-                        state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(fromReg)))
-                    case NewPairR(fst, snd) =>
-                    case CallR(func, args, _) =>
-                }
+            lhs match {
+                case IdentL(name, _) => // Do nothing??
+                case ArrayElemL(array, indices, _) => // Do nothing??
+                case PairElem(operator, pair, _) =>
+                    var offset = 0
+                    operator match {
+                        case "fst" => 
+                            offset = 0
+                        case "snd" => 
+                            offset = 8
+                        case _ => throw new RuntimeException("Invalid pair operator")   
+                    }
+                    state.addInstructions(
+                        List(
+                            StoreInstr(DoubleSize, get64BitRegister(fromReg), ImmOffset(get64BitRegister(reg), offset))
+                        )
+                    )
             }
-            else {
-                state.addInstruction(Move(reg, RegisterOperand(fromReg)))
+            valType match {
+                case SynString =>
+                    // We are dealing with two addresses, so both registers should be 64-bit.
+                    println("big chungus")
+                    state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(state.get64BitRegister(fromReg))))
+                case SynArray(_) =>
+                    rhs match {
+                        case ExprR(expr) => 
+                            state.addInstruction(Move(X7, RegisterOperand(get64BitRegister(reg))))
+                            expr match
+                                // Remove duplication then abstract this code to something like
+                                // recongiseType
+                                // recogniseSize
+                                // "_arrStore" + size   
+                                case IntLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore4")))
+                                case BoolLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
+                                case CharLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
+                                case StrLiter(value) => state.addInstruction(BranchLink(LabelOperand("_arrStore8")))
+                                case Ident(name, _) => 
+                                    state.registerAllocator.getValTypeAndRegister(name)._1 match
+                                        case SynInt => state.addInstruction(BranchLink(LabelOperand("_arrStore4")))
+                                        case SynBool => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
+                                        case SynChar => state.addInstruction(BranchLink(LabelOperand("_arrStore1")))
+                                        case SynString => state.addInstruction(BranchLink(LabelOperand("_arrStore8")))
+                                        case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
+                                case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
+                        case ArrayLiterR(elems, _) => 
+                            state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(fromReg)))
+                        case NewPairR(fst, snd) =>
+                        case CallR(func, args, _) =>
+                        case PairElem(fst, snd, _) => 
+                    }
+                case SynPair(_,_) =>
+                    // Do nothing???
+                case SynPairToken => 
+                    // Do nothing???
+                case _ =>
+                    state.addInstruction(Move(reg, RegisterOperand(fromReg)))
             }
 
         case Read(lval: LValue, _) =>
@@ -244,8 +267,24 @@ object StatementGenerator {
             val indexReg = ExpressionGenerator.generateExpression(index.head, state)
             state.addInstruction(Move(W17, RegisterOperand(indexReg)))
             (valType, reg)
-        // TODO - Below cases are not implemented yet
-        case PairElem(fst, snd, _) => (SynInt, X0)
+        case PairElem(operator, pair, _) => 
+            val (valType, reg) = identifyLValue(pair, state)
+            var offset: Int = 0
+            operator match {
+                case "fst" => 
+                    offset = 0
+                case "snd" => 
+                    offset = 8
+                case _ => throw new RuntimeException("Invalid pair operator")
+            }
+            state.config.errNull = true
+            state.addInstructions(
+                List(
+                    Compare(get64BitRegister(reg), ImmediateValue(0)),
+                    BranchConditional(Condition.eq, LabelOperand("_errNull"))
+                )
+            )
+            (valType, reg)
     }
 
     private def addIndividualPrintType(state: GeneratorState, typ: SemType, printStr: String): Unit = {
