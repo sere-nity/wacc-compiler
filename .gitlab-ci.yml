@@ -85,9 +85,8 @@ register-unit-test:
 .backend-test-template: &backend-test-template
   before_script:
     - chmod +x runTestsBackend
-  only:
-    variables:
-      - $RUN_CATEGORY == "true"
+  rules:
+    - if: '$RUN_CATEGORY == "true"'
 
 advanced-backend-test:
   <<: *backend-test-template
