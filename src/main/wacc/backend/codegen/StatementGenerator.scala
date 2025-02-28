@@ -341,7 +341,7 @@ object StatementGenerator {
                     addSynPrintType(state, a)
                     addSynPrintType(state, b)
                     addIndividualPrintType(state, PairType(UnknownType, UnknownType), "_printp")
-                // case SynPairToken => addIndividualPrintType(state, PairType(UnknownType, UnknownType), "_printp") 
+                case SynPairToken => //addIndividualPrintType(state, PairType(UnknownType, UnknownType), "_printp") 
             }
         case PairLiter(value) =>  addIndividualPrintType(state, PairType(UnknownType, UnknownType), "_printp") 
     }
