@@ -19,6 +19,7 @@ object InsMnem {
   case object ADR extends InsMnem
   case object ADD extends InsMnem
   case object CMP extends InsMnem
+  case object CBZ extends InsMnem
   case object CSET extends InsMnem
   case object ADDS extends InsMnem
   case object SUBS extends InsMnem
@@ -52,6 +53,7 @@ object InsMnem {
     case ADR => "adr"
     case ADD => "add"
     case CMP => "cmp"
+    case CBZ => "cbz"
     case CSET => "cset"
     case ADDS => "adds"
     case SUBS => "subs"

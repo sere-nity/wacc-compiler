@@ -3,7 +3,12 @@ package wacc
 
 object InstructionFormatter {
     def format(instructions: List[Instruction]): String = {
-        instructions.map(formatInstruction).mkString("\n") ++ "\n"
+        val sb = new StringBuilder()
+        instructions.foreach { instr =>
+        sb.append(formatInstruction(instr))
+        sb.append('\n')
+        }
+        sb.toString()
     }
 
     def formatInstruction(instr: Instruction): String = 
@@ -13,6 +18,8 @@ object InstructionFormatter {
             case TextSection() => ".text"
             case Global(name) => s".global $name"
             case Label(name) => s"$name:"
+            case WordValue(n) => s"\t.word $n"
+            case AsciiValue(s) => s"\t.asciz \"$s\""
             // STORE LOAD INSTRUCTIONS
             case StorePair(reg1, reg2, base, offset, writeBack, postIncrement) 
                 => formatPairOp(InsMnem.STP, reg1, reg2, base, offset, writeBack, postIncrement)
@@ -41,8 +48,9 @@ object InstructionFormatter {
             case Branch(label) => formatOneOperand(InsMnem.B, label)
             case SubInstr(dest, src1, src2) => formatThreeOperand(InsMnem.SUB, RegisterOperand(dest), RegisterOperand(src1), src2)
             // hard coded change later
-            case BranchConditional(cond, label) => s"\tb.${cond.toString()} ${label.label}"
-            case CompareAndBranchZero(r, lbl) => s"\tcbz ${formatReg(r)}, ${lbl.label}"
+            case BranchConditional(cond, label) => formatTwoOperand(InsMnem.B, cond, label)
+            case CompareAndBranchZero(r, lbl) => formatTwoOperand(InsMnem.CBZ, RegisterOperand(r), LabelOperand(lbl.label))
+            // case CompareAndBranchZero(r, lbl) => s"\t${InsMnem.CBZ} ${formatReg(r)}, ${lbl.label}"
             case ReturnInstr() => formatNoOperand(InsMnem.RET)
             case PrintFunction(printTypes) => formatPrintFunction(printTypes)
             case ReadFunction(readTypes) => formatReadFunction(readTypes)
@@ -59,8 +67,7 @@ object InstructionFormatter {
             case IntArrLoad() => format(intArrayLoad)
             case CharBoolArrLoad() => format(charBoolArrayLoad)
             case StrArrLoad() => format(strArrayLoad)
-            case WordValue(n) => s"\t.word $n"
-            case AsciiValue(s) => s"\t.asciz \"$s\""
+    
        }
     
 
@@ -165,8 +172,14 @@ object InstructionFormatter {
     def formatOneOperand(ins: InsMnem, op: Operand): String = 
     s"\t${InsMnem.toString(ins)} ${formatOperand(op)}"
 
+
     def formatTwoOperand(ins: InsMnem, op1: Operand, op2: Operand): String = {
-        s"\t${InsMnem.toString(ins)} ${formatOperand(op1)}, ${formatOperand(op2)}"
+        (ins, op1, op2) match {
+            case (InsMnem.B, op1: Condition, label: LabelOperand) =>
+                s"\t${InsMnem.toString(ins)}.${op1.toString()} ${label.label}"
+            case _ =>
+                s"\t${InsMnem.toString(ins)} ${formatOperand(op1)}, ${formatOperand(op2)}"
+        }
     }
 
     def formatThreeOperand(ins: InsMnem, op1: Operand, op2: Operand, op3: Operand): String = {
