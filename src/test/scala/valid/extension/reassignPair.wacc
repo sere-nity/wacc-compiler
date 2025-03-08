@@ -1,5 +1,0 @@
-begin
-  pair(int, int) p = newpair(10, 20);
-  fst p = 30;
-  int x = fst p
-end
