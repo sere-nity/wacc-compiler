@@ -24,6 +24,8 @@ def main(args: Array[String]): Unit = {
             // Create output file in root directory
             val outputFile = fileName.replaceAll("\\.wacc$", ".s")
             val instructions = CodeGenerator.generate(renamedAst)
+            // APPLY PEEPHOLE OPTIMISATIOn
+            // val peepholeInstructions = Peephole.optimise(instructions)
             val assembly = InstructionFormatter.format(instructions)
             new PrintWriter(outputFile) { write(assembly); close() }
         }
