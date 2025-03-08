@@ -13,3 +13,4 @@ scala-cli-cache/
 *.s 
 EXEName
 .nfs*
+*.txt
