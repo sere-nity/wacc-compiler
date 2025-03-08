@@ -23,10 +23,14 @@ def main(args: Array[String]): Unit = {
             val fileName = new File(path).getName
             // Create output file in root directory
             val outputFile = fileName.replaceAll("\\.wacc$", ".s")
+            // Analyse AST for use in optimisations later
+            Optimiser.analyse(renamedAst)
+            // Generate assembly code
             val instructions = CodeGenerator.generate(renamedAst)
-            // APPLY PEEPHOLE OPTIMISATIOn
-            val peepholeInstructions = Peephole.optimise(instructions)
-            val assembly = InstructionFormatter.format(peepholeInstructions)
+            // Apply optimisations to assembly code
+            val optimisedInstructions = Optimiser.optimise(instructions)
+            // Format assembly
+            val assembly = InstructionFormatter.format(optimisedInstructions)
             new PrintWriter(outputFile) { write(assembly); close() }
         }
     }
