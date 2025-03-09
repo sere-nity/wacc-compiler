@@ -4,7 +4,7 @@ object Optimiser {
   def optimise(instrs: List[Instruction]): List[Instruction] = {
     // Data flow analysis
     // println(instrs.mkString("\n"))
-    val newInstrs = ControlFlowGraph.applyColouring(instrs)
+    val newInstrs = GraphColouring.applyColouring(instrs)
     // println(newInstrs.mkString("\n"))
 
     // Peephole optimisation

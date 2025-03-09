@@ -81,4 +81,12 @@ class GeneratorState {
             }
         }
     }
+
+    def generateOptimisedRegisterPairLoadStore(registers: List[Register], isStore: Boolean, state: GeneratorState, global: Boolean): Unit = {
+        val realRegisters = registers.map(temp => GlobalConfig.colouring.get(temp) match {
+            case Some(reg) => reg
+            case None => throw new RuntimeException("Register not allocated")
+        }).distinct
+        generateRegisterPairLoadStore(realRegisters, isStore, state, global)
+    }
 } 

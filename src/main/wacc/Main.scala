@@ -26,17 +26,8 @@ def main(args: Array[String]): Unit = {
             val outputFile = fileName.replaceAll("\\.wacc$", ".s")
             // Generate assembly code
             val instructions = CodeGenerator.generate(renamedAst)
-            // If optimisations, apply optimisations to assembly code
-            val assembly =
-                if (GlobalConfig.isOptimised) {
-                    println("Optimised Compiler ACTIVATED BOOOP")
-                    val optimisedInstructions = Optimiser.optimise(instructions)
-                    InstructionFormatter.format(optimisedInstructions)
-                }
-                else {
-                    InstructionFormatter.format(instructions)
-                }
             // Format assembly
+            val assembly = InstructionFormatter.format(instructions)
             new PrintWriter(outputFile) { write(assembly); close() }
         }
     }
