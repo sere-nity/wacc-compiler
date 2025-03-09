@@ -5,12 +5,13 @@ import scala.collection.mutable
 import java.io.{File, PrintWriter}
 import wacc.backend.codegen.CodeGenerator
 
-
 def main(args: Array[String]): Unit = {
     val SEMANTIC_ERROR = 200
     val SYNTAX_ERROR = 100
     val SUCCESS_CODE = 0
     val UNKNOWN_ERROR = 1
+
+    GlobalConfig.isOptimised = args.contains("--optimise") || args.contains("-o")
 
     def handleSuccessfulParse(stmt: Stmt, path: String): Either[WACCError, Unit] = {
         val ast = Program(List.empty, stmt)
@@ -25,10 +26,8 @@ def main(args: Array[String]): Unit = {
             val outputFile = fileName.replaceAll("\\.wacc$", ".s")
             // Generate assembly code
             val instructions = CodeGenerator.generate(renamedAst)
-            // Apply optimisations to assembly code
-            val optimisedInstructions = Optimiser.optimise(instructions)
             // Format assembly
-            val assembly = InstructionFormatter.format(optimisedInstructions)
+            val assembly = InstructionFormatter.format(instructions)
             new PrintWriter(outputFile) { write(assembly); close() }
         }
     }
@@ -61,18 +60,18 @@ def main(args: Array[String]): Unit = {
 
     args.headOption match {
         case Some(path) => {
-            println("Parsing...")
+            // println("Parsing...")
             parser.parseFile(new File(path)) match {
                 case scala.util.Failure(exception) => 
                     println(s"Error opening ${path} 😦👎 Try again with something that actually exists 😦❗")
                     sys.exit(UNKNOWN_ERROR)
                 case scala.util.Success(value) => value match {
                     case Success(stmt: Stmt) =>
-                        println("Successfully parsed, running semantic analysis...")
+                        // println("Successfully parsed, running semantic analysis...")
                         handleSuccessfulParse(stmt, path) match {
                             case Right(_) => 
-                                println("Successfully compiled!")
-                                println(f"---------------------\n${stmt}") 
+                                // println("Successfully compiled!")
+                                // println(f"---------------------\n${stmt}") 
                                 sys.exit(SUCCESS_CODE)
                             case Left(err: WACCError) =>
                                 println(s"\n${Console.RED}Semantic error: ${Console.RESET}${err.message}")

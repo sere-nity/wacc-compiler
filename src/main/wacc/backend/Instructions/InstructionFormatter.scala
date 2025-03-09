@@ -154,15 +154,17 @@ object InstructionFormatter {
     def formatPairOp(ins: InsMnem, r1: Register, r2: Register, 
                     base: Register, offset: Int, writeBack: Boolean, 
                     postIncrement: Boolean): String = {
+        val bigR1 = get64BitRegister(r1)
+        val bigR2 = get64BitRegister(r2)
         if (postIncrement) {
-            s"\t// pop {$r1, $r2}\n" +
-            s"\t${InsMnem.toString(ins)} ${formatReg(r1)}, ${formatReg(r2)}," +
+            s"\t// pop {$bigR1, $bigR2}\n" +
+            s"\t${InsMnem.toString(ins)} ${formatReg(bigR1)}, ${formatReg(bigR2)}," +
             s" [${formatReg(base)}], #$offset"
         } else if (writeBack) {
-            s"\t// push {$r1, $r2}\n" + 
-            s"\t${InsMnem.toString(ins)} ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]!"
+            s"\t// push {$bigR1, $bigR2}\n" + 
+            s"\t${InsMnem.toString(ins)} ${formatReg(bigR1)}, ${formatReg(bigR2)}, [${formatReg(base)}, #$offset]!"
         } else {
-            s"\t${InsMnem.toString(ins)} ${formatReg(r1)}, ${formatReg(r2)}, [${formatReg(base)}, #$offset]"
+            s"\t${InsMnem.toString(ins)} ${formatReg(bigR1)}, ${formatReg(bigR2)}, [${formatReg(base)}, #$offset]"
         }
     }  
 

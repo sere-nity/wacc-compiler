@@ -20,8 +20,13 @@ object CodeGenerator {
     }
 
     private def generateMain(state: GeneratorState): Unit = {
+        var instrs = state.instructions.toList
+        if (GlobalConfig.isOptimised) {
+            println("Optimised Compiler ACTIVATED BOOOP")
+            instrs = Optimiser.optimise(state.instructions.toList)
+        }
         generateInitialMainProgramStructure(state)
-        state.globalInstructions ++= state.instructions.toList
+        state.globalInstructions ++= instrs
         generateExitMainProgramStructure(state)
     }
 
@@ -42,7 +47,10 @@ object CodeGenerator {
         )
 
         // Save all used callee-saved registers
-        state.generateRegisterPairLoadStore(usedRegisters, isStore = true, state, global = true)
+        if (GlobalConfig.isOptimised) 
+            state.generateOptimisedRegisterPairLoadStore(usedRegisters, isStore = true, state, global = true)
+        else
+            state.generateRegisterPairLoadStore(usedRegisters, isStore = true, state, global = true)
 
         // Set up frame pointer
         state.globalInstructions ++= List(
@@ -58,7 +66,10 @@ object CodeGenerator {
         state.globalInstructions += Move(DoubleSize, X0, ImmediateValue(0))
 
         // Remove callee saved registers IN REVERSE ORDER
-        state.generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
+        if (GlobalConfig.isOptimised) 
+            state.generateOptimisedRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
+        else
+            state.generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
 
         // Stack frame cleanup and return
         state.globalInstructions ++= List(
