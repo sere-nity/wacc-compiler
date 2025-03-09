@@ -61,18 +61,18 @@ def main(args: Array[String]): Unit = {
 
     args.headOption match {
         case Some(path) => {
-            println("Parsing...")
+            // println("Parsing...")
             parser.parseFile(new File(path)) match {
                 case scala.util.Failure(exception) => 
                     println(s"Error opening ${path} 😦👎 Try again with something that actually exists 😦❗")
                     sys.exit(UNKNOWN_ERROR)
                 case scala.util.Success(value) => value match {
                     case Success(stmt: Stmt) =>
-                        println("Successfully parsed, running semantic analysis...")
+                        // println("Successfully parsed, running semantic analysis...")
                         handleSuccessfulParse(stmt, path) match {
                             case Right(_) => 
-                                println("Successfully compiled!")
-                                println(f"---------------------\n${stmt}") 
+                                // println("Successfully compiled!")
+                                // println(f"---------------------\n${stmt}") 
                                 sys.exit(SUCCESS_CODE)
                             case Left(err: WACCError) =>
                                 println(s"\n${Console.RED}Semantic error: ${Console.RESET}${err.message}")
