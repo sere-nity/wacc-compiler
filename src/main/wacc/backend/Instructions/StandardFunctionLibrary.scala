@@ -13,10 +13,10 @@ val intPrint: List[Instruction] = List(
 // probably don't need these comments since comments are already handled
 //   Comment("push {lr}"),
   StorePair(LR, XZR, SP, -16, true, false),
-  Move(X1, RegisterOperand(X0)),
+  Move(DoubleSize, X1, RegisterOperand(X0)),
   SetAdr(X0, LabelOperand(".L._printi_str0")),
   BranchLink(LabelOperand("printf")),
-  Move(X0, ImmediateValue(0)),
+  Move(DoubleSize, X0, ImmediateValue(0)),
   BranchLink(LabelOperand("fflush")),
 //   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, false, true),
@@ -31,10 +31,10 @@ val charPrint: List[Instruction] = List(
   Align(4),
   Label("_printc"),
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
-  Move(X1, RegisterOperand(X0)),
+  Move(DoubleSize, X1, RegisterOperand(X0)),
   SetAdr(X0, LabelOperand(".L._printc_str0")),
   BranchLink(LabelOperand("printf")),
-  Move(X0, ImmediateValue(0)),
+  Move(DoubleSize, X0, ImmediateValue(0)),
   BranchLink(LabelOperand("fflush")),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
   ReturnInstr()
@@ -65,7 +65,7 @@ val boolPrint: List[Instruction] = List(
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
 
   // cmp w0, #0
-  Compare(W0, ImmediateValue(0)),
+  Compare(WordSize, W0, ImmediateValue(0)),
   // b.ne .L_printb0
   BranchConditional(Condition.ne, LabelOperand(".L_printb0")),
 
@@ -84,7 +84,7 @@ val boolPrint: List[Instruction] = List(
   // adr x0, .L._printb_str2
   SetAdr(X0, LabelOperand(".L._printb_str2")),
   BranchLink(LabelOperand("printf")),
-  Move(X0, ImmediateValue(0)),
+  Move(DoubleSize, X0, ImmediateValue(0)),
   BranchLink(LabelOperand("fflush")),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
@@ -102,14 +102,14 @@ val stringPrint: List[Instruction] = List(
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
 
   // mov x2, x0
-  Move(X2, RegisterOperand(X0)),
+  Move(DoubleSize, X2, RegisterOperand(X0)),
   // ldur w1, [x0, #-4]
   LoadInstr(WordSize, W1, ImmOffset(X0, -4), true),
 
   // adr x0, .L._prints_str0
   SetAdr(X0, LabelOperand(".L._prints_str0")),
   BranchLink(LabelOperand("printf")),
-  Move(X0, ImmediateValue(0)),
+  Move(DoubleSize, X0, ImmediateValue(0)),
   BranchLink(LabelOperand("fflush")),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
@@ -126,10 +126,10 @@ val pairPrint: List[Instruction] = List(
   Comment("push {lr}"),
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
 
-  Move(X1, RegisterOperand(X0)),
+  Move(DoubleSize, X1, RegisterOperand(X0)),
   SetAdr(X0, LabelOperand(".L._printp_str0")),
   BranchLink(LabelOperand("printf")),
-  Move(X0, ImmediateValue(0)),
+  Move(DoubleSize, X0, ImmediateValue(0)),
   BranchLink(LabelOperand("fflush")),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
@@ -149,7 +149,7 @@ val intRead: List[Instruction] = List(
   StorePair(X0, LR, SP, -16, writeBack = true, postIncrement = false),
 
   // mov x1, sp
-  Move(X1, RegisterOperand(SP)),
+  Move(DoubleSize, X1, RegisterOperand(SP)),
 
   // adr x0, .L._readi_str0
   SetAdr(X0, LabelOperand(".L._readi_str0")),
@@ -171,7 +171,7 @@ val charRead: List[Instruction] = List(
   StorePair(X0, LR, SP, -16, writeBack = true, postIncrement = false),
 
   // mov x1, sp
-  Move(X1, RegisterOperand(SP)),
+  Move(DoubleSize, X1, RegisterOperand(SP)),
 
   // adr x0, .L._readc_str0
   SetAdr(X0, LabelOperand(".L._readc_str0")),
@@ -192,7 +192,7 @@ val printLnFunction: List[Instruction] = List(
 
   SetAdr(X0, LabelOperand(".L._println_str0")),
   BranchLink(LabelOperand("puts")),
-  Move(X0, ImmediateValue(0)),
+  Move(DoubleSize, X0, ImmediateValue(0)),
   BranchLink(LabelOperand("fflush")),
   Comment("pop {lr}"),
   LoadPair(LR, XZR, SP, 16, writeBack = false, postIncrement = true),
@@ -210,7 +210,7 @@ val overflowFunc: List[Instruction] = List(
   // adr x0, .L._errOverflow_str0
   SetAdr(X0, LabelOperand(".L._errOverflow_str0")),
   BranchLink(LabelOperand("_prints")),
-  Move(W0, ImmediateValue(-1)),
+  Move(WordSize, W0, ImmediateValue(-1)),
   BranchLink(LabelOperand("exit"))
 )
 
@@ -224,7 +224,7 @@ val divZeroErrorFunc: List[Instruction] = List(
 
   SetAdr(X0, LabelOperand(".L._errDivZero_str0")),
   BranchLink(LabelOperand("_prints")),
-  Move(W0, ImmediateValue(-1)),
+  Move(WordSize, W0, ImmediateValue(-1)),
   BranchLink(LabelOperand("exit"))
 )
 
@@ -238,9 +238,9 @@ val badCharFunc: List[Instruction] = List(
 
   SetAdr(X0, LabelOperand(".L._errBadChar_str0")),
   BranchLink(LabelOperand("printf")),
-  Move(X0, ImmediateValue(0)),
+  Move(DoubleSize, X0, ImmediateValue(0)),
   BranchLink(LabelOperand("fflush")),
-  Move(W0, ImmediateValue(-1)),
+  Move(WordSize, W0, ImmediateValue(-1)),
   BranchLink(LabelOperand("exit"))
 )
 
@@ -254,7 +254,7 @@ val outOfMemory: List[Instruction] = List(
 
   SetAdr(X0, LabelOperand(".L._errOutOfMemory_str0")),
   BranchLink(LabelOperand("_prints")),
-  Move(W0, ImmediateValue(-1)),
+  Move(WordSize, W0, ImmediateValue(-1)),
   BranchLink(LabelOperand("exit"))
 )
 
@@ -287,7 +287,7 @@ val mallocFunc: List[Instruction] = List(
 
   SetAdr(X0, LabelOperand(".L._errOutOfMemory_str0")),
   BranchLink(LabelOperand("_prints")),
-  Move(W0, ImmediateValue(-1)),
+  Move(WordSize, W0, ImmediateValue(-1)),
   BranchLink(LabelOperand("exit"))
 )
 
@@ -301,9 +301,9 @@ val arrayOutOfBoundsFunc: List[Instruction] = List(
 
   SetAdr(X0, LabelOperand(".L._errOutOfBounds_str0")),
   BranchLink(LabelOperand("printf")),
-  Move(X0, ImmediateValue(0)),
+  Move(DoubleSize, X0, ImmediateValue(0)),
   BranchLink(LabelOperand("fflush")),
-  Move(W0, ImmediateValue(-1)),
+  Move(WordSize, W0, ImmediateValue(-1)),
   BranchLink(LabelOperand("exit"))
 )
 
@@ -313,18 +313,18 @@ val intArrayStore: List[Instruction] = List(
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
 
   // cmp w17, #0
-  Compare(W17, ImmediateValue(0)),
+  Compare(WordSize, W17, ImmediateValue(0)),
   // csel x1, x17, x1, lt
-  Csel(X1, X17, X1, Condition.lt),
+  Csel(DoubleSize, X1, X17, X1, Condition.lt),
   // b.lt _errOutOfBounds
   BranchConditional(Condition.lt, LabelOperand("_errOutOfBounds")),
 
   // ldur w30, [x7, #-4]
   LoadInstr(WordSize, W30, ImmOffset(X7, -4), true),
   // cmp w17, w30
-  Compare(W17, RegisterOperand(W30)),
+  Compare(WordSize, W17, RegisterOperand(W30)),
   // csel x1, x17, x1, ge
-  Csel(X1, X17, X1, Condition.ge),
+  Csel(DoubleSize, X1, X17, X1, Condition.ge),
   // b.ge _errOutOfBounds
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
@@ -342,13 +342,13 @@ val strArrayStore: List[Instruction] = List(
   Comment("push {lr}"),
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
 
-  Compare(W17, ImmediateValue(0)),
-  Csel(X1, X17, X1, Condition.lt),
+  Compare(WordSize, W17, ImmediateValue(0)),
+  Csel(DoubleSize, X1, X17, X1, Condition.lt),
   BranchConditional(Condition.lt, LabelOperand("_errOutOfBounds")),
 
   LoadInstr(WordSize, W30, ImmOffset(X7, -4), true),
-  Compare(W17, RegisterOperand(W30)),
-  Csel(X1, X17, X1, Condition.ge),
+  Compare(WordSize, W17, RegisterOperand(W30)),
+  Csel(DoubleSize, X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
   // str x8, [x7, x17, lsl #3] -- see note on scaled addressing
@@ -364,13 +364,13 @@ val charBoolArrayStore: List[Instruction] = List(
   Comment("push {lr}"),
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
 
-  Compare(W17, ImmediateValue(0)),
-  Csel(X1, X17, X1, Condition.lt),
+  Compare(WordSize, W17, ImmediateValue(0)),
+  Csel(DoubleSize, X1, X17, X1, Condition.lt),
   BranchConditional(Condition.lt, LabelOperand("_errOutOfBounds")),
 
   LoadInstr(WordSize, W30, ImmOffset(X7, -4), true),
-  Compare(W17, RegisterOperand(W30)),
-  Csel(X1, X17, X1, Condition.ge),
+  Compare(WordSize, W17, RegisterOperand(W30)),
+  Csel(DoubleSize, X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
   // strb w8, [x7, x17] -- see note on scaled addressing
@@ -386,13 +386,13 @@ val intArrayLoad: List[Instruction] = List(
   Comment("push {lr}"),
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
 
-  Compare(W17, ImmediateValue(0)),
-  Csel(X1, X17, X1, Condition.lt),
+  Compare(WordSize, W17, ImmediateValue(0)),
+  Csel(DoubleSize, X1, X17, X1, Condition.lt),
   BranchConditional(Condition.lt, LabelOperand("_errOutOfBounds")),
 
   LoadInstr(WordSize, W30, ImmOffset(X7, -4), true),
-  Compare(W17, RegisterOperand(W30)),
-  Csel(X1, X17, X1, Condition.ge),
+  Compare(WordSize, W17, RegisterOperand(W30)),
+  Csel(DoubleSize, X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
   // ldr w7, [x7, x17, lsl #2] 
@@ -407,13 +407,13 @@ val charBoolArrayLoad: List[Instruction] = List(
   Comment("push {lr}"),
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
 
-  Compare(W17, ImmediateValue(0)),
-  Csel(X1, X17, X1, Condition.lt),
+  Compare(WordSize, W17, ImmediateValue(0)),
+  Csel(DoubleSize, X1, X17, X1, Condition.lt),
   BranchConditional(Condition.lt, LabelOperand("_errOutOfBounds")),
 
   LoadInstr(WordSize, W30, ImmOffset(X7, -4), true),
-  Compare(W17, RegisterOperand(W30)),
-  Csel(X1, X17, X1, Condition.ge),
+  Compare(WordSize, W17, RegisterOperand(W30)),
+  Csel(DoubleSize, X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
   // ldrb w7, [x7, x17]
   LoadInstr(ByteSize, W7, RegOffset(X7, X17, 0)),
@@ -426,13 +426,13 @@ val strArrayLoad: List[Instruction] = List(
   Comment("push {lr}"),
   StorePair(LR, XZR, SP, -16, writeBack = true, postIncrement = false),
 
-  Compare(W17, ImmediateValue(0)),
-  Csel(X1, X17, X1, Condition.lt),
+  Compare(WordSize, W17, ImmediateValue(0)),
+  Csel(DoubleSize, X1, X17, X1, Condition.lt),
   BranchConditional(Condition.lt, LabelOperand("_errOutOfBounds")),
 
   LoadInstr(WordSize, W30, ImmOffset(X7, -4), true),
-  Compare(W17, RegisterOperand(W30)),
-  Csel(X1, X17, X1, Condition.ge),
+  Compare(WordSize, W17, RegisterOperand(W30)),
+  Csel(DoubleSize, X1, X17, X1, Condition.ge),
   BranchConditional(Condition.ge, LabelOperand("_errOutOfBounds")),
 
   // ldr x7, [x7, x17, lsl #3] => see note on scaled addressing
@@ -451,7 +451,7 @@ val strErrorNull: List[Instruction] = List(
   Label("_errNull"),
   SetAdr(X0, LabelOperand(".L._errNull_str0")),
   BranchLink(LabelOperand("_prints")),
-  Move(W0, ImmediateValue(-1)),
+  Move(WordSize, W0, ImmediateValue(-1)),
   BranchLink(LabelOperand("exit"))
 )
 

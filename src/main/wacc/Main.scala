@@ -23,8 +23,6 @@ def main(args: Array[String]): Unit = {
             val fileName = new File(path).getName
             // Create output file in root directory
             val outputFile = fileName.replaceAll("\\.wacc$", ".s")
-            // Analyse AST for use in optimisations later
-            Optimiser.analyse(renamedAst)
             // Generate assembly code
             val instructions = CodeGenerator.generate(renamedAst)
             // Apply optimisations to assembly code

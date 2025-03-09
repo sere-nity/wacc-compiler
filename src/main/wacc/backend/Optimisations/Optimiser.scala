@@ -1,10 +1,13 @@
 package wacc
 
 object Optimiser {
-  def analyse(ast: Program) = {
-    LiveVarAnalysis(ast: Program)
-  }
   def optimise(instrs: List[Instruction]): List[Instruction] = {
+    // Data flow analysis
+    ControlFlowGraph.buildCFG(instrs)
+    
+    // Graph colouring TBD
+
+    // Peephole optimisation
     Peephole.optimise(instrs)
   }
 }

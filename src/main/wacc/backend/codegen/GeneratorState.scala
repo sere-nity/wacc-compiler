@@ -32,6 +32,7 @@ class GeneratorState {
     val printTypes = mutable.Set[SemType]()
     val readTypes = mutable.Set[SynType]()
     val functions = mutable.Map[String, mutable.ListBuffer[Instruction]]()
+    val functionToId = mutable.Map[String, Int]()
     var labels = 0
     var config = Config()
     val registerAllocator = new RegisterAllocator()

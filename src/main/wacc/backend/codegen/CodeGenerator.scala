@@ -11,12 +11,18 @@ object CodeGenerator {
 
     private def generateProgram(program: Program, state: GeneratorState): Unit = {
         StatementGenerator.generateStatement(program.stmt, state)
+        // Main function
+        generateMain(state)
+        // Other functions
+        generateFunctionDefinitions(state)
+        // Support functions
+        generateRuntimeSupport(state)
+    }
+
+    private def generateMain(state: GeneratorState): Unit = {
         generateInitialMainProgramStructure(state)
-        state.addGlobalInstruction(Comment("Boilerplate main complete"))
         state.globalInstructions ++= state.instructions.toList
         generateExitMainProgramStructure(state)
-        generateFunctionDefinitions(state)
-        generateRuntimeSupport(state)
     }
 
     private def generateInitialMainProgramStructure(state: GeneratorState): Unit = {
@@ -40,7 +46,7 @@ object CodeGenerator {
 
         // Set up frame pointer
         state.globalInstructions ++= List(
-            Move(FP, RegisterOperand(SP))
+            Move(WordSize, FP, RegisterOperand(SP))
         )
     }
 
@@ -49,7 +55,7 @@ object CodeGenerator {
         val usedRegisters = state.registerAllocator.getUsedRegisters()
 
         // Reset result register
-        state.globalInstructions += Move(X0, ImmediateValue(0))
+        state.globalInstructions += Move(DoubleSize, X0, ImmediateValue(0))
 
         // Remove callee saved registers IN REVERSE ORDER
         state.generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
@@ -62,11 +68,12 @@ object CodeGenerator {
     }
 
     private def generateFunctionDefinitions(state: GeneratorState): Unit = {
-        state.functions.foreach { case (name, funcInstrs) =>
+        state.functions.foreach { case (name, (funcInstrs)) =>
+            state.functionToId += (name -> state.globalInstructions.length)
             state.globalInstructions ++= List(
                 Label(s"wacc_$name"),
                 StorePair(FP, LR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
-                Move(FP, RegisterOperand(SP))
+                Move(WordSize, FP, RegisterOperand(SP))
             )
             state.globalInstructions ++= funcInstrs.toList
             state.globalInstructions ++= List(

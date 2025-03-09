@@ -163,3 +163,18 @@ def get32BitRegister(register: Register): Register = {
         case None => register
         case Some(value) => value
 }
+
+
+// Temporary registers for graph colouring
+sealed trait TempRegister extends Register
+case object T0 extends TempRegister
+case object T1 extends TempRegister
+case object T2 extends TempRegister
+case object T3 extends TempRegister
+case object T4 extends TempRegister
+case object T5 extends TempRegister
+case object T6 extends TempRegister
+case object T7 extends TempRegister
+case object T8 extends TempRegister
+case object T9 extends TempRegister
+case object T10 extends TempRegister

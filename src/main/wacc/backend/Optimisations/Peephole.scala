@@ -11,14 +11,14 @@ object Peephole {
     def isNullOp(instr: Instruction): Boolean = {
         instr match {
             // Mov src->src
-            case Move(dest, RegisterOperand(src)) if dest.equals(src) => true
+            case Move(_, dest, RegisterOperand(src)) if dest.equals(src) => true
             
             // Add/Sub with 0
-            case AddInstr(dest, src1, ImmediateValue(0)) if (dest.equals(src1)) => true
-            case SubInstr(dest, src1, ImmediateValue(0)) if (dest.equals(src1)) => true
+            case AddInstr(_, dest, src1, ImmediateValue(0)) if (dest.equals(src1)) => true
+            case SubInstr(_, dest, src1, ImmediateValue(0)) if (dest.equals(src1)) => true
             
             // Mul with 1
-            case SMul(dest, src1, ImmediateValue(1)) if (dest.equals(src1)) => true
+            case SMul(_, dest, src1, ImmediateValue(1)) if (dest.equals(src1)) => true
             
             // // Empty push/pop
             // case StorePair(_, _, _, _, _, _) if false => true // Placeholder for empty push
@@ -32,7 +32,7 @@ object Peephole {
     def isRedundant(instr1: Instruction, instr2: Instruction): Boolean = {
         (instr1, instr2) match {
             // Mov back and forth
-            case (Move(dest1, RegisterOperand(src1)), Move(dest2, RegisterOperand(src2))) 
+            case (Move(_, dest1, RegisterOperand(src1)), Move(_, dest2, RegisterOperand(src2))) 
                 if dest1 == src2 && src1 == dest2 => true
             
             // Push then Pop with same registers (ARM64: stp/ldp)
@@ -144,7 +144,7 @@ object Peephole {
                 (code(i), code(i+1), code(i+2)) match {
                     // Pattern: str reg, [addr] + cmp addr, #0 + b.eq _errNull
                     case (store@StoreInstr(size, src, ImmOffset(base, offset), unscaled),
-                        Compare(cmpReg, ImmediateValue(0)),
+                        Compare(_, cmpReg, ImmediateValue(0)),
                         BranchConditional(Condition.eq, labelOp))
                         if base == cmpReg =>
                         
@@ -185,8 +185,8 @@ object Peephole {
                 // ARM64 function epilogue pattern
                 case (List(
                     LoadPair(reg1, reg2, SP, _, _, true),  // ldp fp, lr, [sp], #16
-                    Move(X0, ImmediateValue(0)),           // mov x0, #0
-                    Move(SP, RegisterOperand(FP)),         // mov sp, fp
+                    Move(_, X0, ImmediateValue(0)),           // mov x0, #0
+                    Move(_, SP, RegisterOperand(FP)),         // mov sp, fp
                     LoadPair(reg3, reg4, SP, _, _, true)), _) =>  // ldp fp, lr, [sp], #16
                         reg1 == FP && reg2 == LR && 
                         reg3 == FP && reg4 == LR

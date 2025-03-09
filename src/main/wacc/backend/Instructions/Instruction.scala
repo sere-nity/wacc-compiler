@@ -163,7 +163,7 @@ case class LabelOperand(label: String) extends Operand
 // MOV
 
 // Move32 or 64 is determined by the size of the DESTINATION register
-case class Move(dest: Register, src: Operand) extends Instruction
+case class Move(size: StoreSize, dest: Register, src: Operand) extends Instruction
 
 
 case class SetAdrPC(dest: Register, src: Operand) extends Instruction
@@ -199,21 +199,21 @@ case class PairFree() extends Instruction
 
 /* Opeation assembly instructions */
 sealed trait Operation extends Instruction
-case class AddInstr(dest: Register, src1: Register, src2: Operand) extends Operation
-case class Compare(reg1: Register, src2: Operand) extends Operation
-case class CompareSet(dest: Register, cond: Condition) extends Operation
-case class CompareForMul(dest1: Register, dest2: Register, label: Operand) extends Operation
-case class AddS(dest: Register, src1: Register, src2: Operand) extends Operation
-case class SubS(dest: Register, src1: Register, src2: Operand) extends Operation
-case class NegS(dest: Register, src: Operand) extends Operation
-case class SMul(dest: Register, src1: Register, src2: Operand) extends Operation
-case class StDiv(dest: Register, src1: Operand, src2: Operand) extends Operation
-case class MSub(des:Register, div: Register, src1: Operand, src2: Operand) extends Operation
-case class Test(dest: Register, against: Operand) extends Operation
-case class Csel(dest: Register, src1: Register, src2: Register, cond: Condition) extends Operation
-case class SubInstr(dest: Register, src1: Register, src2: Operand) extends Operation
-case class Movz(dest: Register, src: Operand) extends Instruction
-case class Movk(dest: Register, src: Operand, lsl: Integer) extends Instruction
+case class AddInstr(size: StoreSize, dest: Register, src1: Register, src2: Operand) extends Operation
+case class Compare(size: StoreSize,  reg1: Register, src2: Operand) extends Operation
+case class CompareSet(size: StoreSize, dest: Register, cond: Condition) extends Operation
+case class CompareForMul(size: StoreSize, dest1: Register, dest2: Register, label: Operand) extends Operation
+case class AddS(size: StoreSize, dest: Register, src1: Register, src2: Operand) extends Operation
+case class SubS(size: StoreSize, dest: Register, src1: Register, src2: Operand) extends Operation
+case class NegS(size: StoreSize, dest: Register, src: Operand) extends Operation
+case class SMul(size: StoreSize, dest: Register, src1: Register, src2: Operand) extends Operation
+case class StDiv(size: StoreSize, dest: Register, src1: Operand, src2: Operand) extends Operation
+case class MSub(size: StoreSize, des:Register, div: Register, src1: Operand, src2: Operand) extends Operation
+case class Test(size: StoreSize, dest: Register, against: Operand) extends Operation
+case class Csel(size: StoreSize, dest: Register, src1: Register, src2: Register, cond: Condition) extends Operation
+case class SubInstr(size: StoreSize, dest: Register, src1: Register, src2: Operand) extends Operation
+case class Movz(size: StoreSize, dest: Register, src: Operand) extends Instruction
+case class Movk(size: StoreSize, dest: Register, src: Operand, lsl: Integer) extends Instruction
 
 
 enum Condition extends Operand:
