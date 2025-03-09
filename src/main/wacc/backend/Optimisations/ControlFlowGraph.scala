@@ -57,4 +57,44 @@ object ControlFlowGraph {
             // This WILL happen as support functions arent loaded yet
             // throw new Exception(s"Label $name not found whilst building CFG")
   }
+
+  def newLiveIn(liveIns: List[(Int,List[TempRegister])], liveOuts: List[(Int,List[TempRegister])], node: CFGNode) = {
+    ???
+  }
+
+  def newLiveOut(liveIns: List[(Int,List[TempRegister])], liveOuts: List[(Int,List[TempRegister])], node: CFGNode) = {
+    ???
+  }
+
+  def updateLiveness(nodes: mutable.ListBuffer[CFGNode], liveIns: List[(Int, List[TempRegister])], liveOuts: List[(Int, List[TempRegister])]): (List[(Int,List[TempRegister])], List[(Int,List[TempRegister])]) = {
+    if nodes == mutable.ListBuffer() then {
+      (liveIns, liveOuts)
+    } else {
+      val node = nodes.head
+      // need to fix this
+      val newLiveIns = newLiveIn(liveIns, liveOuts, node)
+      val newLiveOuts = newLiveOut(newLiveIns, liveOuts, node)
+      updateLiveness(nodes.tail, newLiveIns, newLiveOuts)
+    }
+  }
+
+  def iterateUpdates(liveIns: List[(Int,List[TempRegister])], liveOuts: List[(Int, List[TempRegister])]): (List[(Int,List[TempRegister])], List[(Int,List[TempRegister])]) = {
+    val (newLiveIns, newLiveOuts) = updateLiveness(controlFlowGraph, liveIns, liveOuts)
+    if (newLiveIns == liveIns && newLiveOuts == liveOuts) {
+      (newLiveIns, newLiveOuts)
+    } else {
+      iterateUpdates(newLiveIns, newLiveOuts)
+    }
+  }
+
+  def findLiveRanges(): (List[(Int, List[TempRegister])], List[(Int, List[TempRegister])]) = {
+    val initialLiveOuts = controlFlowGraph.map(node => (nodeId(node), List()))
+    val initialLiveIns = initialLiveOuts
+    iterateUpdates(initialLiveIns.toList, initialLiveOuts.toList)
+  }
+
+  def nodeId(node: CFGNode): Int = {
+    node.id
+  }
+
 }
