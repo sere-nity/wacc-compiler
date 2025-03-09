@@ -6,7 +6,7 @@ import scala.collection.mutable
 class RegisterAllocator {
     // Callee-saved registers we can use for variables
     private val allRegisters = 
-        if (GlobalConfig.isOptimised) {
+        if (GlobalConfig.isGraphColoured) {
             List(T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10)
         } else {
             List(W19, W20, W21, W22, W23, W24, W25, W26, W27, W28)

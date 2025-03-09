@@ -2,12 +2,19 @@ package wacc
 
 object Optimiser {
   def optimise(instrs: List[Instruction]): List[Instruction] = {
-    // Data flow analysis
-    // println(instrs.mkString("\n"))
-    val newInstrs = GraphColouring.applyColouring(instrs)
-    // println(newInstrs.mkString("\n"))
+    // Data flow analysis and then graph colouring
+    val newInstrs = 
+      if (GlobalConfig.isGraphColoured)
+        println("Graph colouring DETECTED WOOO")
+        GraphColouring.applyColouring(instrs)
+      else
+        instrs
 
     // Peephole optimisation
-    Peephole.optimise(newInstrs)
+    if (GlobalConfig.isPeepholeOptimised)
+      println("Peephole optimisation DETECTED WOOO")
+      Peephole.optimise(newInstrs)
+    else
+      newInstrs
   }
 }

@@ -10,9 +10,14 @@ def main(args: Array[String]): Unit = {
     val SYNTAX_ERROR = 100
     val SUCCESS_CODE = 0
     val UNKNOWN_ERROR = 1
-
+    GlobalConfig.isPeepholeOptimised = args.contains("--peephole") || args.contains("-p")
+    GlobalConfig.isGraphColoured = args.contains("--graphcolour") || args.contains("-gc")
     GlobalConfig.isOptimised = args.contains("--optimise") || args.contains("-o")
-
+    if (GlobalConfig.isOptimised)
+        GlobalConfig.isPeepholeOptimised = true
+        GlobalConfig.isGraphColoured = true
+    
+    
     def handleSuccessfulParse(stmt: Stmt, path: String): Either[WACCError, Unit] = {
         val ast = Program(List.empty, stmt)
         
