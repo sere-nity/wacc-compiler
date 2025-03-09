@@ -3,11 +3,11 @@ package wacc
 object Optimiser {
   def optimise(instrs: List[Instruction]): List[Instruction] = {
     // Data flow analysis
-    ControlFlowGraph.buildCFG(instrs)
-    
-    // Graph colouring TBD
+    // println(instrs.mkString("\n"))
+    val newInstrs = ControlFlowGraph.applyColouring(instrs)
+    // println(newInstrs.mkString("\n"))
 
     // Peephole optimisation
-    Peephole.optimise(instrs)
+    Peephole.optimise(newInstrs)
   }
 }

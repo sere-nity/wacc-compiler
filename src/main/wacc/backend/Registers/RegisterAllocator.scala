@@ -5,11 +5,14 @@ import scala.collection.mutable
 /* Our allocator for allocating general purpose registers */ 
 class RegisterAllocator {
     // Callee-saved registers we can use for variables
-    private val allRegisters = List(
-        W19, W20, W21, W22, W23, W24, W25, W26, W27, W28, 
-        // Not sure if these can be here as they are used for function calls primarily
-        // W0, W1, W2, W3, W4, W5
-    )
+    private val allRegisters = 
+        if (GlobalConfig.isOptimised) {
+            List(T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10)
+        } else {
+            List(W19, W20, W21, W22, W23, W24, W25, W26, W27, W28)
+            // Not sure if these can be here as they are used for function calls primarily
+            // W0, W1, W2, W3, W4, W5
+        }
 
      // Track which registers are in use
     private val usedRegisters = mutable.Set[Register]()

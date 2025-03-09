@@ -5,12 +5,13 @@ import scala.collection.mutable
 import java.io.{File, PrintWriter}
 import wacc.backend.codegen.CodeGenerator
 
-
 def main(args: Array[String]): Unit = {
     val SEMANTIC_ERROR = 200
     val SYNTAX_ERROR = 100
     val SUCCESS_CODE = 0
     val UNKNOWN_ERROR = 1
+
+    GlobalConfig.isOptimised = args.contains("--optimise") || args.contains("-o")
 
     def handleSuccessfulParse(stmt: Stmt, path: String): Either[WACCError, Unit] = {
         val ast = Program(List.empty, stmt)
@@ -25,10 +26,17 @@ def main(args: Array[String]): Unit = {
             val outputFile = fileName.replaceAll("\\.wacc$", ".s")
             // Generate assembly code
             val instructions = CodeGenerator.generate(renamedAst)
-            // Apply optimisations to assembly code
-            val optimisedInstructions = Optimiser.optimise(instructions)
+            // If optimisations, apply optimisations to assembly code
+            val assembly =
+                if (GlobalConfig.isOptimised) {
+                    println("Optimised Compiler ACTIVATED BOOOP")
+                    val optimisedInstructions = Optimiser.optimise(instructions)
+                    InstructionFormatter.format(optimisedInstructions)
+                }
+                else {
+                    InstructionFormatter.format(instructions)
+                }
             // Format assembly
-            val assembly = InstructionFormatter.format(optimisedInstructions)
             new PrintWriter(outputFile) { write(assembly); close() }
         }
     }
