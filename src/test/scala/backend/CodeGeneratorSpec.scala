@@ -4,7 +4,6 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import wacc._
 import wacc.backend.codegen.{CodeGenerator, GeneratorState}
-import wacc.{Move, StorePair, LoadPair, Label, InstructionFormatter}
 
 class CodeGeneratorSpec extends AnyFlatSpec with Matchers {
   

@@ -1,0 +1,18 @@
+# creates 257 variables
+
+# Output:
+
+# Program:
+
+begin
+  int a = 6 ;
+  println a ;
+  int b = 7 ;
+  println b ;
+  int d = a + b ;
+  println d ;
+  int x = 5 ;
+  println x ;
+  int y = 7 ;
+  println y
+end

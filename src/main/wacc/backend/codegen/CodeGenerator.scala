@@ -11,12 +11,22 @@ object CodeGenerator {
 
     private def generateProgram(program: Program, state: GeneratorState): Unit = {
         StatementGenerator.generateStatement(program.stmt, state)
-        generateInitialMainProgramStructure(state)
-        state.addGlobalInstruction(Comment("Boilerplate main complete"))
-        state.globalInstructions ++= state.instructions.toList
-        generateExitMainProgramStructure(state)
+        // Main function
+        generateMain(state)
+        // Other functions
         generateFunctionDefinitions(state)
+        // Support functions
         generateRuntimeSupport(state)
+    }
+
+    private def generateMain(state: GeneratorState): Unit = {
+        var instrs = state.instructions.toList
+        if (GlobalConfig.isOptimised | GlobalConfig.isPeepholeOptimised | GlobalConfig.isGraphColoured) {
+            instrs = Optimiser.optimise(state.instructions.toList)
+        }
+        generateInitialMainProgramStructure(state)
+        state.globalInstructions ++= instrs
+        generateExitMainProgramStructure(state)
     }
 
     private def generateInitialMainProgramStructure(state: GeneratorState): Unit = {
@@ -36,11 +46,14 @@ object CodeGenerator {
         )
 
         // Save all used callee-saved registers
-        state.generateRegisterPairLoadStore(usedRegisters, isStore = true, state, global = true)
+        if (GlobalConfig.isGraphColoured) 
+            state.generateOptimisedRegisterPairLoadStore(usedRegisters, isStore = true, state, global = true)
+        else
+            state.generateRegisterPairLoadStore(usedRegisters, isStore = true, state, global = true)
 
         // Set up frame pointer
         state.globalInstructions ++= List(
-            Move(FP, RegisterOperand(SP))
+            Move(WordSize, FP, RegisterOperand(SP))
         )
     }
 
@@ -49,10 +62,13 @@ object CodeGenerator {
         val usedRegisters = state.registerAllocator.getUsedRegisters()
 
         // Reset result register
-        state.globalInstructions += Move(X0, ImmediateValue(0))
+        state.globalInstructions += Move(DoubleSize, X0, ImmediateValue(0))
 
         // Remove callee saved registers IN REVERSE ORDER
-        state.generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
+        if (GlobalConfig.isGraphColoured) 
+            state.generateOptimisedRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
+        else
+            state.generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
 
         // Stack frame cleanup and return
         state.globalInstructions ++= List(
@@ -62,11 +78,12 @@ object CodeGenerator {
     }
 
     private def generateFunctionDefinitions(state: GeneratorState): Unit = {
-        state.functions.foreach { case (name, funcInstrs) =>
+        state.functions.foreach { case (name, (funcInstrs)) =>
+            state.functionToId += (name -> state.globalInstructions.length)
             state.globalInstructions ++= List(
                 Label(s"wacc_$name"),
                 StorePair(FP, LR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
-                Move(FP, RegisterOperand(SP))
+                Move(WordSize, FP, RegisterOperand(SP))
             )
             state.globalInstructions ++= funcInstrs.toList
             state.globalInstructions ++= List(

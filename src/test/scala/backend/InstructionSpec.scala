@@ -7,12 +7,12 @@ import wacc._
 class InstructionSpec extends AnyFlatSpec with Matchers {
   
   "Instruction" should "format MOV instruction correctly" in {
-    val mov = Move(W0, RegisterOperand(W1))
+    val mov = Move(WordSize, W0, RegisterOperand(W1))
     InstructionFormatter.formatInstruction(mov).should(be("\tmov w0, w1"))
   }
 
   it should "format ADD instruction correctly" in {
-    val add = AddInstr(W0, W1, RegisterOperand(W2))
+    val add = AddInstr(WordSize, W0, W1, RegisterOperand(W2))
     InstructionFormatter.formatInstruction(add).should(be("\tadd w0, w1, w2"))
   }
 

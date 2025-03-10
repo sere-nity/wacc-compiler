@@ -13,13 +13,13 @@ object StatementGenerator {
             // move the result register to allocated register
             valType match {
                 case SynString => 
-                    state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(X8)))
+                    state.addInstruction(Move(DoubleSize, state.get64BitRegister(reg), RegisterOperand(X8)))
                 case SynArray(_) => 
-                    state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(X8)))
+                    state.addInstruction(Move(DoubleSize, state.get64BitRegister(reg), RegisterOperand(X8)))
                 case SynPair(_, _) => 
-                    state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(X8)))
+                    state.addInstruction(Move(DoubleSize, state.get64BitRegister(reg), RegisterOperand(X8)))
                 case _ =>
-                    state.addInstruction(Move(reg, RegisterOperand(W8)))
+                    state.addInstruction(Move(WordSize, reg, RegisterOperand(W8)))
             }
 
         case Assign(lhs: LValue, rhs: RValue, _) => 
@@ -47,11 +47,11 @@ object StatementGenerator {
             valType match {
                 case SynString =>
                     // We are dealing with two addresses, so both registers should be 64-bit.
-                    state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(state.get64BitRegister(fromReg))))
+                    state.addInstruction(Move(DoubleSize, state.get64BitRegister(reg), RegisterOperand(state.get64BitRegister(fromReg))))
                 case SynArray(_) =>
                     rhs match {
                         case ExprR(expr) => 
-                            state.addInstruction(Move(X7, RegisterOperand(get64BitRegister(reg))))
+                            state.addInstruction(Move(DoubleSize, X7, RegisterOperand(get64BitRegister(reg))))
                             expr match
                                 // Remove duplication then abstract this code to something like
                                 // recongiseType
@@ -70,7 +70,7 @@ object StatementGenerator {
                                         case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
                                 case _ => // Hmm not sure, can you have something that is NOT like a[0] = 1/'c'/true/"str"? - Tanish
                         case ArrayLiterR(elems, _) => 
-                            state.addInstruction(Move(state.get64BitRegister(reg), RegisterOperand(fromReg)))
+                            state.addInstruction(Move(DoubleSize, state.get64BitRegister(reg), RegisterOperand(fromReg)))
                         case NewPairR(fst, snd) =>
                         case CallR(func, args, _) =>
                         case PairElem(fst, snd, _) => 
@@ -80,7 +80,7 @@ object StatementGenerator {
                 case SynPairToken => 
                     // Do nothing???
                 case _ =>
-                    state.addInstruction(Move(reg, RegisterOperand(fromReg)))
+                    state.addInstruction(Move(WordSize, reg, RegisterOperand(fromReg)))
             }
 
         case Read(lval: LValue, _) =>
@@ -91,9 +91,9 @@ object StatementGenerator {
                     LoadInstr(DoubleSize, X8, ImmOffset(get64BitRegister(reg), offset))
                 case _ => // Do nothing
             }
-            state.addInstruction(Move(W0, RegisterOperand(reg)))
+            state.addInstruction(Move(WordSize, W0, RegisterOperand(reg)))
             addReadType(valType, state)
-            state.addInstruction(Move(reg, RegisterOperand(W0)))
+            state.addInstruction(Move(WordSize, reg, RegisterOperand(W0)))
 
         case Free(expr, _) =>
             state.config.malloc = true
@@ -103,16 +103,16 @@ object StatementGenerator {
                 case SynArray(elem) => 
                     state.addInstructions(List(
                         Comment("array pointers are shifted forward by 4 bytes, so correct it back to original pointer before free"),
-                        SubInstr(X8, reg, ImmediateValue(4)),
+                        SubInstr(DoubleSize, X8, reg, ImmediateValue(4)),
                         StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
                         LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
-                        Move(X0, RegisterOperand(X8)),
+                        Move(DoubleSize, X0, RegisterOperand(X8)),
                         BranchLink(LabelOperand("free"))
                     ))
                 case SynPair(_, _) => 
                     state.config.freePair = true
                     state.addInstructions(List(
-                        Move(X0, RegisterOperand(get64BitRegister(reg))),
+                        Move(DoubleSize, X0, RegisterOperand(get64BitRegister(reg))),
                         Comment("statement primitives do not return results (but will clobber r0/rax)"),
                         BranchLink(LabelOperand("_freepair"))
                     ))
@@ -122,9 +122,9 @@ object StatementGenerator {
         case Return(expr, _) =>
             val reg = ExpressionGenerator.generateExpression(expr, state)
             state.addInstructions(List(
-                Move(W0, RegisterOperand(reg)),
+                Move(WordSize, W0, RegisterOperand(reg)),
                 Comment("reset the stack pointer, undoing any pushes: this is often unnecessary, but is cheap"),
-                Move(SP, RegisterOperand(FP)),
+                Move(WordSize, SP, RegisterOperand(FP)),
                 LoadPair(FP, LR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
                 ReturnInstr()
             ))
@@ -141,7 +141,7 @@ object StatementGenerator {
                 state.addInstructions(
                     List(
                         Comment("Set up X16 as a temporary second base pointer for the caller saved things"),
-                        Move(X16, RegisterOperand(SP)),
+                        Move(DoubleSize, X16, RegisterOperand(SP)),
                     )
                 )
             }
@@ -159,7 +159,7 @@ object StatementGenerator {
                 state.addInstructions(
                     List(
                         Comment("Set up X16 as a temporary second base pointer for the caller saved things"),
-                        Move(X16, RegisterOperand(SP)),
+                        Move(DoubleSize, X16, RegisterOperand(SP)),
                     )
                 )
             }
@@ -176,8 +176,8 @@ object StatementGenerator {
             val endLabel = state.nextLabel()
             
             state.addInstructions(List(
-                Move(condReg, RegisterOperand(W8)),
-                Compare(W8, ImmediateValue(0)),
+                Move(WordSize, condReg, RegisterOperand(W8)),
+                Compare(WordSize, W8, ImmediateValue(0)),
                 BranchConditional(Condition.eq, LabelOperand(elseLabel))
             ))
             generateStatement(thenStmt, state)
@@ -201,8 +201,8 @@ object StatementGenerator {
             state.addInstruction(Label(condLabel))
             val condReg = ExpressionGenerator.generateExpression(cond, state)
             state.addInstructions(List(
-                Move(W8, RegisterOperand(condReg)),
-                Compare(W8, ImmediateValue(1)),
+                Move(WordSize, W8, RegisterOperand(condReg)),
+                Compare(WordSize, W8, ImmediateValue(1)),
                 BranchConditional(Condition.eq, LabelOperand(bodyLabel))
             ))
 
@@ -225,7 +225,7 @@ object StatementGenerator {
                 state.addInstructions(
                     List(
                         Comment("Set up X16 as a temporary second base pointer for the caller saved things"),
-                        Move(X16, RegisterOperand(SP)),
+                        Move(DoubleSize, X16, RegisterOperand(SP)),
                     )
                 )
                 generateStatement(stmt, state)
@@ -242,7 +242,7 @@ object StatementGenerator {
             // Store function instructions and restore state
             val functionInstructions = mutable.ListBuffer[Instruction]()
             functionInstructions ++= state.instructions
-            state.functions += (name -> functionInstructions)
+            state.functions += (name -> (functionInstructions))
             state.instructions.clear()
             state.instructions ++= prevInstructions
             state.config.inFunction = false
@@ -269,7 +269,7 @@ object StatementGenerator {
                 case _ => // unreachable case; do nothing
             // this is wrong/hacky, but i need to see why index is a list..? - Tanish
             val indexReg = ExpressionGenerator.generateExpression(index.head, state)
-            state.addInstruction(Move(W17, RegisterOperand(indexReg)))
+            state.addInstruction(Move(WordSize, W17, RegisterOperand(indexReg)))
             ((valType, reg), 0)
         case PairElem(operator, pair, _) => 
             val ((valType, reg), _) = identifyLValue(pair, state)
@@ -284,7 +284,7 @@ object StatementGenerator {
             state.config.errNull = true
             state.addInstructions(
                 List(
-                    Compare(get64BitRegister(reg), ImmediateValue(0)),
+                    Compare(DoubleSize, get64BitRegister(reg), ImmediateValue(0)),
                     BranchConditional(Condition.eq, LabelOperand("_errNull"))
                 )
             )
@@ -385,23 +385,23 @@ object StatementGenerator {
             }
             state.addInstructions(List(
                 Comment(s"${length} element array"),
-                Move(W0, ImmediateValue((length * elemSize) + 4)),
+                Move(WordSize, W0, ImmediateValue((length * elemSize) + 4)),
                 BranchLink(LabelOperand("_malloc")),
-                Move(X16, RegisterOperand(X0)),
+                Move(DoubleSize, X16, RegisterOperand(X0)),
                 Comment("array pointers are shifted forwards by 4 bytes (to account for size)"),
-                AddInstr(X16, X16, ImmediateValue(4)),
-                Move(W8, ImmediateValue(length)),
+                AddInstr(DoubleSize, X16, X16, ImmediateValue(4)),
+                Move(WordSize, W8, ImmediateValue(length)),
                 //stur w8, [x16, #-4] - CHECK THIS
                 StoreInstr(WordSize, W8, ImmOffset(X16, -4), unscaled = true)
             ))
             for ((elem, i) <- elems.zipWithIndex) {
                 val reg = ExpressionGenerator.generateExpression(elem, state)
                 state.addInstructions(List(
-                    Move(W8, RegisterOperand(reg)),
+                    Move(WordSize, W8, RegisterOperand(reg)),
                     StoreInstr(storeSize, W8, ImmOffset(X16, i * elemSize))
                 ))
             }
-            state.addInstruction(Move(X8, RegisterOperand(X16)))
+            state.addInstruction(Move(DoubleSize, X8, RegisterOperand(X16)))
             X8
         case NewPairR(fst, snd) => 
             state.config.malloc = true
@@ -409,25 +409,25 @@ object StatementGenerator {
             state.printTypes += StringType
             state.addInstructions(
                 List(
-                    Move(W0, ImmediateValue(STACK_ALIGNMENT)),
+                    Move(WordSize, W0, ImmediateValue(STACK_ALIGNMENT)),
                     BranchLink(LabelOperand("_malloc")),
-                    Move(X16, RegisterOperand(X0)),
+                    Move(DoubleSize, X16, RegisterOperand(X0)),
                     )
                     
                 )
                 val reg1 = ExpressionGenerator.generateExpression(fst, state)
                 state.addInstructions(
                     List(
-                        Move(W8, RegisterOperand(reg1)),
+                        Move(WordSize, W8, RegisterOperand(reg1)),
                         StoreInstr(DoubleSize, X8, ImmOffset(X16, 0))
                     )
                 )
                 val reg2 = ExpressionGenerator.generateExpression(snd, state)
                 state.addInstructions(
                     List(
-                        Move(W8, RegisterOperand(reg2)),
+                        Move(WordSize, W8, RegisterOperand(reg2)),
                         StoreInstr(DoubleSize, X8, ImmOffset(X16, 8)),
-                        Move(X8, RegisterOperand(X16))
+                        Move(DoubleSize, X8, RegisterOperand(X16))
                     )
                 )
             X8
@@ -444,7 +444,7 @@ object StatementGenerator {
             state.config.errNull = true
             state.addInstructions(
                 List(
-                    Compare(reg, ImmediateValue(0)),
+                    Compare(WordSize, reg, ImmediateValue(0)),
                     BranchConditional(Condition.eq, LabelOperand("_errNull")),
                     LoadInstr(DoubleSize, X8, ImmOffset(get64BitRegister(reg), offset), unscaled = true)
                 )
@@ -455,7 +455,7 @@ object StatementGenerator {
                 val inReg = ExpressionGenerator.generateExpression(arg, state)
                 val toReg = state.registerAllocator.allocateParameterRegister()
 
-                state.addInstruction(Move(toReg, RegisterOperand(inReg)))
+                state.addInstruction(Move(WordSize, toReg, RegisterOperand(inReg)))
                 // if (arg == args.head) {
                 //     state.addInstructions(
                 //         List(
@@ -475,8 +475,8 @@ object StatementGenerator {
             // }
             state.addInstructions(List(
                 BranchLink(LabelOperand(s"wacc_$funcName")),
-                Move(W16, RegisterOperand(W0)),
-                Move(W0, RegisterOperand(W16))
+                Move(WordSize, W16, RegisterOperand(W0)),
+                Move(WordSize, W0, RegisterOperand(W16))
             ))
             state.registerAllocator.deleteParamMappingsOnFunctionExit()
             W8

@@ -32,6 +32,7 @@ class GeneratorState {
     val printTypes = mutable.Set[SemType]()
     val readTypes = mutable.Set[SynType]()
     val functions = mutable.Map[String, mutable.ListBuffer[Instruction]]()
+    val functionToId = mutable.Map[String, Int]()
     var labels = 0
     var config = Config()
     val registerAllocator = new RegisterAllocator()
@@ -79,5 +80,13 @@ class GeneratorState {
                 state.addInstruction(StorePair(state.get64BitRegister(reg1), state.get64BitRegister(reg2), SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false))
             }
         }
+    }
+
+    def generateOptimisedRegisterPairLoadStore(registers: List[Register], isStore: Boolean, state: GeneratorState, global: Boolean): Unit = {
+        val realRegisters = registers.map(temp => GlobalConfig.colouring.get(temp) match {
+            case Some(reg) => reg
+            case None => throw new RuntimeException("Register not allocated")
+        }).distinct
+        generateRegisterPairLoadStore(realRegisters, isStore, state, global)
     }
 } 
