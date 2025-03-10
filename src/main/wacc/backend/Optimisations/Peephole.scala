@@ -4,7 +4,11 @@ object Peephole {
     // transforms a list of instructions into an optimised list 
     // I *try * to do a more functional approach. Yay Scala 
     def optimise(instrs: List[Instruction]): List[Instruction] = {
-        instrs
+        instrs.removeDeadCode()
+            .slideAndFilter(isRedundant)
+            .filterNot(isNullOp)
+            .combineLoadStorePairs()
+            .optimizeRedundantLoadStore()
     }
 
     // Identify if the instruction can be removed entirely
