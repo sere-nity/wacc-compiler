@@ -21,7 +21,7 @@ object CodeGenerator {
 
     private def generateMain(state: GeneratorState): Unit = {
         var instrs = state.instructions.toList
-        if (GlobalConfig.isOptimised | GlobalConfig.isPeepholeOptimised | GlobalConfig.isGraphColoured) {
+        if (GlobalConfig.isGraphColoured) {
             instrs = Optimiser.optimise(state.instructions.toList)
         }
         generateInitialMainProgramStructure(state)

@@ -30,7 +30,11 @@ def main(args: Array[String]): Unit = {
             // Create output file in root directory
             val outputFile = fileName.replaceAll("\\.wacc$", ".s")
             // Generate assembly code
-            val instructions = CodeGenerator.generate(renamedAst)
+            var instructions = CodeGenerator.generate(renamedAst)
+            GlobalConfig.isGraphColoured = false
+            if (GlobalConfig.isOptimised | GlobalConfig.isPeepholeOptimised) {
+                instructions = Optimiser.optimise(instructions)
+            }
             // Format assembly
             val assembly = InstructionFormatter.format(instructions)
             new PrintWriter(outputFile) { write(assembly); close() }
