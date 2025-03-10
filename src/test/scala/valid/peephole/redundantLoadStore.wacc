@@ -1,0 +1,12 @@
+begin
+  int f(int x, int y) is
+    int a = x + y;
+    int b = x - y;
+    return a * b
+  end
+  
+  int x = 10;
+  int y = 20;
+  int result = call f(x, y);
+  println result
+end

@@ -9,11 +9,10 @@ object Peephole {
         println("Optimising code with peephole optimisations")
         println(instrs)
         instrs
-            .filterPair(isInstructionPairRedundant)
             .filterNot(isNullOp)
             .combineCompareAndBranchPairs()
-            .combineRedundantInstrsSizeTwo()
-            .combineRedundantInstrsSizeThree()
+            .optimiseWindowSizeTwo()
+            .optimiseWindowSizeThree()
     }
 
     // Identify if the instruction can be removed entirely
@@ -33,62 +32,9 @@ object Peephole {
         }
     }
 
-    // Identify consecutive instructions that can be REMOVED ENTIRELY
-    def isInstructionPairRedundant(instr1: Instruction, instr2: Instruction): Boolean = {
-        (instr1, instr2) match {
-            // Mov back and forth
-            case (Move(_, dest1, RegisterOperand(src1)), Move(_, dest2, RegisterOperand(src2))) 
-                if dest1 == src2 && src1 == dest2 => true
-            
-            // Push then Pop with same registers (ARM64: stp/ldp)
-            case (StorePair(reg1, reg2, base1, offset1, wb1, pi1), 
-                LoadPair(reg3, reg4, base2, offset2, wb2, pi2))
-                if reg1 == reg3 && reg2 == reg4 && 
-                base1 == base2 && offset1 == offset2 => true
-            
-            case _ => false
-        }
-    }
 
-    // Implicit class allows for `code.slideAndFilter(func)`
+    // Implicit class allows for `code.combineCompareAndBranchPairs`
     implicit class slidingInstructionList(code: List[Instruction]) {
-        // Slide over a list filtering consecutive elements using func(a,b)
-        def filterPair(func: (Instruction, Instruction) => Boolean): List[Instruction] = {
-              // If empty or only 1 instruction, there's nothing to pair or slide over
-            if (code.length < 2) {
-                return code
-            }
-            var lastRemovedIndex = -2
-            var currentIndex = 0
-            val reducedCode = code.sliding(2).toList.zipWithIndex.filter(pair => pair match {
-                case (List(instr1, instr2), index) => {
-                    currentIndex = index
-                    // If a pair was 'removed' previously, then we skip the next pair
-                    if (lastRemovedIndex + 1 == index){
-                        false
-                    } else if (func(instr1, instr2)) {
-                        lastRemovedIndex = index
-                        false
-                    } else {
-                        true
-                    }
-                }
-                case (_, index) => {
-                    currentIndex = index
-                    true
-                }
-            }).map(elem => elem match {
-                case (list, _) => list.head
-            })
-            // Add the last instruction at the end if the last tuple wasn't filtered
-            if (currentIndex == lastRemovedIndex) {
-                reducedCode
-            } else {
-                reducedCode.appended(code.last)
-            }
-        }
-
-
         def combineCompareAndBranchPairs(): List[Instruction] = {
             val result = scala.collection.mutable.ListBuffer[Instruction]()
             var i = 0
@@ -119,7 +65,7 @@ object Peephole {
         }
 
         // Remvoe redundant load after store with NO INSTRUCTIONS IN BETWEEN
-        def combineRedundantInstrsSizeTwo(): List[Instruction] = {
+        def optimiseWindowSizeTwo(): List[Instruction] = {
             var i = 0
             val result = scala.collection.mutable.ListBuffer[Instruction]()
             
@@ -131,14 +77,23 @@ object Peephole {
                             // Keep only the first move instruction
                             result += code(i)
                             i += 2
+                    // REMOVE REDUNDANT STORE AND LOAD
                     case (store@StoreInstr(size, src, addr, unscaled1),
                         load@LoadInstr(loadSize, dest, loadAddr, unscaled2))
                         if addr == loadAddr && src == dest && size == loadSize =>
-                            // Keep only the store instruction
-                            result += store
+                            // remove both store and load 
                             i += 2
+                    // REDUNDANT STORE AND LOAD PAIR
+                    case (StorePair(src1, src2, base1, offset1, writeBack, postIncrement1),
+                        LoadPair(dest1, dest2, base2, offset2, writeBack2, postIncrement2))
+                        if base1 == base2 && 
+                            src1 == dest1 && 
+                            src2 == dest2 && 
+                            Math.abs(offset2) == Math.abs(offset1) =>
+                                // remove both store and load 
+                                i += 2
                  
-                      // Combine consecutive stores to adjacent memory locations
+                    // Combine consecutive stores to adjacent memory locations
                     case (StoreInstr(DoubleSize, reg1, ImmOffset(base1, offset1), unscaled1),
                         StoreInstr(DoubleSize, reg2, ImmOffset(base2, offset2), unscaled2))
                         if base1 == base2 && 
@@ -179,27 +134,38 @@ object Peephole {
 
       
         // Optimize redundant load after store with ONE INSTRUCTION IN BETWEEN 
-        def combineRedundantInstrsSizeThree(): List[Instruction] = {
+        def optimiseWindowSizeThree(): List[Instruction] = {
             val result = scala.collection.mutable.ListBuffer[Instruction]()
             var i = 0
             
             while (i < code.length - 3) {
                 (code(i), code(i+1), code(i+2)) match {   
+                    // REDUNDANT STORE AND LOAD WITH INSTRUCTION IN BETWEEN 
                     // Pattern: str reg, [addr] + cbz addr, _errNull + ldr reg, [addr]
-                    case (store@StoreInstr(size, src, addr@ImmOffset(base, offset), unscaled),
+                    case (StoreInstr(size, src, addr@ImmOffset(base, offset), unscaled),
                         middleInstr,
-                        load@LoadInstr(loadSize, dest, loadAddr, loadUnscaled))
+                        LoadInstr(loadSize, dest, loadAddr, loadUnscaled))
                         if  addr == loadAddr && src == dest && size == loadSize =>
-                            result += store
-                            result += middleInstr // Keep the instruction in between
+                            result += middleInstr 
                             i += 3
+                    // REDUNDANT STORE AND LOAD PAIR WITH INSTRUCTION IN BETWEEN
+                    case (StorePair(src1, src2, base1, offset1, _, _),
+                        middleInstr,
+                        LoadPair(dest1, dest2, base2, offset2, _, _))
+                        if base1 == base2 && 
+                            src1 == dest1 && 
+                            src2 == dest2 && 
+                            // writeBack && postIncrement &&
+                            // offset1 < 0 && offset2 > 0 &&
+                            Math.abs(offset1) == Math.abs(offset2) =>
+                                result += middleInstr
+                                i += 3
                         
                     case _ =>
                         result += code(i)
                         i += 1
                 }
             }
-            
             // Add remaining instructions
             while (i < code.length) {
                 result += code(i)
