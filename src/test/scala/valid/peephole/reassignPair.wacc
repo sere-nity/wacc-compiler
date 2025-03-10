@@ -1,0 +1,8 @@
+# this test is meant to generate 
+# a redundant load and store pair instruction
+# which should be optimised by our peephole implementation
+begin
+  pair(int, int) p = newpair(10, 20);
+  fst p = 30;
+  int x = fst p
+end
