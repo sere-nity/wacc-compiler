@@ -13,6 +13,7 @@ def main(args: Array[String]): Unit = {
     GlobalConfig.isPeepholeOptimised = args.contains("--peephole") || args.contains("-p")
     GlobalConfig.isGraphColoured = args.contains("--graphcolour") || args.contains("-gc")
     GlobalConfig.isOptimised = args.contains("--optimise") || args.contains("-o")
+    GlobalConfig.architecture = if args.contains("--riscv") || args.contains("-r") then RISCV64 else ARM64
     if (GlobalConfig.isOptimised)
         GlobalConfig.isPeepholeOptimised = true
         GlobalConfig.isGraphColoured = true

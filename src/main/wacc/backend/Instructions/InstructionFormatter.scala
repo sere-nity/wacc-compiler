@@ -2,7 +2,7 @@ package wacc
 
 
 object InstructionFormatter {
-    def format(instructions: List[Instruction]): String = {
+    def format(instructions: List[Instruction], architecture: Architecture = ARM64): String = {
         val sb = new StringBuilder()
         instructions.foreach { instr =>
         sb.append(formatInstruction(instr))
