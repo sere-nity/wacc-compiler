@@ -11,6 +11,8 @@ wacc-compiler-test
 coursier-cache/
 scala-cli-cache/
 *.s 
+*.o
+*.elf
 EXEName
 .nfs*
 *.txt
