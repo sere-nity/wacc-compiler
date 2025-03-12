@@ -37,7 +37,7 @@ def main(args: Array[String]): Unit = {
                 instructions = Optimiser.optimise(instructions)
             }
             // Format assembly
-            val assembly = InstructionFormatter.format(instructions)
+            val assembly = InstructionFormatter.format(instructions)(using GlobalConfig)
             new PrintWriter(outputFile) { write(assembly); close() }
         }
     }

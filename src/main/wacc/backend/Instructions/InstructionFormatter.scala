@@ -2,7 +2,7 @@ package wacc
 
 
 object InstructionFormatter {
-    def format(instructions: List[Instruction], architecture: Architecture = ARM64): String = {
+    def format(instructions: List[Instruction])(using gc: GlobalConfig.type): String = {
         val sb = new StringBuilder()
         instructions.foreach { instr =>
         sb.append(formatInstruction(instr))
@@ -11,7 +11,7 @@ object InstructionFormatter {
         sb.toString()
     }
 
-    def formatInstruction(instr: Instruction): String = 
+    def formatInstruction(instr: Instruction)(using gc: GlobalConfig.type): String = 
         instr match {
             case DataSection(data) => s".data${formatData(data)}"
             case Align(n) => s".align $n"
@@ -74,11 +74,9 @@ object InstructionFormatter {
             //case WordValue(n) => s"\t.word $n"
             //case AsciiValue(s) => s"\t.asciz \"$s\""
        }
-    
-
  
 
-    def formatReg(reg: Register): String = reg match {
+    def formatReg(reg: Register)(using gc: GlobalConfig.type): String = reg match {
         case X0 => "x0"
         case X1 => "x1"
         case X2 => "x2"
@@ -147,28 +145,28 @@ object InstructionFormatter {
         case _ => throw new RuntimeException("Trying to print temporary register")
     }  
 
-    def formatUnscaledOp(ins: InsMnem, reg: Register, base: Register, offset: Int): String = {
-        s"\t${InsMnem.toString(ins)} ${formatReg(reg)}, [${formatReg(base)}, #$offset]"
+    def formatUnscaledOp(ins: InsMnem, reg: Register, base: Register, offset: Int)(using gc: GlobalConfig.type): String = {
+        s"\t${InsMnem.toArm64String(ins)} ${formatReg(reg)}, [${formatReg(base)}, #$offset]"
     }
 
     def formatPairOp(ins: InsMnem, r1: Register, r2: Register, 
                     base: Register, offset: Int, writeBack: Boolean, 
-                    postIncrement: Boolean): String = {
+                    postIncrement: Boolean)(using gc: GlobalConfig.type): String = {
         val bigR1 = get64BitRegister(r1)
         val bigR2 = get64BitRegister(r2)
         if (postIncrement) {
             s"\t// pop {$bigR1, $bigR2}\n" +
-            s"\t${InsMnem.toString(ins)} ${formatReg(bigR1)}, ${formatReg(bigR2)}," +
+            s"\t${InsMnem.toArm64String(ins)} ${formatReg(bigR1)}, ${formatReg(bigR2)}," +
             s" [${formatReg(base)}], #$offset"
         } else if (writeBack) {
             s"\t// push {$bigR1, $bigR2}\n" + 
-            s"\t${InsMnem.toString(ins)} ${formatReg(bigR1)}, ${formatReg(bigR2)}, [${formatReg(base)}, #$offset]!"
+            s"\t${InsMnem.toArm64String(ins)} ${formatReg(bigR1)}, ${formatReg(bigR2)}, [${formatReg(base)}, #$offset]!"
         } else {
-            s"\t${InsMnem.toString(ins)} ${formatReg(bigR1)}, ${formatReg(bigR2)}, [${formatReg(base)}, #$offset]"
+            s"\t${InsMnem.toArm64String(ins)} ${formatReg(bigR1)}, ${formatReg(bigR2)}, [${formatReg(base)}, #$offset]"
         }
     }  
 
-    def formatOperand(op: Operand): String = op match {
+    def formatOperand(op: Operand)(using gc: GlobalConfig.type): String = op match {
         case ImmediateValue(value) => s"#$value"
         case RegisterOperand(reg) => formatReg(reg)
         case LabelOperand(label) => s"$label"
@@ -176,36 +174,36 @@ object InstructionFormatter {
     }
 
     def formatNoOperand(mnemonic: InsMnem): String = 
-        s"\t${InsMnem.toString(mnemonic)}"
+        s"\t${InsMnem.toArm64String(mnemonic)}"
 
-    def formatOneOperand(ins: InsMnem, op: Operand): String = 
-    s"\t${InsMnem.toString(ins)} ${formatOperand(op)}"
+    def formatOneOperand(ins: InsMnem, op: Operand)(using gc: GlobalConfig.type): String = 
+    s"\t${InsMnem.toArm64String(ins)} ${formatOperand(op)}"
 
 
-    def formatTwoOperand(size: StoreSize, ins: InsMnem, op1: Operand, op2: Operand): String = {
+    def formatTwoOperand(size: StoreSize, ins: InsMnem, op1: Operand, op2: Operand)(using gc: GlobalConfig.type): String = {
         val newOp1 = convertRegto64bit(size, op1)
         val newOp2 = convertRegto64bit(size, op2)
         (ins, newOp1, newOp2) match {
             case (InsMnem.B, newOp1: Condition, label: LabelOperand) =>
-                s"\t${InsMnem.toString(ins)}.${newOp1.toString()} ${label.label}"
+                s"\t${InsMnem.toArm64String(ins)}.${newOp1.toString()} ${label.label}"
             case _ =>
-                s"\t${InsMnem.toString(ins)} ${formatOperand(newOp1)}, ${formatOperand(newOp2)}"
+                s"\t${InsMnem.toArm64String(ins)} ${formatOperand(newOp1)}, ${formatOperand(newOp2)}"
         }
     }
 
-    def formatThreeOperand(size: StoreSize, ins: InsMnem, op1: Operand, op2: Operand, op3: Operand): String = {
+    def formatThreeOperand(size: StoreSize, ins: InsMnem, op1: Operand, op2: Operand, op3: Operand)(using gc: GlobalConfig.type): String = {
         val newOp1 = convertRegto64bit(size, op1)
         val newOp2 = op2
         val newOp3 = op3
-        s"\t${InsMnem.toString(ins)} ${formatOperand(newOp1)}, ${formatOperand(newOp2)}, ${formatOperand(newOp3)}"
+        s"\t${InsMnem.toArm64String(ins)} ${formatOperand(newOp1)}, ${formatOperand(newOp2)}, ${formatOperand(newOp3)}"
     }
 
-    def formatFourOperand(size: StoreSize, ins: InsMnem, op1: Operand, op2: Operand, op3: Operand, op4: Operand): String = {
+    def formatFourOperand(size: StoreSize, ins: InsMnem, op1: Operand, op2: Operand, op3: Operand, op4: Operand)(using gc: GlobalConfig.type): String = {
         val newOp1 = convertRegto64bit(size, op1)
         val newOp2 = convertRegto64bit(size, op2)
         val newOp3 = convertRegto64bit(size, op3)
         val newOp4 = convertRegto64bit(size, op4)
-        s"\t${InsMnem.toString(ins)} ${formatOperand(newOp1)}, ${formatOperand(newOp2)}, ${formatOperand(newOp3)}, ${formatOperand(newOp4)}"
+        s"\t${InsMnem.toArm64String(ins)} ${formatOperand(newOp1)}, ${formatOperand(newOp2)}, ${formatOperand(newOp3)}, ${formatOperand(newOp4)}"
     }
 
     def convertRegto64bit(size: StoreSize, op: Operand): Operand = {
@@ -229,21 +227,21 @@ object InstructionFormatter {
         }.mkString
     }
 
-    def formatStoreInstruction(size: StoreSize, src: Register, addr: MemoryOperand, unscaled: Boolean): String = {
+    def formatStoreInstruction(size: StoreSize, src: Register, addr: MemoryOperand, unscaled: Boolean)(using gc: GlobalConfig.type): String = {
         val mnemonic = pickStoreMnemonic(size, unscaled)
         val regStr   = formatReg(src)
         val addrStr  = formatMemoryOperand(addr)
         s"\t$mnemonic $regStr, $addrStr"
     }
 
-    def formatLoadInstruction(size: StoreSize, dest: Register, addr: MemoryOperand, unscaled: Boolean): String = {
+    def formatLoadInstruction(size: StoreSize, dest: Register, addr: MemoryOperand, unscaled: Boolean)(using gc: GlobalConfig.type): String = {
         val mnemonic = pickLoadMnemonic(size, unscaled)
         val regStr   = formatReg(dest)
         val addrStr  = formatMemoryOperand(addr)
         s"\t$mnemonic $regStr, $addrStr"
     }
 
-    private def formatMemoryOperand(addr: MemoryOperand): String = addr match {
+    private def formatMemoryOperand(addr: MemoryOperand)(using gc: GlobalConfig.type): String = addr match {
         case ImmOffset(base, offset) =>
             s"[${formatReg(base)}, #$offset]"
         case RegOffset(base, index, shift) =>
@@ -275,7 +273,7 @@ object InstructionFormatter {
     }
 
 
-    def formatPrintFunction(valTypes: List[SemType]): String = 
+    def formatPrintFunction(valTypes: List[SemType])(using gc: GlobalConfig.type): String = 
         valTypes.map {
             case IntType => format(intPrint)
             case CharType => format(charPrint)
@@ -286,7 +284,7 @@ object InstructionFormatter {
             case UnknownType => "to be implemented"
         }.mkString("\n")
     
-    def formatReadFunction(valTypes: List[SynType]): String = 
+    def formatReadFunction(valTypes: List[SynType])(using gc: GlobalConfig.type): String = 
         valTypes.map {
             case SynInt => format(intRead)
             case SynChar => format(charRead)
@@ -294,9 +292,9 @@ object InstructionFormatter {
             case _ => "read can only be used for int and char"
         }.mkString("\n")
     
-    def formatOverflow(): String = format(overflowFunc)
-    def formatDivZeroError(): String = format(divZeroErrorFunc)
-    def formatBadChar(): String = format(badCharFunc)
-    def formatMalloc(): String = format(mallocFunc)
-    def formatArrayOutOfBounds(): String = format(arrayOutOfBoundsFunc)
+    def formatOverflow()(using gc: GlobalConfig.type): String = format(overflowFunc)
+    def formatDivZeroError()(using gc: GlobalConfig.type): String = format(divZeroErrorFunc)
+    def formatBadChar()(using gc: GlobalConfig.type): String = format(badCharFunc)
+    def formatMalloc()(using gc: GlobalConfig.type): String = format(mallocFunc)
+    def formatArrayOutOfBounds()(using gc: GlobalConfig.type): String = format(arrayOutOfBoundsFunc)
 }

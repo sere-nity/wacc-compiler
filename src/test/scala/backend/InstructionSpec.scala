@@ -5,6 +5,7 @@ import org.scalatest.matchers.should.Matchers
 import wacc._
 
 class InstructionSpec extends AnyFlatSpec with Matchers {
+  given GlobalConfig.type = GlobalConfig
   
   "Instruction" should "format MOV instruction correctly" in {
     val mov = Move(WordSize, W0, RegisterOperand(W1))

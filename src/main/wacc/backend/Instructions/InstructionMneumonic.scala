@@ -36,8 +36,8 @@ object InsMnem {
   case object RET extends InsMnem
   case object SUB extends InsMnem
   
-  // Convert mnemonic to string representation
-  def toString(mnemonic: InsMnem): String = mnemonic match {
+  // Convert mnemonic to ARM64 string representation
+  def toArm64String(mnemonic: InsMnem): String = mnemonic match {
     case STP => "stp"
     case LDP => "ldp"
     case STR => "str"
@@ -71,5 +71,41 @@ object InsMnem {
     case B => "b"
     case RET => "ret"
     case SUB => "sub"
+  }
+
+  def toRiscVString(mnemonic: InsMnem): String = mnemonic match {
+    case STP => ??? // No single instruction exists.
+    case LDP => ??? // ^ 
+    case STR => ???
+    case STUR => ???
+    case LDUR => ???
+    case STRB => ???
+    case STRH => ???
+    case LDR => ???
+    case LDRB => ???
+    case LDRSB => ???
+    case LDRH => ???
+    case LDRSH => ???
+    case MOV => ???
+    case MOVZ => ???
+    case MOVK => ???
+    case ADRP => ???
+    case ADR => ???
+    case ADD => ???
+    case CMP => ???
+    case CBZ => ???
+    case CSET => ???
+    case ADDS => ???
+    case SUBS => ???
+    case NEGS => ???
+    case SMULL => ???
+    case SDIV => ???
+    case MSUB => ???
+    case TST => ???
+    case CSEL => ???
+    case BL => ???
+    case B => ???
+    case RET => ???
+    case SUB => ???
   }
 }
