@@ -10,6 +10,6 @@ if [ -z "$2" ]; then
   qemu-aarch64 -L /usr/aarch64-linux-gnu/ EXEName
 else
   riscv64-unknown-elf-as "$1" -o "$1".o
-  riscv64-unknown-elf-ld "$1".o -o "$1".elf
+  riscv64-unknown-elf-gcc "$1".o -o "$1".elf # link the C standard library
   spike pk "$1".elf
 fi
