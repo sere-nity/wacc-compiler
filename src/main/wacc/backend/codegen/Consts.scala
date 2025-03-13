@@ -11,6 +11,9 @@ val MAX_UNSCALED_OFFSET = 255
 val MAX_SCALED_IMM_MULTIPLIER = 4095  
 val MAX_16BIT_IMMEDIATE = 65535 // 0xFFFF, maximum value for 16-bit immediate
 
+val MAX_12BIT_IMMEDIATE = 4095
+val MAX_RISCV_IMMEDIATE_WIDTH = 12
+
 // max number in the .align instruction
 val MAX_ALIGNMENT = 16 
 
