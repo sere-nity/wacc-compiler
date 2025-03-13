@@ -18,7 +18,6 @@ def main(args: Array[String]): Unit = {
         GlobalConfig.isPeepholeOptimised = true
         GlobalConfig.isGraphColoured = true
     
-    
     def handleSuccessfulParse(stmt: Stmt, path: String): Either[WACCError, Unit] = {
         val ast = Program(List.empty, stmt)
         

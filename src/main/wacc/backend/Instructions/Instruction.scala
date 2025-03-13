@@ -19,6 +19,8 @@ case class TextSection() extends Instruction
 case class Global(name: String) extends Instruction
 case class Label(name: String) extends Instruction
 
+case class Option(name: String) extends Instruction
+
 case class WordValue(int: Int) extends Instruction
 case class AsciiValue(str: String) extends Instruction
 
