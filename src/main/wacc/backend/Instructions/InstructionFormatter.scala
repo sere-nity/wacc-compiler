@@ -202,7 +202,10 @@ object InstructionFormatter {
                     case Condition.gt => formatThreeOperandRaw("bgt", RegisterOperand(gc.pcv._1), gc.pcv._2, label)
                     case Condition.le => formatThreeOperandRaw("ble", RegisterOperand(gc.pcv._1), gc.pcv._2, label)
                 }
-            case CompareAndBranchZero(r, lbl) => formatTwoOperand(ByteSize, InsMnem.CBZ, RegisterOperand(r), LabelOperand(lbl.label))
+            case CompareAndBranchZero(r, lbl) => { // This is just our BranchConditional on `eq` with immediate 0.
+                gc.pcv = (r, ImmediateValue(0))
+                formatInstruction(BranchConditional(wacc.Condition.eq, lbl))
+            }
             // case CompareAndBranchZero(r, lbl) => s"\t${InsMnem.CBZ} ${formatReg(r)}, ${lbl.label}"
             case ReturnInstr() => formatNoOperand(InsMnem.RET)
             case PrintFunction(printTypes) => formatPrintFunction(printTypes)
