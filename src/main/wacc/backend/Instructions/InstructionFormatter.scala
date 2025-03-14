@@ -150,8 +150,8 @@ object InstructionFormatter {
                     case Condition.hi => ???
                     case Condition.ls => ???
                     case Condition.ge => ???
-                    case Condition.lt => ???
-                    case Condition.gt => ???
+                    case Condition.lt => s"\tslt ${formatReg(dest)}, ${formatReg(gc.pcv._1)}, ${formatOperand(gc.pcv._2)}\n"
+                    case Condition.gt => s"\tslt ${formatReg(dest)}, ${formatOperand(gc.pcv._2)}, ${formatReg(gc.pcv._1)}\n" // XXX this might not work when they're not both registers...
                     case Condition.le => ???
                 }
             }
