@@ -37,7 +37,7 @@ object CodeGenerator {
 
         // Generate basic structure
         state.globalInstructions ++= List(
-            Option("norelax"),
+            RiscOption("norelax"),
             DataSection(state.data.toList),
             Align(4),
             TextSection(),

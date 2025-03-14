@@ -15,7 +15,7 @@ object InstructionFormatter {
         case ARM64 => instr match {
             case DataSection(data) => s".data${formatData(data)}"
             case Align(n) => s".align $n"
-            case Option(name) => s".option $name"
+            case RiscOption(name) => s".option $name"
             case TextSection() => ".text"
             case Global(name) => s".global $name"
             case Label(name) => s"$name:"
@@ -82,7 +82,7 @@ object InstructionFormatter {
             // Fortunately, these instructions are all identical to their ARM64 counterparts
             case DataSection(data) => s".data${formatData(data)}"
             case Align(n) => s".align $n"
-            case Option(name) => s".option $name"
+            case RiscOption(name) => s".option $name"
             case TextSection() => ".text"
             case Global(name) => s".global main"
             case Label(name) => s"$name:"
@@ -410,7 +410,7 @@ object InstructionFormatter {
                         s"\tslli t0, $index, $shift\n" +  // Shifting the value in `index` `shift` digits left
                         s"\tadd t1, $base, t0\n" +        // Storing the computed address in t1
                         s"\t$mnemonic $regStr t1"         // Storing the value in src into the address in t1
-        }
+}
     }
 
     def formatLoadInstruction(size: StoreSize, dest: Register, addr: MemoryOperand, unscaled: Boolean)(using gc: GlobalConfig.type): String = {
