@@ -37,6 +37,7 @@ object CodeGenerator {
 
         // Generate basic structure
         state.globalInstructions ++= List(
+            Option("norelax"),
             DataSection(state.data.toList),
             Align(4),
             TextSection(),
@@ -69,12 +70,21 @@ object CodeGenerator {
             state.generateOptimisedRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
         else
             state.generateRegisterPairLoadStore(usedRegisters.reverse, isStore = false, state, global = true)
-
+        
         // Stack frame cleanup and return
-        state.globalInstructions ++= List(
-            LoadPair(FP, LR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
-            ReturnInstr()
-        )
+        GlobalConfig.architecture match
+            case ARM64 => 
+                state.globalInstructions ++= List(
+                    LoadPair(FP, LR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
+                    ReturnInstr()
+                )
+            case RISCV64 =>
+                state.globalInstructions ++= List(
+                    LoadPair(FP, LR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
+                    BranchLink(LabelOperand("exit")), // This is needed for `spike` to exit the program cleanly.
+                    ReturnInstr()                     // Finding out whether this is necessary for RISC-V programs in general
+                                                      // is left as an exercise to the reader.
+                )
     }
 
     private def generateFunctionDefinitions(state: GeneratorState): Unit = {

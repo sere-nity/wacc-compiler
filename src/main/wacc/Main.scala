@@ -13,10 +13,10 @@ def main(args: Array[String]): Unit = {
     GlobalConfig.isPeepholeOptimised = args.contains("--peephole") || args.contains("-p")
     GlobalConfig.isGraphColoured = args.contains("--graphcolour") || args.contains("-gc")
     GlobalConfig.isOptimised = args.contains("--optimise") || args.contains("-o")
+    GlobalConfig.architecture = if args.contains("--riscv") || args.contains("-r") then RISCV64 else ARM64
     if (GlobalConfig.isOptimised)
         GlobalConfig.isPeepholeOptimised = true
         GlobalConfig.isGraphColoured = true
-    
     
     def handleSuccessfulParse(stmt: Stmt, path: String): Either[WACCError, Unit] = {
         val ast = Program(List.empty, stmt)
@@ -36,7 +36,7 @@ def main(args: Array[String]): Unit = {
                 instructions = Optimiser.optimise(instructions)
             }
             // Format assembly
-            val assembly = InstructionFormatter.format(instructions)
+            val assembly = InstructionFormatter.format(instructions)(using GlobalConfig)
             new PrintWriter(outputFile) { write(assembly); close() }
         }
     }
