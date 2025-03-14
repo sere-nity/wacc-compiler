@@ -106,7 +106,7 @@ object InsMnem {
         case MSUB => "??? (MSUB)"   // ^
         case TST => "??? (TST)"     // ^
         case CSEL => "??? (CSEL)"   // ^
-        case BL => "jal" // While this is almost identical, RISC-V doesn't have the standard library linked by default and system calls must be done manually
+        case BL => "jal" // While this is almost identical, RISC-V doesn't have the standard library linked by default and certain system calls must be done manually
         case B => "j" // Should be identical behaviour. Perhaps double check whether labels are handled in the same way
         case RET => "ret" // This is a pseudoinstruction that assembles to `jalr zero 0(ra)`
       }

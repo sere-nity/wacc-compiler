@@ -84,14 +84,8 @@ object InstructionFormatter {
             case Align(n) => s".align $n"
             case Option(name) => s".option $name"
             case TextSection() => ".text"
-            case Global(name) => name match {
-                case "main" => s".global main" // This is terrible hack that avoids needing to operate on the IR.
-                case _ => s".global $name"       // We just blindly map the name 'main' to '_start' since that's the convention for RISC-V.
-            }
-            case Label(name) => name match {
-                case "main" => s"main:" // See `case Global(name)` for details.
-                case _ => s"$name:"
-            }
+            case Global(name) => s".global main"
+            case Label(name) => s"$name:"
             case WordValue(n) => s"\t.word $n"
             case AsciiValue(s) => s"\t.asciz \"$s\""
             // STORE LOAD INSTRUCTIONS
@@ -126,7 +120,7 @@ object InstructionFormatter {
             }
             case AddInstr(size, dest, src1, src2) => formatThreeOperand(size, InsMnem.ADD, RegisterOperand(dest), RegisterOperand(src1), src2)
             case Compare(size, reg1, src2) => {
-                gc.pcv = (reg1, src2) // In RISC-V, there is no direct equivalent for the CMP instruction
+                gc.pcv = (reg1, src2) // In RISC-V, there is no direct equivalent for the CMP instruction, so we note down the registers we attempted to CMP on for later reference
                 ""
             }
             case CompareSet(size, dest, cond) => { // ... this is a real pain. To do this in RISC-V, we perform some arithmetic operation 
@@ -141,18 +135,18 @@ object InstructionFormatter {
                 { cond match
                     case wacc.Condition.eq => s"\txor t1, ${formatReg(gc.pcv._1)}, ${formatOperand(gc.pcv._2)}\n\tsltiu ${formatReg(dest)}, t1, 1\n"
                     case wacc.Condition.ne => s"\txor t1, ${formatReg(gc.pcv._1)}, ${formatOperand(gc.pcv._2)}\n\tsnez ${formatReg(dest)}, t1\n"
-                    case Condition.cs => ??? 
-                    case Condition.cc => ??? 
-                    case Condition.mi => ???
-                    case Condition.pl => ???
-                    case Condition.vs => ??? 
-                    case Condition.vc => ??? 
-                    case Condition.hi => ???
-                    case Condition.ls => ???
-                    case Condition.ge => ???
+                    case Condition.cs => ??? // Implement these if necessary --- slightly pressed for time.
+                    case Condition.cc => ??? // ^
+                    case Condition.mi => ??? // ^
+                    case Condition.pl => ??? // ^
+                    case Condition.vs => ??? // ^
+                    case Condition.vc => ??? // ^
+                    case Condition.hi => ??? // ^
+                    case Condition.ls => ??? // ^
+                    case Condition.ge => ??? // ^
                     case Condition.lt => s"\tslt ${formatReg(dest)}, ${formatReg(gc.pcv._1)}, ${formatOperand(gc.pcv._2)}\n"
-                    case Condition.gt => s"\tslt ${formatReg(dest)}, ${formatOperand(gc.pcv._2)}, ${formatReg(gc.pcv._1)}\n" // XXX this might not work when they're not both registers...
-                    case Condition.le => ???
+                    case Condition.gt => s"\tslt ${formatReg(dest)}, ${formatOperand(gc.pcv._2)}, ${formatReg(gc.pcv._1)}\n" // XXX this might not work when they're not both registers!
+                    case Condition.le => ??? // ^
                 }
             }
             case CompareForMul(size, dest64, dest32, label) => formatThreeOperand(size, InsMnem.CMP, RegisterOperand(dest64), RegisterOperand(dest32), label)
