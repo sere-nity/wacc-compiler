@@ -35,9 +35,12 @@ object CodeGenerator {
         // Get list of used registers that need to be saved
         val usedRegisters = state.registerAllocator.getUsedRegisters()
 
+        if (GlobalConfig.architecture == RISCV64) {
+            state.globalInstructions += RiscOption("norelax")
+        }
+
         // Generate basic structure
         state.globalInstructions ++= List(
-            RiscOption("norelax"),
             DataSection(state.data.toList),
             Align(4),
             TextSection(),
