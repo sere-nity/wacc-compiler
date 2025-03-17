@@ -1,4 +1,4 @@
-if [ "$#" -eq 1 ]; then
+if [ "$#" -ge 1 ]; then
   # echo "Compiling valid/$1 tests..."
   # ./runTests "valid $1"
   # if [ $? -ne 0 ]; then
@@ -14,13 +14,21 @@ if [ "$#" -eq 1 ]; then
   passed_tests=0
   for test_file in $(find src/test/scala/valid/$1 -name "*.wacc"); do
     total_tests=$((total_tests + 1))
-    scala run . -- "$test_file" > /dev/null 2>&1
+    if [ "$#" -eq 2 ]; then
+      scala run . -- "$test_file" --riscv > /dev/null 2>&1
+    else
+      scala run . -- "$test_file" > /dev/null 2>&1
+    fi
     expected_output=$(sed -n '/# Output:/,/^# Program:/p' "$test_file" | sed '1d;$d;s/^# //;s/[[:space:]]*$//;s/^#//')
     expected_exit_code=$(grep -A 1 "# Exit:" "$test_file" | tail -n 1 | sed 's/^# //')
     expected_exit_code=${expected_exit_code:-0}
     
     s_file="$(basename "${test_file%.wacc}.s")"
-    actual_output=$(./test.sh "$s_file" 2>&1)
+    if [ "$#" -eq 2 ]; then
+      actual_output=$(./test.sh "$s_file" riscv 2>&1)
+    else
+      actual_output=$(./test.sh "$s_file" 2>&1)
+    fi
     actual_exit_code=$?
 
     if [ "$expected_output" != "$actual_output" ] || [ "$expected_exit_code" -ne "$actual_exit_code" ]; then

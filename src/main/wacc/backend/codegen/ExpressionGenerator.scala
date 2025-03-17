@@ -117,13 +117,27 @@ object ExpressionGenerator {
         case StrLiter(value) => 
             state.data.append(value)
             val label = s".L.str${state.data.length-1}"
-            state.addInstructions(List(
-                SetAdrPC(X8, LabelOperand(label)),
-                AddInstr(DoubleSize,X8, X8, LabelOperand(s":lo12:$label")),
-                StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
-                LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
-                Move(DoubleSize,X0, RegisterOperand(X8))
-            ))
+            GlobalConfig.architecture match
+                case ARM64 => 
+                    state.addInstructions(List(
+                        SetAdrPC(X8, LabelOperand(label)),
+                        AddInstr(DoubleSize,X8, X8, LabelOperand(s":lo12:$label")),
+                        StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+                        LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
+                        Move(DoubleSize,X0, RegisterOperand(X8))
+                    ))
+                // I really really really didn't want to have to modify the IR in order to translate it into
+                // working RISC-V code (that is ultimately the point of the IR) but here we are.
+                // The ":lo12:" instruction is not needed in this mapping of the IR to RISC-V assembly
+                // because the RISC-V implementation of ADRP already moves the entire value at the label correctly.
+                case RISCV64 =>
+                    state.addInstructions(List(
+                        SetAdrPC(X8, LabelOperand(label)),
+                        StorePair(X8, XZR, SP, -STACK_ALIGNMENT, writeBack = true, postIncrement = false),
+                        LoadPair(X8, XZR, SP, STACK_ALIGNMENT, writeBack = false, postIncrement = true),
+                        Move(DoubleSize,X0, RegisterOperand(X8))
+                    ))
+            
             X8
 
         case Ident(name, _) =>

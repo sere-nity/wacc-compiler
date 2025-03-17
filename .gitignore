@@ -11,6 +11,11 @@ wacc-compiler-test
 coursier-cache/
 scala-cli-cache/
 *.s 
+*.o
+*.elf
 EXEName
 .nfs*
 *.txt
+
+# manually install this to avoid bloating the repo. required for risc-v testing
+riscv-gnu-toolchain/

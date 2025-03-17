@@ -55,7 +55,7 @@ class CodeGeneratorSpec extends AnyFlatSpec with Matchers {
     val state = new GeneratorState()
     state.data.append("Hello, World!")
     
-    val formatted = InstructionFormatter.formatData(state.data.toList)
+    val formatted = InstructionFormatter.formatData(state.data.toList)(using GlobalConfig)
     formatted.should(include(".word 13"))
     formatted.should(include(".asciz \"Hello, World!\""))
   }
