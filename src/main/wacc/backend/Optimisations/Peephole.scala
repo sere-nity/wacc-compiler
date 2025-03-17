@@ -6,8 +6,8 @@ object Peephole {
     // transforms a list of instructions into an optimised list 
     // I *try * to do a more functional approach. Yay Scala 
     def optimise(instrs: List[Instruction]): List[Instruction] = {
-        println("Optimising code with peephole optimisations")
-        println(instrs)
+        // println("Optimising code with peephole optimisations")
+        // println(instrs)
         instrs
             .filterNot(isNullOp)
             .combineCompareAndBranchPairs()
@@ -97,7 +97,7 @@ object Peephole {
                     case (StoreInstr(DoubleSize, reg1, ImmOffset(base1, offset1), unscaled1),
                         StoreInstr(DoubleSize, reg2, ImmOffset(base2, offset2), unscaled2))
                         if base1 == base2 && 
-                        Math.abs(offset2 - offset1) == 8 && 
+                        Math.abs(offset2 - offset1) == DoubleSize.bytes && 
                         !unscaled1 && !unscaled2 =>
                         
                         val (firstReg, secondReg, baseOffset) = 
@@ -110,7 +110,7 @@ object Peephole {
                     case (LoadInstr(DoubleSize, reg1, ImmOffset(base1, offset1), unscaled1),
                         LoadInstr(DoubleSize, reg2, ImmOffset(base2, offset2), unscaled2))
                         if base1 == base2 && 
-                        Math.abs(offset2 - offset1) == 8 && 
+                        Math.abs(offset2 - offset1) == DoubleSize.bytes && 
                         !unscaled1 && !unscaled2 =>
                         
                         val (firstReg, secondReg, baseOffset) = 
